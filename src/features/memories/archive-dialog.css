@@ -1,0 +1,18 @@
+.journal-dialog.archive-dialog { max-width: 30rem; }
+.archive-dialog .archive-dialog-body { display: block; padding: 0; }
+.archive-dialog-content { display: grid; gap: 1rem; padding: 1.3rem clamp(1.1rem, 5vw, 1.65rem) max(1.25rem, env(safe-area-inset-bottom)); }
+.archive-dialog-header { display: grid; gap: .35rem; }
+.archive-dialog-header h2:focus { outline: none; }
+.archive-dialog-header p { font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
+.archive-dialog-description, .archive-copy-status { font-size: .875rem; line-height: 1.65; }
+.archive-dialog textarea { width: 100%; resize: vertical; }
+.archive-copy-status:empty { display: none; }
+.archive-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.archive-dialog-actions > :first-child { flex: 1 0 auto; }
+.archive-receipt-note, .archive-note-conflict blockquote { overflow-wrap: anywhere; white-space: pre-wrap; }
+.archive-receipt-note { padding-block: .55rem; border-block: 1px solid var(--journal-line); line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.archive-note-conflict { display: grid; gap: .65rem; border: 1px solid var(--journal-line); padding: .8rem; border-radius: .75rem; font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) {
+  .journal-dialog.archive-dialog, .archive-dialog .animate-spin { animation: none; }
+  .archive-dialog button { transition: none; }
+}

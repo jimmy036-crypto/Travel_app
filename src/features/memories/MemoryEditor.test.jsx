@@ -15,6 +15,26 @@ const openNotes = () => { const button = screen.queryByRole('button', { name: '�
 const openManual = () => { openPlaces(); fireEvent.click(screen.getByRole('button', { name: '補登行程外地點' })); };
 
 describe('MemoryEditor', () => {
+  it('opens and focuses the empty journal field when the traveler chooses to write a note', () => {
+    render(<MemoryEditor trip={trip} memory={{ revision: 1 }} initialSection="note" onClose={vi.fn()} />);
+    expect(screen.getByRole('textbox', { name: '這趟旅行的感想' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: '補上景點' })).toHaveAttribute('aria-expanded', 'false');
+  });
+  it('opens the requested places without focusing an existing note', () => {
+    render(<MemoryEditor trip={trip} memory={{ revision: 1, note: '河邊的光' }} initialSection="visits" onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: '完成', exact: true })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('textbox', { name: '這趟旅行的感想' })).not.toHaveFocus();
+  });
+  it('signals a saved edit only after the write succeeds', async () => {
+    let acknowledge;
+    const onSaved = vi.fn();
+    const save = () => new Promise((resolve) => { acknowledge = resolve; });
+    render(<MemoryEditor accountUid="alice" trip={trip} memory={{ archived: true, revision: 1 }} onSave={save} onSaved={onSaved} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: '儲存回憶' }));
+    expect(onSaved).not.toHaveBeenCalled();
+    acknowledge({ memory: { revision: 2 } });
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  });
   it('confirms all suggested cities explicitly without confirming their planned attractions', async () => {
     const save = vi.fn().mockResolvedValue({});
     const osaka = { ...cities[0], cityId: 'osaka', city: '大阪' };

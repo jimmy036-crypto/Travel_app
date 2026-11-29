@@ -9,6 +9,25 @@ const memories = { a: { roomId: 'a', title: '京都散步', destination: '京都
 
 describe('travel journal views', () => {
   beforeEach(() => localStorage.clear());
+  it('opens the only eligible trip directly and lets the reader choose between multiple trips', () => {
+    const kyoto = { roomId: 'a', title: '京都散步', startDate: '2025-01-01' };
+    const osaka = { roomId: 'b', title: '大阪散步', startDate: '2025-02-01' };
+    const record = vi.fn();
+    const { rerender } = render(<MemoriesPage eligibleTrips={[kyoto]} onRecordTrip={record} />);
+    fireEvent.click(screen.getByRole('button', { name: '記錄一趟旅行' }));
+    expect(record).toHaveBeenLastCalledWith(kyoto);
+    rerender(<MemoriesPage eligibleTrips={[kyoto, osaka]} onRecordTrip={record} />);
+    fireEvent.click(screen.getByRole('button', { name: '記錄一趟旅行' }));
+    fireEvent.click(screen.getByRole('button', { name: /大阪散步/ }));
+    expect(record).toHaveBeenLastCalledWith(osaka);
+  });
+  it('offers a way to find a trip when there are no memories or eligible trips', () => {
+    const openTrips = vi.fn();
+    render(<MemoriesPage eligibleTrips={[]} onOpenTrips={openTrips} />);
+    fireEvent.click(screen.getByRole('button', { name: '前往我的旅程' }));
+    expect(openTrips).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: '記錄一趟旅行' })).not.toBeInTheDocument();
+  });
   it.each(['missed', 'wishlist', undefined])('turns a corrected visit (%s) into an editable wishlist even during editing', async (status) => {
     const save = vi.fn().mockResolvedValue({});
     const collection = { id: 'c', revision: 2, title: '美術館', items: { i: { name: '美術館', city: '日本・京都', roomId: 'a', visitId: 'p' } } };

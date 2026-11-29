@@ -180,6 +180,14 @@ export default function TravelApp() {
   const { route: journalRoute, navigate: navigateJournal } = useJournalRoute(accountUid);
   const journalView = journalRoute.view;
   const [archiveRequest, setArchiveRequest] = useState(null);
+  const activeJournalTab = useRef(null);
+  const closeArchive = () => {
+    setArchiveRequest(null);
+    // A successful archive removes its trigger from the trip list.
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) activeJournalTab.current?.focus();
+    });
+  };
   const archiveTrip = archiveRequest?.uid === accountUid ? archiveRequest.trip : null;
   const currentAccountUidRef = useRef(accountUid);
   currentAccountUidRef.current = accountUid;
@@ -1557,6 +1565,8 @@ export default function TravelApp() {
     && typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('uxFoundation') === 'demo';
   const hasTrips = visibleTrips.length > 0;
+  const canRecordTrip = (trip) => trip.accessStatus === 'active' && !journal.deletedMemories?.[trip.roomId];
+  const recordTrip = (trip) => setArchiveRequest({ uid: accountUid, trip });
   const lobbyLoading = authSession.loading || tripsLoading || journal.loading || Boolean(accountUid && tripsOwnerUid !== accountUid);
   const visibleTripListError = accountUid && tripsOwnerUid === accountUid ? tripListError : '';
   const accountTripContext = lobbyLoading
@@ -1890,11 +1900,22 @@ export default function TravelApp() {
 
         <nav aria-label="旅行紀錄" className="journal-nav">
           {[['trips', '我的旅程'], ['memories', '旅行回憶'], ['footprints', '我的足跡'], ['collections', '我的收藏']].map(([view, label]) => (
-            <Button key={view} aria-current={journalView === view ? 'page' : undefined} onClick={() => navigateJournal({ view, memory: '' })}>{label}</Button>
+            <Button key={view} ref={journalView === view ? activeJournalTab : undefined} aria-current={journalView === view ? 'page' : undefined} onClick={() => navigateJournal({ view, memory: '' })}>{label}</Button>
           ))}
         </nav>
         {journalView !== 'trips' || archiveTrip ? <Suspense fallback={journalView !== 'trips' ? <p role="status">正在展開旅行紀錄…</p> : null}>
-          <APIProvider apiKey={API_KEY}><TravelJournal key={accountUid} accountUid={accountUid} view={journalView} route={journalRoute} navigate={navigateJournal} journal={journal} trips={accountTrips} isOnline={isOnline} onOpenTrip={openTripRoom} archiveTrip={archiveTrip} onCloseArchive={() => setArchiveRequest(null)} onRestore={(roomId) => setHiddenTripIds((ids) => ids.filter((id) => id !== roomId))} onSignIn={() => requireGoogleAccount('cloud')} t={t} /></APIProvider>
+          <APIProvider apiKey={API_KEY}>
+            <TravelJournal
+              key={accountUid} accountUid={accountUid} view={journalView} route={journalRoute}
+              navigate={navigateJournal} journal={journal} trips={accountTrips} isOnline={isOnline}
+              eligibleTrips={visibleTrips.filter(canRecordTrip)}
+              tripListStatus={lobbyLoading ? '正在載入旅程…' : visibleTripListError}
+              onRecordTrip={recordTrip} archiveTrip={archiveTrip} onCloseArchive={closeArchive}
+              onOpenTrip={openTripRoom}
+              onRestore={(roomId) => setHiddenTripIds((ids) => ids.filter((id) => id !== roomId))}
+              onSignIn={() => requireGoogleAccount('cloud')} t={t}
+            />
+          </APIProvider>
         </Suspense> : null}
         {journalView === 'trips' ? <>
         {journal.error ? <div role="alert" className="journal-error mb-4">{journal.error}<Button onClick={journal.retry}>重新載入回憶</Button></div> : null}
@@ -2031,8 +2052,8 @@ export default function TravelApp() {
               <TripCard
                 key={String(trip.roomId)}
                 trip={trip}
-                onArchive={trip.accessStatus === 'active' && !journal.loading && !journal.error && isOnline
-                  ? () => setArchiveRequest({ uid: accountUid, trip })
+                onArchive={canRecordTrip(trip) && !journal.loading && !journal.error && isOnline
+                  ? () => recordTrip(trip)
                   : undefined}
                 archiveLabel={trip.endDate && trip.endDate < lobbyTodayKey ? '完成並收進回憶' : '收進回憶'}
                 onOpen={trip.accessStatus === 'active'

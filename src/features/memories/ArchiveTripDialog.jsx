@@ -1,24 +1,129 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ResponsiveBottomSheet } from '../../components/ResponsiveBottomSheet.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { MemoryPostcard } from './MemoryPostcard.jsx';
+import { PreservationStatus } from './PreservationStatus.jsx';
+import './archive-dialog.css';
 
-export function ArchiveTripDialog({ trip, onArchive, onClose, onView, onEdit, isOnline, t = {} }) {
+export function ArchiveTripDialog({ trip, memory, summary, onArchive, onPreserve, onClose, onView, onEdit, onRetry, isOnline, loading, loadError, t = {} }) {
+  const [edit, setEdit] = useState(null);
+  const [conflictingMemory, setConflictingMemory] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [saved, setSaved] = useState(null);
+  const [preservation, setPreservation] = useState(null);
   const [error, setError] = useState('');
-  const archive = async () => {
-    setBusy(true); setError('');
-    try { const result = await onArchive(); setDone(true); setError(result?.preservationError || ''); }
-    catch (next) { setError(next.message || '尚未收進回憶，請重試。'); }
-    finally { setBusy(false); }
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const submitting = useRef(false);
+  const heading = useRef(null);
+
+  const latest = (conflictingMemory?.revision || 0) > (memory?.revision || 0) ? conflictingMemory : memory;
+  const remoteNote = latest?.note || '';
+  const note = edit?.text ?? remoteNote;
+  const conflict = edit && edit.base !== remoteNote && edit.text !== remoteNote;
+  const done = Boolean(saved);
+  const dirty = !done && Boolean(edit) && note.trim() !== remoteNote;
+  const readable = done && !loading && !loadError && memory?.roomId === trip.roomId && memory.revision >= saved.revision;
+  const photoStatus = summary || preservation?.summary;
+  const canArchive = isOnline && !loading && !loadError && !conflict;
+
+  useEffect(() => {
+    if (done) heading.current?.focus();
+  }, [done]);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const protect = (event) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', protect);
+    return () => window.removeEventListener('beforeunload', protect);
+  }, [dirty]);
+
+  const close = () => {
+    if (submitting.current && !done) return;
+    if (dirty) setConfirmDiscard(true);
+    else onClose();
   };
-  return <ResponsiveBottomSheet onClose={() => { if (!busy) onClose(); }} labelledBy="archive-trip-title" panelClassName={`journal-dialog ${t.modalBg || 'bg-white text-slate-900'}`} testId="archive-trip-dialog">
-    <div className="journal-form"><p className="journal-eyebrow">留給以後的自己</p><h2 id="archive-trip-title">{done ? '回憶已收好' : '把這趟旅行收好'}</h2><strong>{trip.title}</strong>
-      <p className="leading-7">{done ? '隨時可以重溫這趟旅行，也可以之後再補感想和足跡。' : '行程和當下可存取的景點照片將另存為個人回憶。副本保存完成後，原旅程刪除或退出共用都不會影響它。'}</p>
-      {!done ? <p className="text-sm opacity-75">只整理你的首頁，旅伴不受影響。不必先寫遊記，也不會把規劃景點直接算成去過。</p> : !error ? <p role="status" className="journal-notice">照片已排入保存工作，可在回憶中查看進度。</p> : null}
-      {error ? <p className="journal-error" role="alert">{error}</p> : null}
-      {!isOnline ? <p role="status">恢復連線後即可收進回憶。</p> : null}
-      <div className="journal-actions">{done ? <><Button onClick={onClose}>完成</Button>{onEdit ? <Button onClick={() => onEdit(trip.roomId)}>補上足跡</Button> : null}<Button variant="primary" onClick={() => onView(trip.roomId)}>查看回憶</Button></> : <><Button onClick={onClose} disabled={busy}>取消</Button><Button variant="primary" loading={busy} disabled={!isOnline} onClick={archive}>收好這趟旅行</Button></>}</div>
+  const continueWriting = useCallback(() => setConfirmDiscard(false), []);
+
+  const archive = async () => {
+    if (!canArchive || submitting.current || done) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await onArchive({ memory: latest, note: note.trim() });
+      setSaved(result.memory);
+    } catch (problem) {
+      submitting.current = false;
+      if (String(problem.code).endsWith('aborted') && problem.details?.current) setConflictingMemory(problem.details.current);
+      setError(problem.message || '尚未收進回憶，請重試。');
+      return;
+    } finally {
+      setBusy(false);
+    }
+    try {
+      const result = await onPreserve();
+      setPreservation({ summary: result.summary });
+    } catch {
+      setPreservation({ error: '行程與照片的保存進度尚未確認。請在「查看回憶」中確認或重試。' });
+    }
+  };
+
+  return <><ResponsiveBottomSheet
+    onClose={close}
+    labelledBy="archive-trip-title" initialFocusSelector="#archive-trip-title"
+    panelClassName={`journal-dialog archive-dialog ${t.isLight === false ? 'bg-slate-950 text-slate-100' : 'bg-white text-slate-900'}`}
+    testId="archive-trip-dialog"
+  >
+    <div className="journal-form archive-dialog-body">
+      <MemoryPostcard stamped={done} />
+      <div className="archive-dialog-content">
+        <header className="archive-dialog-header">
+          <h2 id="archive-trip-title" ref={heading} tabIndex={-1}>{done ? '回憶已收好' : '把這趟旅行收好'}</h2>
+          <p>{saved?.title || trip.title}</p>
+        </header>
+        {done ? <>
+          {saved.note ? <blockquote className="archive-receipt-note">{saved.note}</blockquote> : null}
+          {preservation?.error && photoStatus?.state !== 'complete' ? <p role="alert" className="journal-error">{preservation.error}</p>
+            : photoStatus ? <PreservationStatus summary={photoStatus} />
+              : <p role="status" className="archive-copy-status">正在準備行程與照片副本…</p>}
+          {!readable && (loadError ? <div className="journal-error" role="alert">{loadError} <Button onClick={onRetry}>重新載入回憶</Button></div>
+            : <p role="status" className="archive-copy-status">正在同步回憶清單，你也可以先按「完成」。</p>)}
+          <div className="archive-dialog-actions">
+            <Button variant="primary" disabled={!readable} onClick={() => onView(trip.roomId)}>查看回憶</Button>
+            {onEdit ? <Button disabled={!readable} onClick={() => onEdit(trip.roomId)}>補上足跡</Button> : null}
+            <Button variant="ghost" onClick={onClose}>完成</Button>
+          </div>
+        </> : <>
+          <p className="archive-dialog-description">從你的首頁收進個人回憶，旅伴的行程照舊。行程與照片會另存副本，足跡可稍後補上。</p>
+          <label className="journal-field">一句旅行感想（選填）
+            <textarea rows={2} maxLength={3000} placeholder="最想記住哪個瞬間？" value={note}
+              disabled={busy || loading || Boolean(loadError)}
+              onChange={(event) => {
+                setEdit({ base: edit?.base ?? remoteNote, text: event.target.value });
+                setError('');
+              }} />
+          </label>
+          {conflict ? <div className="archive-note-conflict">
+            <p role="alert">另一個畫面更新了這段感想，請選擇要收進回憶的版本。</p>
+            <blockquote>{remoteNote || '（雲端感想留白）'}</blockquote>
+            <div className="journal-actions">
+              <Button onClick={() => { setEdit(null); setError(''); }}>保留雲端感想</Button>
+              <Button onClick={() => { setEdit({ base: remoteNote, text: note }); setError(''); }}>使用我的感想</Button>
+            </div>
+          </div> : error || loadError ? <p className="journal-error" role="alert">{error || loadError}</p> : null}
+          <div role="status" aria-atomic="true" className="archive-copy-status">
+            {!isOnline ? '恢復連線後即可收進回憶。' : loading ? '正在載入你的回憶…' : busy ? '正在收好回憶…' : ''}
+          </div>
+          <div className="archive-dialog-actions">
+            <Button variant="primary" loading={busy} disabled={!canArchive} onClick={archive}>收好這趟旅行</Button>
+            <Button variant="ghost" onClick={close} disabled={busy}>取消</Button>
+          </div>
+        </>}
+      </div>
     </div>
-  </ResponsiveBottomSheet>;
+  </ResponsiveBottomSheet>
+    <ConfirmDialog open={confirmDiscard} title="放棄這段感想？" description="這段感想還沒儲存。"
+      confirmLabel="放棄感想" cancelLabel="繼續寫" onConfirm={onClose} onCancel={continueWriting} danger />
+  </>;
 }

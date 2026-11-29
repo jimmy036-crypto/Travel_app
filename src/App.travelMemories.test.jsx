@@ -43,6 +43,25 @@ beforeEach(() => {
 });
 
 describe('home and private travel journal integration', () => {
+  it('returns keyboard focus to travel navigation when the archived trip button disappears', async () => {
+    render(<App />);
+    const trigger = await screen.findByRole('button', { name: '完成並收進回憶' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = await screen.findByTestId('archive-trip-dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: '收好這趟旅行' }));
+    fireEvent.click(await within(dialog).findByRole('button', { name: '完成', exact: true }));
+    await waitFor(() => expect(screen.getByRole('button', { name: '我的旅程', exact: true })).toHaveFocus());
+  });
+  it('keeps the original trip accessible without offering to recreate a permanently deleted personal memory', async () => {
+    state.journals.alice = { deletedMemories: { kyoto: { revision: 3 } } };
+    render(<App />);
+    await waitFor(() => expect(cloudCard()).toBeInTheDocument());
+    expect(within(cloudCard()).queryByRole('button', { name: /收進回憶/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '旅行回憶', exact: true }));
+    await screen.findByRole('button', { name: '前往我的旅程' });
+    expect(screen.queryByRole('button', { name: '記錄一趟旅行' })).not.toBeInTheDocument();
+  });
   it('waits for private archive state before displaying hydrated trip cards', async () => {
     state.journalDelay = true;
     render(<App />);
@@ -58,10 +77,10 @@ describe('home and private travel journal integration', () => {
     fireEvent.click(await screen.findByRole('button', { name: '完成並收進回憶' }));
     expect(cloudCard()).toBeInTheDocument();
     const dialog = await screen.findByTestId('archive-trip-dialog');
-    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox', { name: '一句旅行感想（選填）' })).toHaveValue('');
     fireEvent.click(within(dialog).getByRole('button', { name: '收好這趟旅行' }));
     await waitFor(() => expect(cloudCard()).toBeUndefined());
-    expect(state.save).toHaveBeenCalledWith(expect.objectContaining({ visits: {}, archived: true }));
+    expect(state.save).toHaveBeenCalledWith(expect.objectContaining({ note: '', visits: {}, archived: true }));
     first.unmount(); render(<App />);
     await screen.findByText('下一趟旅行，從這裡開始');
     fireEvent.click(screen.getByRole('button', { name: '旅行回憶', exact: true }));

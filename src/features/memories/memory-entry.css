@@ -1,0 +1,31 @@
+.memory-entry-panel {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  margin-block: 1rem 1.75rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--journal-line);
+  border-radius: 1.25rem;
+}
+
+.memory-entry-panel > .memory-postcard { width: 100%; }
+.memory-entry-toolbar:not(:empty) { margin-block: 1rem; }
+.memory-entry { width: 100%; }
+.memory-trip-choices { max-width: 38rem; min-width: 0; margin-top: 1rem; }
+.memory-trip-choices legend { margin-bottom: .5rem; font-weight: 700; }
+.memory-trip-choices ul { max-height: min(48dvh, 20rem); overflow-y: auto; }
+.memory-trip-choices li { border-bottom: 1px solid var(--journal-line); }
+.memory-trip-choices button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: .55rem .5rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.memory-trip-choices button:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+.memory-trip-choices button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.memory-trip-choices small { display: block; }

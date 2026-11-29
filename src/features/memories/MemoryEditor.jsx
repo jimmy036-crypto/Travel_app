@@ -20,7 +20,7 @@ export function MemoryEditor(props) {
   return <MemoryEditorForm key={`${props.accountUid || ''}:${props.trip.roomId}`} {...props} />;
 }
 
-function MemoryEditorForm({ trip, memory, accountUid = '', memories = {}, cities = [], suggestedCities = [], placeCities = {}, citiesLoading = false, openVisits = false, archive = false, candidates = [], loading = false, loadError = '', onRetry, onSave, onClose, isOnline = true, t = {} }) {
+function MemoryEditorForm({ trip, memory, accountUid = '', memories = {}, cities = [], suggestedCities = [], placeCities = {}, citiesLoading = false, initialSection, archive = false, candidates = [], loading = false, loadError = '', onRetry, onSave, onClose, onSaved = onClose, isOnline = true, t = {} }) {
   const journal = useJournalDraft({ uid: accountUid, kind: 'memory', recordId: trip.roomId, initialValue: initialMemory(trip, memory, archive), revision: memory?.revision || 0, onClose });
   const { draft, setDraft } = journal;
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ function MemoryEditorForm({ trip, memory, accountUid = '', memories = {}, cities
   const [citySearch, setCitySearch] = useState(false);
   const [cityInput, setCityInput] = useState({});
   const [addedCities, setAddedCities] = useState([]);
-  const [notesOpen, setNotesOpen] = useState(Boolean(draft.note || Object.keys(draft.firsts).length));
+  const [notesOpen, setNotesOpen] = useState(initialSection === 'note' || Boolean(draft.note || Object.keys(draft.firsts).length));
   const latestMemory = useRef(memory);
   const active = useRef(true);
   useEffect(() => { latestMemory.current = memory; }, [memory]);
@@ -62,7 +62,7 @@ function MemoryEditorForm({ trip, memory, accountUid = '', memories = {}, cities
     try {
       const saved = await onSave({ ...payload, cities: draft.cities || {}, visits, revision: journal.baseRevision });
       if (!active.current) return;
-      if (journal.markSaved(draft, saved?.memory?.revision)) onClose();
+      if (journal.markSaved(draft, saved?.memory?.revision)) onSaved();
       else setError('回憶已儲存，但此裝置的草稿尚未清除。請保持畫面並重試。');
     } catch (nextError) {
       if (!active.current) return;
@@ -79,7 +79,7 @@ function MemoryEditorForm({ trip, memory, accountUid = '', memories = {}, cities
     return { ...previous, firsts, reassignFirsts };
   });
   return <>
-    <ResponsiveBottomSheet onClose={close} labelledBy="memory-editor-title" panelClassName={`journal-dialog ${t.modalBg || 'bg-white text-slate-900'}`} testId="memory-editor">
+    <ResponsiveBottomSheet onClose={close} labelledBy="memory-editor-title" initialFocusSelector={initialSection === 'note' ? '#memory-personal-notes textarea' : undefined} panelClassName={`journal-dialog ${t.modalBg || 'bg-white text-slate-900'}`} testId="memory-editor">
       <form onSubmit={submit} className="journal-form">
         <div className="journal-heading"><h2 id="memory-editor-title">{memory ? '編輯旅行回憶' : '把這趟旅行收好'}</h2><Button variant="ghost" onClick={close} disabled={busy}>關閉</Button></div>
         <header className="journal-trip-heading"><p className="journal-date">{trip.startDate}{trip.endDate && trip.endDate !== trip.startDate ? ` — ${trip.endDate}` : ''}</p><h3>{trip.title}</h3></header>
@@ -101,7 +101,7 @@ function MemoryEditorForm({ trip, memory, accountUid = '', memories = {}, cities
         <fieldset disabled={busy}>
           {loading ? <p role="status">正在讀取行程景點…</p> : null}
           {loadError ? <div role="status" className="journal-notice">{loadError}{onRetry ? <Button onClick={onRetry} size="sm">重新讀取景點</Button> : null}</div> : null}
-          <MemoryVisitEditor draft={draft} setDraft={setDraft} candidates={candidates} cities={knownCities} placeCities={placeCities} initiallyOpen={openVisits || Boolean(draft.pendingManualName)} />
+          <MemoryVisitEditor draft={draft} setDraft={setDraft} candidates={candidates} cities={knownCities} placeCities={placeCities} initiallyOpen={initialSection === 'visits' || Boolean(draft.pendingManualName)} />
         </fieldset>
         <fieldset disabled={busy} className="journal-notebook">
           <button type="button" className="journal-text-action" aria-expanded={notesOpen} aria-controls="memory-personal-notes" onClick={() => setNotesOpen(!notesOpen)}>{notesOpen ? '收起感想與首次體驗' : '寫下感想與首次體驗'}</button>

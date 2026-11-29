@@ -56,7 +56,7 @@ async function prepareCities(page: Page) {
 async function quickArchive(page: Page, id = ROOM) {
   await roomCard(page, id).getByRole('button', { name: '完成並收進回憶' }).click();
   const dialog = page.getByTestId('archive-trip-dialog');
-  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: '收好這趟旅行' })).toBeEnabled();
   const [response] = await Promise.all([
     page.waitForResponse((entry) => entry.url() === `${FUNCTION_ORIGIN}/requestTravelMemoryPreservation` && entry.request().method() === 'POST'),
     dialog.getByRole('button', { name: '收好這趟旅行' }).click(),
@@ -151,6 +151,58 @@ test.beforeEach(async ({ page }) => {
   await seedTestTrip(ROOM, { title: '京都舊日', startDate: '2024-01-01', endDate: '2024-01-02', destination: '京都', itinerary });
 });
 test.afterEach(async () => { await clearEmulatorDatabase(); await cleanupPhotos(); });
+
+test('record a trip from memories, keep an illustrated receipt, and read the saved note after reload', async ({ page }, testInfo) => {
+  const note = '鴨川的風很輕，回程特地多走了一座橋。';
+  await seedTestTrip(RETURN_ROOM, { title: '大阪散步', startDate: '2025-03-01', endDate: '2025-03-02', destination: '大阪' });
+  await page.goto('/');
+  await expect(roomCard(page, ROOM)).toBeVisible();
+  await expect(roomCard(page, RETURN_ROOM)).toBeVisible();
+  await nav(page, '旅行回憶').click();
+  await page.getByRole('button', { name: '記錄一趟旅行', exact: true }).click();
+  await expect(page.getByRole('button', { name: /大阪散步/ })).toBeVisible();
+  await page.getByRole('button', { name: /京都舊日/ }).click();
+
+  const dialog = page.getByTestId('archive-trip-dialog');
+  const noteInput = dialog.getByRole('textbox', { name: '一句旅行感想（選填）' });
+  await expect(noteInput).toHaveValue('');
+  const save = dialog.getByRole('button', { name: '收好這趟旅行' });
+  await expect(save).toBeEnabled();
+  await noteInput.fill(note);
+  await save.click();
+  await expect(dialog.getByRole('heading', { name: '回憶已收好' })).toBeVisible();
+  await expect(dialog.getByText(note)).toBeVisible();
+  const postcard = dialog.getByTestId('memory-postcard');
+  await expect(postcard).toBeVisible();
+  await expect(postcard).toHaveAttribute('data-stamped', 'true');
+  await testInfo.attach('memory-postcard-receipt', { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' });
+  await expect.poll(() => readEmulatorData<Memory>(PRIVATE)).toMatchObject({ archived: true, note });
+  expect(await readEmulatorData(`personalTravel/${OWNER}/memories/${RETURN_ROOM}`)).toBeNull();
+
+  await dialog.getByRole('button', { name: '查看回憶' }).click();
+  const detail = page.getByTestId('memory-detail');
+  await expect(detail.getByText(note, { exact: true })).toBeVisible();
+  await detail.getByRole('button', { name: '關閉回憶' }).click();
+  await page.reload();
+  const reopened = await openMemory(page);
+  await expect(reopened.getByText(note, { exact: true })).toBeVisible();
+  await reopened.getByRole('button', { name: '編輯感想', exact: true }).click();
+  const editor = page.getByTestId('memory-editor');
+  const editNote = editor.getByRole('textbox', { name: '這趟旅行的感想' });
+  await expect(editNote).toBeFocused();
+  await expect(editNote).toBeInViewport();
+  await expect(editNote).toHaveValue(note);
+  const revised = '鴨川的風很輕，記得下次帶相機。';
+  await editNote.fill(revised);
+  await editor.getByRole('button', { name: '儲存回憶' }).click();
+  await expect(reopened.getByRole('status').filter({ hasText: '已儲存「京都舊日」的回憶。' })).toBeVisible();
+  await expect(reopened.getByText(revised, { exact: true })).toBeVisible();
+  await expect.poll(() => readEmulatorData<Memory>(PRIVATE)).toMatchObject({ note: revised });
+  await reopened.getByRole('button', { name: '關閉回憶' }).click();
+  await page.getByRole('button', { name: '記錄一趟旅行', exact: true }).click();
+  await expect(dialog).toContainText('大阪散步');
+  await expect(noteInput).toHaveValue('');
+});
 
 test('city-only confirmation needs no typing, survives restore and source removal, and opens optional journal detail', async ({ page }, testInfo) => {
   const original = await readEmulatorData(`rooms/${ROOM}`);

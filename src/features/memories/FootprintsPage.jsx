@@ -21,7 +21,7 @@ export function FootprintsPage({ memories = {}, onEdit, onOpenMemory, onCollectC
         const memory = memories[roomId];
         return <article key={roomId} className="journal-city-trip"><div className="journal-heading"><div><p className="journal-date">{memory.startDate}{memory.endDate && memory.endDate !== memory.startDate ? ` — ${memory.endDate}` : ''}</p><h4>{memory.title}</h4></div><Button onClick={() => onOpenMemory(roomId)}>重溫這趟旅行</Button></div>
           <p className="my-3 whitespace-pre-wrap text-sm leading-7">{memory.note}</p>
-          <div className="journal-heading journal-notebook-heading"><h3>走過的地方</h3><button type="button" className="journal-text-action" onClick={() => onEdit(roomId, true)}>{visits.length ? '編輯景點' : '補上景點'}</button></div>
+          <div className="journal-heading journal-notebook-heading"><h3>走過的地方</h3><button type="button" className="journal-text-action" onClick={() => onEdit(roomId, 'visits')}>{visits.length ? '編輯景點' : '補上景點'}</button></div>
           {visits.length ? <ul className="space-y-2 mb-3">{visits.map((visit) => <li key={visit.visitId} className="text-sm"><strong>{visit.name}</strong>{visit.note ? <p className="mt-1">{visit.note}</p> : null}</li>)}</ul> : <p className="journal-help">城市已留下，景點可以慢慢補。</p>}
           {renderPhotos?.(roomId, visits)}
           {selected.unassigned ? <Button size="sm" onClick={() => onEdit(roomId)}>整理這些地點的城市</Button> : null}
