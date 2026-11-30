@@ -47,7 +47,10 @@ describe('home and private travel journal integration', () => {
     render(<App />);
     const trigger = await screen.findByRole('button', { name: '完成並收進回憶' });
     trigger.focus();
-    fireEvent.click(trigger);
+    await act(async () => {
+      fireEvent.click(trigger);
+      await vi.dynamicImportSettled();
+    });
     const dialog = await screen.findByTestId('archive-trip-dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: '收好這趟旅行' }));
     fireEvent.click(await within(dialog).findByRole('button', { name: '完成', exact: true }));

@@ -216,11 +216,14 @@ function DayThemeButton({ dayId, theme, onEdit, mobile, t }) {
         onClick={() => onEdit(dayId)}
         className={`flex max-w-full items-center gap-1.5 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${mobile ? 'min-h-11' : 'min-h-7'} ${t.mainText}`}
       >
-        <span
-          data-testid={mobile ? 'mobile-day-theme-name' : 'day-theme-name'}
-          className={`line-clamp-2 min-w-0 font-bold leading-6 [overflow-wrap:anywhere] ${theme ? 'text-lg' : `export-hide text-sm ${t.subText}`}`}
-        >
-          {theme || '新增主題'}
+        <span className="min-w-0">
+          {mobile && <span data-testid="mobile-day-theme-label" className={`block text-xs font-bold ${t.subText}`}>本日主題</span>}
+          <span
+            data-testid={mobile ? 'mobile-day-theme-name' : 'day-theme-name'}
+            className={`line-clamp-2 font-bold leading-6 [overflow-wrap:anywhere] ${theme ? 'text-lg' : `export-hide text-sm ${t.subText}`}`}
+          >
+            {theme || '新增主題'}
+          </span>
         </span>
         <Icon name={theme ? 'edit' : 'plus'} size={16} className={`export-hide shrink-0 ${t.isLight ? 'text-blue-700' : 'text-blue-300'}`} />
       </button>
@@ -4132,14 +4135,8 @@ const TripDetail = ({
                     t={t}
                     controls={(
                       <div>
-                      <div className="mb-3 flex min-w-0 items-start justify-between gap-2">
+                      <div className="mb-2 flex min-w-0 items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <p
-                            data-testid="mobile-day-theme-label"
-                            className={`text-xs font-bold uppercase tracking-wide ${t.subText}`}
-                          >
-                            本日主題
-                          </p>
                           <DayThemeButton dayId={safeCurrentDay} theme={meta.dayThemes?.[safeCurrentDay]} onEdit={handleDayThemeUpdate} mobile t={t} />
                           {recalculationState[safeCurrentDay]?.status === 'pending' ? (
                             <p className="mt-1 text-sm font-bold leading-5 text-blue-500">正在依新順序精算時間</p>

@@ -1863,7 +1863,7 @@ export default function TravelApp() {
                     onOpen={() => openTripRoom(lobbyTripSummary.roomId)} />
                 </Suspense>}
               </div> : null}
-              {hasTrips ? <div className="grid grid-cols-2 gap-2 md:ml-auto md:flex">
+              {hasTrips ? <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 md:ml-auto md:flex">
                 <Button
                   data-testid="create-trip-button"
                   onClick={openCreateModal}
