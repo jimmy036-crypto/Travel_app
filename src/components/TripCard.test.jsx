@@ -28,6 +28,13 @@ describe('TripCard', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves absent transport and companions out of the trip summary', () => {
+    render(<TripCard trip={{ ...trip, transport: '', members: [] }} onOpen={vi.fn()} />);
+    expect(screen.queryByText('交通未設定')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^旅伴：/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('trip-card')).toHaveTextContent('京都');
+  });
+
   it('keeps card actions from opening the trip', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
@@ -56,15 +63,15 @@ describe('TripCard', () => {
     const open = screen.getByRole('button', { name: `開啟旅程：${trip.title}` });
 
     await user.tab();
-    expect(screen.getByRole('button', { name: `編輯 ${trip.title}` })).toHaveFocus();
-    await user.tab();
-    expect(screen.getByTestId('delete-trip-action')).toHaveFocus();
-    await user.tab();
     expect(open).toHaveFocus();
     await user.keyboard('{Enter}');
     await user.keyboard(' ');
     expect(onOpen).toHaveBeenCalledTimes(2);
     expect(open.querySelector('button, a, input, select, textarea, [tabindex]')).toBeNull();
+    await user.tab();
+    expect(screen.getByRole('button', { name: `編輯 ${trip.title}` })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId('delete-trip-action')).toHaveFocus();
   });
 
   it('T3-02 keeps device hiding and retry separate from opening', async () => {

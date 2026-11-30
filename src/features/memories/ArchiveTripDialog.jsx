@@ -95,7 +95,7 @@ export function ArchiveTripDialog({ trip, memory, summary, onArchive, onPreserve
             <Button variant="ghost" onClick={onClose}>完成</Button>
           </div>
         </> : <>
-          <p className="archive-dialog-description">從你的首頁收進個人回憶，旅伴的行程照舊。行程與照片會另存副本，足跡可稍後補上。</p>
+          <p className="archive-dialog-description">旅程會從你的首頁移到回憶，旅伴仍可使用原行程。行程與照片另存副本。</p>
           <label className="journal-field">一句旅行感想（選填）
             <textarea rows={2} maxLength={3000} placeholder="最想記住哪個瞬間？" value={note}
               disabled={busy || loading || Boolean(loadError)}

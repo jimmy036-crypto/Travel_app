@@ -65,7 +65,7 @@ test('example card opens the shared TripDetail without cloud writes', async ({ p
   await expect(card.getByTestId('example-trip-card-title')).toHaveText(
     '東京三日自由行（範例）',
   );
-  await expect(card.getByText('恢復原始內容')).toBeVisible();
+  await expect(card.getByRole('button', { name: '恢復原始內容' })).toBeVisible();
 
   const initialUrl = page.url();
   await openExample(page);
@@ -111,15 +111,15 @@ test('example and regular cards retain the same structure and isolated data', as
 
   const cards = page.getByTestId('trip-card');
   await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0).getByTestId('example-trip-card-title')).toHaveText(
+  await expect(cards.first().getByTestId('trip-card-title')).toHaveText(REAL_TRIP.title);
+  await expect(cards.nth(1).getByTestId('example-trip-card-title')).toHaveText(
     '東京三日自由行（範例）',
   );
-  await expect(cards.nth(1).getByTestId('trip-card-title')).toHaveText(REAL_TRIP.title);
 
   await openExample(page);
   await skipCompanionIntroduction(page);
   await page.getByTestId('back-to-lobby').click();
-  await cards.nth(1).getByTestId('trip-card-title').click();
+  await cards.first().getByRole('button', { name: `開啟旅程：${REAL_TRIP.title}` }).click();
   await expect(page.getByTestId('active-trip-view')).toBeVisible();
   await skipCompanionIntroduction(page);
   await expect(page.getByTestId('trip-route-context')).toHaveAttribute(

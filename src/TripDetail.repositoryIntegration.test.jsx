@@ -18,6 +18,8 @@ const { expenseSectionSpy, mapsState } = vi.hoisted(() => ({
 
 vi.mock('./firebase.js', () => ({ db: null, storage: null }));
 vi.mock('@vis.gl/react-google-maps', () => ({
+  useApiLoadingStatus: () => 'LOADED',
+  APILoadingStatus: { LOADED: 'LOADED' },
   useMapsLibrary: (name) => name === 'places' ? mapsState.placesLibrary : null,
   useMap: () => mapsState.map,
   AdvancedMarker: ({ children }) => <div>{children}</div>,
@@ -191,6 +193,22 @@ describe('TripDetail repository injection', () => {
       itineraryDays: 3,
     });
     expect(screen.getByTestId('sync-status')).toBeInTheDocument();
+  });
+
+  it.each(['mobile', 'desktop'])('lets a traveler name the day from the %s itinerary', async (layout) => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(max-width: 767px)' && layout === 'mobile',
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('河畔散步');
+    await renderWithRepository(createRepository(LOCAL_EXAMPLE_TRIP_CAPABILITIES), 'local-example-trip');
+    const button = screen.getByRole('button', { name: '新增 Day 1 的主題' });
+    button.focus();
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: '編輯 Day 1 的主題：河畔散步' })).toHaveTextContent('河畔散步');
+    expect(prompt).toHaveBeenCalledTimes(1);
   });
 
   it('renders the local repository with the same header, tabs, and itinerary controls', async () => {

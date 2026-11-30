@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
+import { Icon } from '../../components/ui/Icon.jsx';
 
 import {
   TICKET_AUDIENCE_TYPES,
@@ -274,10 +275,10 @@ export function TicketWalletSection({
           <div className="min-w-0">
             <h2 className={`break-words text-xl font-black sm:text-2xl ${t?.mainText || ''}`}>票券夾</h2>
           </div>
-          <button type="button" data-testid="add-ticket-button" onClick={(event) => { event.currentTarget.focus(); onCreateTicket(); }} disabled={isSavingTicket} className="min-h-11 shrink-0 rounded-2xl bg-amber-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-amber-800 disabled:opacity-50 sm:px-5">新增票券</button>
+          <button type="button" data-testid="add-ticket-button" onClick={(event) => { event.currentTarget.focus(); onCreateTicket(); }} disabled={isSavingTicket} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-amber-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-amber-800 disabled:opacity-50 sm:px-5"><Icon name="plus" size={17} />新增票券</button>
         </div>
 
-        <div className="scrollbar-hide mt-4 flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1" aria-label="票券篩選">
+        <div role="group" className="scrollbar-hide mt-3 flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1" aria-label="票券篩選">
           <button type="button" data-testid="ticket-filter-all" aria-pressed={effectiveView.type === 'all'} onClick={() => setView({ type: 'all' })} className={filterClass}>全部</button>
           <button type="button" data-testid="ticket-filter-common" aria-pressed={effectiveView.type === 'common'} onClick={() => setView({ type: 'common' })} className={filterClass}>共同</button>
           {normalizedActiveMember ? <button type="button" data-testid="ticket-filter-mine" aria-pressed={view.type === 'identity'} onClick={() => setView({ type: 'identity' })} className={filterClass}>我的・{normalizedActiveMember}</button> : null}
@@ -292,17 +293,14 @@ export function TicketWalletSection({
       <div className="min-w-0 p-4 pb-24">
         {filteredTickets.length === 0 ? (
           <div className="mx-auto mt-12 flex max-w-md flex-col items-center text-center">
-            <span className="text-5xl" aria-hidden="true">🎟️</span>
+            <Icon name="ticket" size={36} className={t?.isLight === false ? 'text-amber-300' : 'text-amber-700'} />
             <h3 className={`mt-4 font-black ${t?.mainText || ''}`}>{emptyTitle}</h3>
             {normalizedTickets.length === 0 ? (
               <p className={`mt-2 text-sm ${t?.subText || ''}`}>
                 可加入圖片、PDF、網頁票券，或只保存外部 App 的開啟方式。
               </p>
             ) : null}
-            <div className="mt-4 flex gap-2">
-              {normalizedTickets.length > 0 ? <button type="button" onClick={() => setView({ type: 'all' })} className="min-h-11 rounded-xl border px-3 py-2 text-sm font-black">查看全部票券</button> : null}
-              <button type="button" onClick={(event) => { event.currentTarget.focus(); onCreateTicket(); }} disabled={isSavingTicket} className="min-h-11 rounded-xl bg-amber-700 px-3 py-2 text-sm font-black text-white hover:bg-amber-800 disabled:opacity-50">新增票券</button>
-            </div>
+            {normalizedTickets.length > 0 ? <button type="button" onClick={() => setView({ type: 'all' })} className={`mt-4 min-h-11 rounded-xl border px-3 py-2 text-sm font-black ${t?.cardBorder || ''} ${t?.mainText || ''}`}>查看全部票券</button> : null}
           </div>
         ) : (
           <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">

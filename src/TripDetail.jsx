@@ -207,6 +207,27 @@ const getPlaceMapUrl = (item) => {
 };
 
 
+function DayThemeButton({ dayId, theme, onEdit, mobile, t }) {
+  return (
+    <h2 className="min-w-0">
+      <button
+        type="button"
+        aria-label={theme ? `編輯 ${dayId} 的主題：${theme}` : `新增 ${dayId} 的主題`}
+        onClick={() => onEdit(dayId)}
+        className={`flex max-w-full items-center gap-1.5 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${mobile ? 'min-h-11' : 'min-h-7'} ${t.mainText}`}
+      >
+        <span
+          data-testid={mobile ? 'mobile-day-theme-name' : 'day-theme-name'}
+          className={`line-clamp-2 min-w-0 font-bold leading-6 [overflow-wrap:anywhere] ${theme ? 'text-lg' : `export-hide text-sm ${t.subText}`}`}
+        >
+          {theme || '新增主題'}
+        </span>
+        <Icon name={theme ? 'edit' : 'plus'} size={16} className={`export-hide shrink-0 ${t.isLight ? 'text-blue-700' : 'text-blue-300'}`} />
+      </button>
+    </h2>
+  );
+}
+
 const PlacePhotoLightbox = ({ photo, onClose }) => {
   const photoUrl = String(photo?.url || '');
   const [failedImageUrl, setFailedImageUrl] = useState('');
@@ -4016,16 +4037,18 @@ const TripDetail = ({
 
             <div className={`flex-col border-r transition-opacity duration-300 backdrop-blur-xl ${t.sidebarBg} ${t.cardBorder} ${activeTab === 'map' ? 'hidden md:flex md:w-2/3 lg:w-1/2' : 'flex w-full md:w-2/3 lg:w-1/2'}`}>
               {!isMobileViewport ? (
-              <div className={`relative z-40 flex shrink-0 flex-col items-start justify-between gap-3 border-b p-4 shadow-sm backdrop-blur-2xl md:flex-row md:items-center ${t.headerBg} ${t.cardBorder}`}>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <button onClick={onBack} data-testid="back-to-lobby" aria-label="返回旅程大廳" className={`mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors hover:border-blue-400 hover:text-blue-500 ${t.cardBg} ${t.cardBorder} ${t.subText}`}><Icon name="arrowLeft" /></button>
-                    <h1 data-testid="trip-detail-title" className={`max-w-48 truncate text-xl font-black tracking-tight md:max-w-75 ${t.mainText}`}>{String(meta.title)}</h1>
-                    {capabilities.cloudSync ? <SyncStatusIndicator status={!isOnline ? 'offline' : syncStatus} isLight={t.isLight} /> : null}
+              <div className={`relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2 shadow-sm backdrop-blur-2xl ${t.headerBg} ${t.cardBorder}`}>
+                <div className="flex min-w-0 max-w-full grow basis-56 items-center gap-2">
+                  <button onClick={onBack} data-testid="back-to-lobby" aria-label="返回旅程大廳" className={`mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors hover:border-blue-400 hover:text-blue-500 ${t.cardBg} ${t.cardBorder} ${t.subText}`}><Icon name="arrowLeft" /></button>
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <h1 data-testid="trip-detail-title" className={`max-w-75 truncate text-xl font-black tracking-tight ${t.mainText}`}>{String(meta.title)}</h1>
+                      {capabilities.cloudSync ? <SyncStatusIndicator status={!isOnline ? 'offline' : syncStatus} isLight={t.isLight} /> : null}
+                    </div>
+                    <p className={`flex min-w-0 items-center gap-1.5 text-xs font-semibold ${t.subText}`}><Icon name="location" size={15} className="shrink-0" /><span className="truncate">{String(meta.destination)} · {String(meta.transport)}</span></p>
                   </div>
-                  <p className={`ml-13 flex items-center gap-1.5 text-xs font-semibold ${t.subText}`}><Icon name="location" size={15} /><span className="truncate">{String(meta.destination)} · {String(meta.transport)}</span></p>
                 </div>
-                <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+                <div className="flex max-w-full flex-wrap items-center gap-2">
                   <TripTabBar activeTab={activeTab} layout="desktop" onSelect={handleTabSelect} t={t} />
                   <button
                     onClick={() => setShowExportModal(true)}
@@ -4117,12 +4140,7 @@ const TripDetail = ({
                           >
                             本日主題
                           </p>
-                          <p
-                            data-testid="mobile-day-theme-name"
-                            className={`line-clamp-2 text-[17px] font-black leading-6 [overflow-wrap:anywhere] ${t.mainText}`}
-                          >
-                            {String(meta.dayThemes?.[safeCurrentDay] || getDayDisplay(safeCurrentDay, meta.startDate).title)}
-                          </p>
+                          <DayThemeButton dayId={safeCurrentDay} theme={meta.dayThemes?.[safeCurrentDay]} onEdit={handleDayThemeUpdate} mobile t={t} />
                           {recalculationState[safeCurrentDay]?.status === 'pending' ? (
                             <p className="mt-1 text-sm font-bold leading-5 text-blue-500">正在依新順序精算時間</p>
                           ) : null}
@@ -4136,7 +4154,7 @@ const TripDetail = ({
                               title="復原智慧排路線"
                               className={`flex min-h-11 min-w-11 items-center justify-center rounded-xl border text-sm ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
                             >
-                              <span aria-hidden="true">↩️</span>
+                              <Icon name="reset" size={17} />
                             </button>
                           ) : null}
                           <button
@@ -4147,10 +4165,8 @@ const TripDetail = ({
                             title="智慧排路線"
                             className={`flex min-h-11 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-black disabled:opacity-50 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
                           >
-                            <span aria-hidden="true">🧭</span>
-                            <span className="hidden min-[390px]:inline">
-                              {isOptimizing ? '分析中…' : '智慧排路線'}
-                            </span>
+                            <Icon name="map" size={17} />
+                            <span>{isOptimizing ? '分析中…' : '排路線'}</span>
                           </button>
                         </div>
                       </div>
@@ -4207,17 +4223,7 @@ const TripDetail = ({
                           className="grid items-start gap-2"
                           style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}
                         >
-                          <div className="min-w-0 cursor-pointer" onClick={() => handleDayThemeUpdate(dayId)}>
-                            <div className="flex min-w-0 items-start gap-1.5">
-                              <h2
-                                data-testid="day-theme-name"
-                                className={`min-w-0 line-clamp-2 text-lg font-black leading-6 [overflow-wrap:anywhere] ${t.mainText}`}
-                              >
-                                {dayTheme ? String(dayTheme) : <span className={`export-hide text-[10px] font-normal opacity-40 border border-dashed rounded px-1.5 py-0.5 border-current transition-opacity group-hover:opacity-100 ${t.mainText}`}>＋ 新增主題</span>}
-                              </h2>
-                              <span className="export-hide shrink-0 text-xs opacity-0 transition-opacity group-hover:opacity-100">✏️</span>
-                            </div>
-                          </div>
+                          <DayThemeButton dayId={dayId} theme={dayTheme} onEdit={handleDayThemeUpdate} t={t} />
 
                           <div className="flex shrink-0 items-center gap-2">
                              {backupItin && backupItin.dayId === dayId && (
@@ -4246,7 +4252,7 @@ const TripDetail = ({
                              試試「智慧排路線」，比較調整前後的順序
                            </p>
                          ) : null}
-                         <div className="flex items-center gap-2 mt-0.5">
+                         {(optimizationSummaries[dayId] || dirtyRecalcDays[dayId]) && <div className="flex items-center gap-2 mt-0.5">
                           {optimizationSummaries[dayId] ? (
                             <span
                               title={`重新排列 ${optimizationSummaries[dayId].movedCount} 站，距離${optimizationSummaries[dayId].savedMeters >= 0 ? '減少' : '增加'} ${formatRouteDistance(Math.abs(optimizationSummaries[dayId].savedMeters))}`}
@@ -4260,7 +4266,7 @@ const TripDetail = ({
                               {dayId === safeCurrentDay ? '⏱ 正在依新順序精算時間' : '⏱ 已重排，切換此日後精算'}
                             </span>
                           ) : null}
-                        </div>
+                        </div>}
                       </div>
 
                       <div className="export-hide">
@@ -4325,7 +4331,6 @@ const TripDetail = ({
                                   </svg>
                                 )}
                                 title="這一天還沒有行程"
-                                description="新增第一個景點，開始安排交通、時間與每日路線。"
                                 primaryAction={{
                                   label: '新增景點',
                                   testId: 'itinerary-empty-add-place',

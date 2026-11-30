@@ -577,10 +577,11 @@ test('keeps long expense content and native selects usable across widths, themes
     }],
   });
 
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(`/?room=${ROOM_ID}`);
+  await openExpenseTab(page, false);
   for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto(`/?room=${ROOM_ID}`);
-    await openExpenseTab(page, false);
     const record = expenseRecord(page, longItem);
     await expect(record).toContainText('NT$9,876,543');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

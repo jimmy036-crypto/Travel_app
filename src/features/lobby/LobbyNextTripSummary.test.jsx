@@ -21,7 +21,7 @@ describe('LobbyNextTripSummary', () => {
     const action = screen.getByRole('button', { name: '開啟下一趟旅程：沖繩六日自由行' });
     const visual = screen.getByTestId('lobby-next-trip-summary-visual');
     expect(action).toHaveAttribute('data-room-id', 'okinawa-trip');
-    expect(screen.getByText('9/20（日） · 26 天後')).toBeVisible();
+    expect(screen.getByText('下一趟旅程', { exact: true })).toBeVisible();
     expect(visual).toHaveAttribute('data-variant', 'boarding');
     expect(visual).toHaveAttribute('aria-hidden', 'true');
     expect(visual).toHaveClass('pointer-events-none');
@@ -56,7 +56,7 @@ describe('LobbyNextTripSummary', () => {
     render(<LobbyNextTripSummary summary={ongoingSummary(2)} onOpen={() => {}} />);
     const visual = screen.getByTestId('lobby-next-trip-summary-visual');
     expect(screen.getByRole('button', { name: '開啟目前旅程：沖繩六日自由行' })).toBeVisible();
-    expect(screen.getByText('第 2/5 天 · 8/28（五）返程')).toBeVisible();
+    expect(screen.getByText('8/28（五）返程')).toBeVisible();
     expect(visual).toHaveAttribute('data-variant', 'journey');
     expect(within(visual).getByText('第 2/5 天')).toBeVisible();
     expect(within(visual).getByText('今天')).toBeVisible();
@@ -84,20 +84,9 @@ describe('LobbyNextTripSummary', () => {
     expect(onOpen).toHaveBeenCalledTimes(3);
   });
 
-  it('renders a quiet static empty state when no trip is available', () => {
+  it('leaves the header free for trip actions when there is no upcoming trip', () => {
     render(<LobbyNextTripSummary summary={null} />);
-    const summary = screen.getByTestId('lobby-next-trip-summary');
-    const visual = screen.getByTestId('lobby-next-trip-summary-visual');
-    expect(summary).not.toHaveRole('button');
-    expect(summary).toHaveTextContent('建立旅程後，這裡會顯示出發倒數與快速入口');
-    expect(visual).toHaveAttribute('data-variant', 'empty');
-  });
-
-  it('distinguishes past trips from a completely empty Lobby', () => {
-    render(<LobbyNextTripSummary summary={null} hasTrips />);
-    const summary = screen.getByTestId('lobby-next-trip-summary');
-    expect(summary).toHaveTextContent('目前沒有即將出發的旅程');
-    expect(summary).not.toHaveTextContent('建立旅程後，這裡會顯示出發倒數與快速入口');
+    expect(screen.queryByTestId('lobby-next-trip-summary')).not.toBeInTheDocument();
   });
 
   it('keeps valid summary content when navigation is unavailable', () => {

@@ -12,21 +12,22 @@ export function MemoryDetail({ accountUid, memory, archive, canReadSource = fals
   const manual = Object.entries(memory.visits || {}).filter(([, visit]) => visit.source === 'manual');
   const summary = archive.summary;
   const cities = buildFootprints({ [memory.roomId]: memory }).filter((city) => !city.unassigned);
+  const dates = [memory.startDate, memory.endDate !== memory.startDate && memory.endDate].filter(Boolean).join(' — ');
   return <ResponsiveBottomSheet onClose={onClose} labelledBy="memory-detail-title" panelClassName={`journal-dialog ${t.modalBg || 'bg-white text-slate-900'}`} testId="memory-detail">
-    <div className="journal-form"><div className="journal-heading"><div><p className="journal-eyebrow">留在這裡的旅行</p><h2 id="memory-detail-title">{memory.title}</h2></div><Button onClick={onClose}>關閉回憶</Button></div>
-      <p className="text-sm opacity-75">{memory.startDate} — {memory.endDate} · {memory.destination}</p>
+    <div className="journal-form"><div className="journal-heading"><h2 id="memory-detail-title">{memory.title}</h2><Button onClick={onClose}>關閉回憶</Button></div>
+      <p className="journal-card-meta">{[dates, memory.destination].filter(Boolean).join(' · ')}</p>
       {savedMessage ? <p role="status" className="journal-notice">{savedMessage}</p> : null}
-      <PreservationStatus summary={summary} />
+      <div className="journal-story-block">
+        {memory.note && <p className="journal-story whitespace-pre-wrap">{memory.note}</p>}
+        <button type="button" className="journal-text-action" onClick={() => onEdit(memory.roomId, 'note')}>{memory.note ? '編輯感想' : '寫下感想'}</button>
+      </div>
+      {(!archive.error || summary) && <PreservationStatus summary={summary} />}
       {cities.length ? <p aria-label="去過的城市" className="journal-help">去過的城市：{cities.map((city) => [city.city, city.country].filter(Boolean).join('・')).join('、')}</p> : null}
       {archive.loading ? <p role="status">正在展開保存的回憶…</p> : null}
       {archive.error ? <div className="journal-error" role="alert">{archive.error}<Button onClick={archive.retry}>重新讀取回憶</Button></div> : null}
       {summary?.error ? <p className="journal-notice">{summary.error}</p> : null}
       {!archive.loading && !['complete', 'copying', 'queued', 'deleting', 'deleted'].includes(summary?.state) ? <div className="journal-notice"><p>行程與照片另存副本後，原旅程刪除也能重溫。</p><Button disabled={!isOnline || !canReadSource} loading={busy} onClick={onPreserve}>{summary?.state === 'partial' ? '重試未完成照片' : '永久保存行程與照片'}</Button>{!canReadSource ? <p>原旅程已無法存取，未保存的照片目前無法補存；已保存的內容仍保留。</p> : null}</div> : null}
       {error ? <p className="journal-error" role="alert">{error}</p> : null}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <p className="journal-story min-w-0 whitespace-pre-wrap">{memory.note || '故事可以慢慢補，先把這趟旅行留住。'}</p>
-        <button type="button" className="journal-text-action" onClick={() => onEdit(memory.roomId, 'note')}>{memory.note ? '編輯感想' : '寫下感想'}</button>
-      </div>
       <MemoryPhotos accountUid={accountUid} roomId={memory.roomId} photos={archive.photos || {}} />
       <Button onClick={() => onEdit(memory.roomId)}>補充回憶與到訪</Button>
       {days.length ? <section aria-label="保存的每日行程"><h3 className="font-bold mb-3">那幾天走過的路</h3><p className="text-sm opacity-65 mb-4">封存時的行程快照；城市與景點都以本人確認的到訪為準。</p>{days.map(([day, places]) => <section className="journal-detail-day" key={day}><h4>{candidates.find((place) => place.dayId === day)?.date || day} · {day}</h4><ol>{places.map((place) => {

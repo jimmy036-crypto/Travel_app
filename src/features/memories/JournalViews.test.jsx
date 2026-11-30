@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoriesPage } from './MemoriesPage.jsx';
 import { ShareMemoryDialog } from './ShareMemoryDialog.jsx';
@@ -9,6 +9,13 @@ const memories = { a: { roomId: 'a', title: '京都散步', destination: '京都
 
 describe('travel journal views', () => {
   beforeEach(() => localStorage.clear());
+  it('previews three places and opens the complete collection', () => {
+    const items = Object.fromEntries(['老車站', '漁港', '郵局', '山頂'].map((name) => [name, { name }]));
+    render(<CollectionsPage collections={{ rail: { title: '海岸線', items } }} />);
+    expect(screen.getByRole('article')).not.toHaveTextContent('山頂');
+    fireEvent.click(screen.getByRole('button', { name: '查看收藏' }));
+    expect(within(screen.getByRole('dialog', { name: '海岸線' })).getByText('山頂')).toBeVisible();
+  });
   it('opens the only eligible trip directly and lets the reader choose between multiple trips', () => {
     const kyoto = { roomId: 'a', title: '京都散步', startDate: '2025-01-01' };
     const osaka = { roomId: 'b', title: '大阪散步', startDate: '2025-02-01' };

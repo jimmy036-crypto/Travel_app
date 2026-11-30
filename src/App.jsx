@@ -1576,7 +1576,7 @@ export default function TravelApp() {
     <div
       data-testid="lobby-next-trip-summary-loading"
       aria-hidden="true"
-      className={`pointer-events-none min-h-[168px] w-full rounded-2xl border md:min-h-[144px] ${t.isLight ? 'border-blue-200/70 bg-blue-50/60' : 'border-blue-300/20 bg-slate-950/55'}`}
+      className={`pointer-events-none min-h-28 w-full rounded-2xl border ${t.isLight ? 'border-blue-200/70 bg-blue-50/60' : 'border-blue-300/20 bg-slate-950/55'}`}
     />
   );
   const hasOpenableTrips = activeVisibleTrips.length > 0;
@@ -1807,100 +1807,92 @@ export default function TravelApp() {
     <>
     <div data-testid="travel-lobby" style={{ backgroundColor: customBgColor }} className={`fixed inset-0 flex w-full max-w-[100vw] flex-col overflow-x-hidden overscroll-none font-sans transition-colors duration-500 ${t.mainText}`}>
       <div className="mx-auto w-full max-w-6xl overflow-y-auto p-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:p-8 lg:p-10">
-        <header className={`mb-8 flex flex-col gap-4 rounded-3xl border p-4 shadow-[var(--travel-shadow-card)] backdrop-blur-xl md:gap-5 md:p-6 ${t.headerBg} ${t.cardBorder}`}>
-          <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)_auto] md:items-center md:gap-5">
-            <div className="flex min-w-0 flex-wrap items-start justify-between gap-4 md:contents">
-              <div className="min-w-0 flex-1 basis-52 md:col-start-1 md:row-start-1">
-                <div className="mb-2 flex min-w-0 items-center gap-3 md:gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25 md:h-14 md:w-14">
-                    <Icon name="plane" size={28} strokeWidth={2} />
-                  </div>
-                  <h1 className={`min-w-0 text-3xl font-black leading-tight tracking-tight md:text-4xl ${t.mainText}`}>智の旅行</h1>
-                </div>
-                <p data-testid="lobby-account-status" className={`mt-2 inline-flex max-w-full items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-bold ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
-                  <span aria-hidden="true" className={`h-2 w-2 rounded-full ${authSession.user ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                  <span className="truncate">
-                    {authSession.loading
-                      ? '正在確認 Google 帳號…'
-                      : authSession.user
-                        ? visibleTripListError
-                          ? authSession.user.displayName || 'Google 使用者'
-                          : `${authSession.user.displayName || 'Google 使用者'} · ${accountTripContext}`
-                        : 'Google 未登入 · 示範模式'}
-                  </span>
+        <header className="mb-3 grid gap-3 md:mb-4">
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white">
+                <Icon name="plane" size={23} strokeWidth={2} />
+              </div>
+              <div className="min-w-0">
+                <h1 className={`text-xl font-black leading-tight tracking-tight md:text-2xl ${t.mainText}`}>智の旅行</h1>
+                <p data-testid="lobby-account-status" className={`mt-0.5 truncate text-xs font-semibold ${t.subText}`}>
+                  {authSession.loading ? '正在確認 Google 帳號…'
+                    : authSession.user
+                      ? visibleTripListError || journalView !== 'trips'
+                        ? authSession.user.displayName || 'Google 使用者'
+                        : `${authSession.user.displayName || 'Google 使用者'} · ${accountTripContext}`
+                      : 'Google 未登入 · 示範模式'}
                 </p>
               </div>
-              <div className="shrink-0 md:col-start-3 md:row-start-1 md:self-start">
-                <AppSettingsMenu
-                  key={activeRoomId || 'lobby-settings'}
-                  t={t}
-                  version={CURRENT_RELEASE_NOTES.version}
-                  onOpenAppearance={openLobbyAppearance}
-                  onOpenReleaseNotes={openReleaseNotes}
-                  onOpenFeatureIntroduction={openFeatureIntroduction}
-                  onStartFeatureTour={startFeatureTour}
-                  showDemoEntry
-                  onOpenDemo={exampleTripHidden ? handleRestoreBuiltInDemo : openBuiltInDemo}
-                  demoEntryLabel={exampleTripHidden ? '恢復示範旅程' : '查看示範旅程'}
-                  onCheckUpdates={handleCheckAppUpdate}
-                  isCheckingUpdates={isCheckingAppUpdate}
-                  accountNode={(
-                    <AccountSection
-                      user={authSession.user}
-                      loading={authSession.loading}
-                      busy={authSession.busy}
-                      error={authSession.error}
-                      onSignIn={authSession.signInWithGoogle}
-                      onSwitchAccount={authSession.signInWithGoogle}
-                      onSignOut={authSession.signOut}
-                      contextLabel={accountTripContext}
-                      t={t}
-                    />
-                  )}
-                />
-              </div>
             </div>
-            {lobbyLoading || (!visibleTripListError && hasTrips) ? <div className="min-w-0 md:col-start-2 md:row-start-1">
-              {lobbyLoading ? summaryLoadingPlaceholder : <Suspense fallback={summaryLoadingPlaceholder}>
-                <LobbyNextTripSummary
-                  mode={t.isLight ? 'light' : 'dark'}
-                  summary={lobbyTripSummary}
-                  hasTrips={hasOpenableTrips}
-                  onOpen={lobbyTripSummary
-                    ? () => openTripRoom(lobbyTripSummary.roomId)
-                    : undefined}
-                />
-              </Suspense>}
-            </div> : null}
+            <div className="shrink-0">
+              <AppSettingsMenu
+                key={activeRoomId || 'lobby-settings'}
+                t={t}
+                version={CURRENT_RELEASE_NOTES.version}
+                onOpenAppearance={openLobbyAppearance}
+                onOpenReleaseNotes={openReleaseNotes}
+                onOpenFeatureIntroduction={openFeatureIntroduction}
+                onStartFeatureTour={startFeatureTour}
+                showDemoEntry
+                onOpenDemo={exampleTripHidden ? handleRestoreBuiltInDemo : openBuiltInDemo}
+                demoEntryLabel={exampleTripHidden ? '恢復示範旅程' : '查看示範旅程'}
+                onCheckUpdates={handleCheckAppUpdate}
+                isCheckingUpdates={isCheckingAppUpdate}
+                accountNode={(
+                  <AccountSection
+                    user={authSession.user}
+                    loading={authSession.loading}
+                    busy={authSession.busy}
+                    error={authSession.error}
+                    onSignIn={authSession.signInWithGoogle}
+                    onSwitchAccount={authSession.signInWithGoogle}
+                    onSignOut={authSession.signOut}
+                    contextLabel={accountTripContext}
+                    t={t}
+                  />
+                )}
+              />
+            </div>
           </div>
-
-          {hasTrips ? (
-          <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 md:flex md:items-center md:justify-end md:gap-3">
-            <Button
-              data-testid="create-trip-button"
-              onClick={openCreateModal}
-              variant="primary"
-              leadingIcon={<Icon name="plus" />}
-              className="min-w-0 w-full md:w-auto md:min-w-40"
-            >
-              <span className="whitespace-nowrap">建立新旅程</span>
-            </Button>
-            <Button
-              data-testid="import-trip-button"
-              onClick={openImportModal}
-              variant="themed"
-              leadingIcon={<Icon name="download" />}
-              className={`min-w-0 w-full md:w-auto md:min-w-36 ${t.cardBg} ${t.cardBorder} ${t.mainText} ${t.cardHover}`}
-            >
-              <span className="whitespace-nowrap">加入旅程</span>
-            </Button>
-          </div>
+          {journalView === 'trips' && (lobbyLoading || hasTrips) ? (
+            <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+              {lobbyLoading || (!visibleTripListError && lobbyTripSummary) ? <div className="min-w-0 md:w-full md:max-w-md">
+                {lobbyLoading ? summaryLoadingPlaceholder : <Suspense fallback={summaryLoadingPlaceholder}>
+                  <LobbyNextTripSummary mode={t.isLight ? 'light' : 'dark'} summary={lobbyTripSummary}
+                    onOpen={() => openTripRoom(lobbyTripSummary.roomId)} />
+                </Suspense>}
+              </div> : null}
+              {hasTrips ? <div className="grid grid-cols-2 gap-2 md:ml-auto md:flex">
+                <Button
+                  data-testid="create-trip-button"
+                  onClick={openCreateModal}
+                  variant="primary"
+                  leadingIcon={<Icon name="plus" />}
+                  className="min-w-0 w-full md:w-auto md:min-w-40"
+                >
+                  <span className="whitespace-nowrap">建立新旅程</span>
+                </Button>
+                <Button
+                  data-testid="import-trip-button"
+                  onClick={openImportModal}
+                  variant="themed"
+                  leadingIcon={<Icon name="download" />}
+                  className={`min-w-0 w-full md:w-auto md:min-w-36 ${t.cardBg} ${t.cardBorder} ${t.mainText} ${t.cardHover}`}
+                >
+                  <span className="whitespace-nowrap">加入旅程</span>
+                </Button>
+              </div> : null}
+            </div>
           ) : null}
         </header>
 
-        <nav aria-label="旅行紀錄" className="journal-nav">
-          {[['trips', '我的旅程'], ['memories', '旅行回憶'], ['footprints', '我的足跡'], ['collections', '我的收藏']].map(([view, label]) => (
-            <Button key={view} ref={journalView === view ? activeJournalTab : undefined} aria-current={journalView === view ? 'page' : undefined} onClick={() => navigateJournal({ view, memory: '' })}>{label}</Button>
+        <nav aria-label="旅行紀錄" className="journal-nav" data-tone={t.isLight ? 'light' : 'dark'}>
+          {[['trips', '我的旅程', 'map'], ['memories', '旅行回憶', 'book'], ['footprints', '我的足跡', 'location'], ['collections', '我的收藏', 'bookmark']].map(([view, label, icon]) => (
+            <button type="button" key={view} ref={journalView === view ? activeJournalTab : undefined}
+              aria-current={journalView === view ? 'page' : undefined} onClick={() => navigateJournal({ view, memory: '' })}>
+              <Icon name={icon} size={18} /><span>{label}</span>
+            </button>
           ))}
         </nav>
         {journalView !== 'trips' || archiveTrip ? <Suspense fallback={journalView !== 'trips' ? <p role="status">正在展開旅行紀錄…</p> : null}>
@@ -1991,7 +1983,7 @@ export default function TravelApp() {
             </Button>
           </section>
         ) : !hasTrips ? (
-          <div className="mt-16 space-y-6 md:mt-24">
+          <div className="space-y-4 md:space-y-6">
             <EmptyState
               testId="lobby-empty-state"
               className={`${t.cardBg} ${t.cardBorder}`}
@@ -2004,7 +1996,7 @@ export default function TravelApp() {
               </svg>
               )}
               title={Object.keys(journal.memories).length ? '下一趟旅行，從這裡開始' : '建立你的第一個旅程'}
-              description="集中管理每日行程、景點、費用與旅伴協作，從第一個旅程開始規劃。"
+              description="已有邀請連結？點「加入旅程」。"
               primaryAction={{
                 label: '建立新旅程',
                 testId: 'lobby-empty-create-trip',
@@ -2031,23 +2023,8 @@ export default function TravelApp() {
           </div>
         ) : (
           <section aria-labelledby="trip-list-heading">
-            <div className="mb-4 flex items-end justify-between gap-4 px-1">
-              <div>
-                <h2 id="trip-list-heading" className={`text-2xl font-black tracking-tight ${t.mainText}`}>你的旅程</h2>
-              </div>
-              <span className={`rounded-full border px-3 py-1 text-xs font-extrabold ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
-                {visibleTrips.length + (exampleTripHidden ? 0 : 1)} 個旅程
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {!exampleTripHidden ? (
-              <DemoTripEntryCard
-                trip={{ ...BUILT_IN_EXAMPLE_TRIP.meta, roomId: LOCAL_EXAMPLE_TRIP_ID }}
-                onOpenDemo={openBuiltInDemo}
-                onRemove={handleRemoveBuiltInDemo}
-                onReset={handleResetBuiltInDemo}
-              />
-            ) : null}
+            <h2 id="trip-list-heading" className={`mb-3 text-xl font-black tracking-tight ${t.mainText}`}>你的旅程</h2>
+            <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
             {visibleTrips.map((trip) => (
               <TripCard
                 key={String(trip.roomId)}
@@ -2095,6 +2072,14 @@ export default function TravelApp() {
                 )}
               />
             ))}
+            {!exampleTripHidden ? (
+              <DemoTripEntryCard
+                trip={{ ...BUILT_IN_EXAMPLE_TRIP.meta, roomId: LOCAL_EXAMPLE_TRIP_ID }}
+                onOpenDemo={openBuiltInDemo}
+                onRemove={handleRemoveBuiltInDemo}
+                onReset={handleResetBuiltInDemo}
+              />
+            ) : null}
             </div>
           </section>
         )}

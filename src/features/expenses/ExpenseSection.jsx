@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Icon } from '../../components/ui/Icon.jsx';
 import { CATEGORIES } from '../../constants';
 import { getDayDisplay } from '../../helpers';
 import { calculateCategoryStats, calculateMemberCategoryStats } from './expenseCalculations';
@@ -164,13 +165,13 @@ export const ExpenseSection = ({
       data-testid="expense-panel"
       className={`scrollbar-hide flex-1 flex-col overflow-y-auto overscroll-y-contain backdrop-blur-xl ${t.sidebarBg} ${isActive ? 'flex' : 'hidden'}`}
     >
-      <div className={`flex flex-col p-6 border-b shrink-0 shadow-sm ${t.headerBg} ${t.cardBorder}`}>
-        <div className="flex items-center justify-between mb-2">
-          <div>
+      <div className={`flex shrink-0 flex-col border-b p-4 shadow-sm sm:p-6 ${t.headerBg} ${t.cardBorder}`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="min-w-0 max-w-full">
             <p className={`text-xs font-bold uppercase tracking-widest ${t.subText}`}>全團花費總計</p>
             <h2
               data-testid="expense-total"
-              className={`text-3xl font-black mt-1 ${t.mainText}`}
+              className={`mt-1 text-3xl font-black tabular-nums [overflow-wrap:anywhere] ${t.mainText}`}
             >
               NT$ {(expenseStats?.totalExpense || 0).toLocaleString()}
             </h2>
@@ -179,13 +180,13 @@ export const ExpenseSection = ({
             type="button"
             data-testid="add-expense-button"
             onClick={onCreateExpense}
-            className="min-h-11 rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/25 transition-all hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 active:scale-95"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-emerald-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 sm:px-5"
           >
-            ➕ 新增記帳
+            <Icon name="plus" size={17} />新增記帳
           </button>
         </div>
 
-        <div className={`flex p-1.5 rounded-xl border mt-6 shadow-inner ${t.cardBg} ${t.cardBorder}`}>
+        <div role="group" aria-label="記帳檢視" className={`mt-4 flex rounded-xl border p-1 ${t.cardBg} ${t.cardBorder}`}>
           <button
             type="button"
             data-testid="expense-list-view-button"
@@ -215,7 +216,7 @@ export const ExpenseSection = ({
           </button>
         </div>
 
-        <div className="mt-6 space-y-3">
+        <div className="mt-3 space-y-3">
           <button
             type="button"
             data-testid="budget-toggle"
@@ -266,7 +267,7 @@ export const ExpenseSection = ({
             新帳目預設幣別：{suggestedCurrency}
           </summary>
           <div className="px-4 pb-3">
-            <label htmlFor="trip-expense-currency" className={`mb-1 block text-sm ${t.subText}`}>新帳目預設幣別</label>
+            <label htmlFor="trip-expense-currency" className="sr-only">新帳目預設幣別</label>
             <select
               id="trip-expense-currency"
               value={selectedDefaultCurrency}

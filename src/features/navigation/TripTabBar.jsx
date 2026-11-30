@@ -15,6 +15,8 @@ const DESKTOP_TABS = [
   { id: 'ticket', label: '票券', icon: 'ticket', testId: 'ticket-tab-button' },
 ];
 
+const ACTIVE_COLORS = { plan: 'bg-blue-600', map: 'bg-blue-600', ticket: 'bg-amber-700', expense: 'bg-emerald-700' };
+
 export function TripTabBar({ activeTab, layout, onSelect, t }) {
   const inactiveHoverClass = t?.isLight === false
     ? 'hover:bg-white/10'
@@ -40,7 +42,7 @@ export function TripTabBar({ activeTab, layout, onSelect, t }) {
               onClick={() => onSelect(tab.id)}
               className={`mx-1 flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-xs font-extrabold transition-[background-color,color,transform] duration-200 ${
                 isActive
-                  ? 'bg-blue-600 text-white shadow-sm'
+                  ? `${ACTIVE_COLORS[tab.id]} text-white shadow-sm`
                   : `${t.subText} ${inactiveHoverClass}`
               }`}
             >
@@ -72,7 +74,7 @@ export function TripTabBar({ activeTab, layout, onSelect, t }) {
             onClick={() => onSelect(tab.id)}
             className={`flex min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-extrabold transition-[background-color,color,box-shadow] duration-200 ${
               isActive
-                ? 'bg-blue-600 text-white shadow-sm'
+                ? `${ACTIVE_COLORS[tab.id]} text-white shadow-sm`
                 : `${t.subText} ${inactiveHoverClass}`
             }`}
           >

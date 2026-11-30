@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button.jsx';
+import { Icon } from '../../components/ui/Icon.jsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { ResponsiveBottomSheet } from '../../components/ResponsiveBottomSheet.jsx';
 import { collectionProgress } from './journalModel.js';
@@ -143,17 +144,22 @@ function CollectionsContent({ accountUid, collections = {}, memories = {}, onSav
   const closePicker = () => { setIncoming(null); setHandledIncoming(incomingCollection); onInitialHandled?.(); };
   const selectCollection = (id) => { setLocalSelected(id); onSelectCollection?.(id); };
   const wishlist = Object.entries(memories).flatMap(([roomId, memory]) => Object.entries(memory.visits || {}).filter(([, visit]) => visit.status === 'wishlist').map(([visitId, visit]) => ({ roomId, visitId, visit, title: memory.title })));
-  const itemList = (collection) => <ul className="space-y-2 text-sm">{Object.entries(collection.items || {}).map(([id, item]) => <li key={id}>{memories[item.roomId]?.visits?.[item.visitId]?.status === 'visited' ? '✓ 已去過' : '○ 下次想去'} · {item.name} <span className="opacity-65">{item.city}</span></li>)}</ul>;
+  const itemList = (collection, limit) => <ul className="journal-collection-list">{Object.entries(collection.items || {}).slice(0, limit).map(([id, item]) => {
+    const visited = memories[item.roomId]?.visits?.[item.visitId]?.status === 'visited';
+    return <li key={id}>
+      <Icon name={visited ? 'checkCircle' : 'bookmark'} size={16} title={visited ? '已去過' : '下次想去'} />
+      <span>{item.name}</span><small>{[item.city, !limit && (visited ? '已去過' : '下次想去')].filter(Boolean).join(' · ')}</small>
+    </li>;
+  })}</ul>;
   return <section aria-labelledby="collections-title">
-    <div className="journal-heading"><div><p className="journal-eyebrow">PLACES TO RETURN TO</p><h2 id="collections-title">我的收藏</h2></div><Button variant="primary" onClick={() => setEditing({ collection: { id: crypto.randomUUID(), revision: 0, title: '', items: {} } })}>建立主題收藏</Button></div>
-    <p className="journal-description">美術館、溫泉，或一間想再去的咖啡店。用自己的主題，把去過和想去的地方放在一起。</p>
+    <div className="journal-heading mb-4"><h2 id="collections-title">我的收藏</h2><Button variant="primary" leadingIcon={<Icon name="plus" size={18} />} onClick={() => setEditing({ collection: { id: crypto.randomUUID(), revision: 0, title: '', items: {} } })}>建立主題收藏</Button></div>
     {wishlist.length ? <section className="journal-visit mb-6" aria-label="旅行中留待下次的地方"><h3 className="font-bold mb-3">旅行中留待下次</h3><div className="flex flex-wrap gap-2">{wishlist.map(({ roomId, visitId, visit, title }) => <Button key={`${roomId}:${visitId}`} onClick={() => setIncoming({ title: visit.city ? `${visit.city}・下次想去` : '下次想去', items: [{ name: visit.name, city: visit.city || '', roomId, visitId }] })}>{visit.name} · {title}</Button>)}</div><p className="mt-2 text-xs opacity-65">選擇地點後，可加入既有收藏或建立新清單。</p></section> : null}
     {error ? <p role="alert" className="journal-error">{error}</p> : null}
-    {!active.length ? <p className="journal-notice">還沒有收藏。從你喜歡的主題開始，下一趟旅行就有了靈感。</p> : null}
+    {!active.length ? <p className="journal-notice">還沒有收藏。建立清單，收下想去的地方。</p> : null}
     <div className="journal-grid">{active.map((collection) => {
       const progress = collectionProgress(collection, memories);
-      return <article key={collection.id} className={`journal-card ${t.cardBg || ''}`}><div className="journal-card-body"><h3>{collection.title}</h3><p className="text-sm tabular-nums">已去過 {progress.visited} / {progress.total} · 下次想去 {progress.wishlist}</p><progress className="w-full accent-blue-600" value={progress.visited} max={progress.total || 1} aria-label={`${collection.title}完成比例`} />
-        {itemList(collection)}<div className="flex flex-wrap gap-2"><Button onClick={() => selectCollection(collection.id)}>查看收藏</Button><Button onClick={() => setEditing({ collection })}>編輯收藏</Button><Button variant="ghost" onClick={() => setDeleting(collection)} disabled={!isOnline}>刪除收藏</Button></div>
+      return <article key={collection.id} className={`journal-card ${t.cardBg || ''}`}><div className="journal-card-body"><h3>{collection.title}</h3><p className="text-sm tabular-nums">已去過 {progress.visited} / {progress.total} · 下次想去 {progress.wishlist}</p><progress className="journal-collection-progress" value={progress.visited} max={progress.total || 1} aria-label={`${collection.title}完成比例`} />
+        {itemList(collection, 3)}<div className="journal-collection-actions"><Button onClick={() => selectCollection(collection.id)}>查看收藏{progress.total > 3 && <span aria-hidden="true">（{progress.total}）</span>}</Button><Button onClick={() => setEditing({ collection })}>編輯收藏</Button><Button variant="ghost" size="icon" aria-label="刪除收藏" title="刪除收藏" onClick={() => setDeleting(collection)} disabled={!isOnline}><Icon name="trash" size={17} /></Button></div>
       </div></article>;
     })}</div>
     {reading && !editing ? <ResponsiveBottomSheet onClose={() => selectCollection('')} labelledBy="collection-reading-title" panelClassName={`journal-dialog ${t.modalBg || 'bg-white text-slate-900'}`}><div className="journal-form"><h2 id="collection-reading-title">{reading.title}</h2>{itemList(reading)}<div className="flex gap-2"><Button onClick={() => selectCollection('')}>關閉收藏</Button><Button onClick={() => setEditing({ collection: reading })}>整理這份收藏</Button></div></div></ResponsiveBottomSheet> : null}

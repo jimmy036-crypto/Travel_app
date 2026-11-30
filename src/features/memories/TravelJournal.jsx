@@ -86,7 +86,7 @@ export default function TravelJournal({ accountUid, view, route = {}, navigate, 
     setEditingId('');
   };
   const common = { memories: journal.memories, trips, t, isOnline, onOpenTrip, onEdit: editMemory, onOpenMemory: viewMemory };
-  return <div className="journal">
+  return <div className="journal" data-tone={t?.isLight === false ? 'dark' : 'light'}>
     {view !== 'trips' ? <>
       {!accountUid ? <div className="journal-notice">使用 Google 登入，即可在自己的帳號保存旅行回憶與足跡。{onSignIn ? <Button onClick={onSignIn}>登入並保存回憶</Button> : null}</div>
         : journal.loading ? <p role="status" className="journal-notice">正在載入你的旅行回憶…</p>
@@ -102,7 +102,7 @@ export default function TravelJournal({ accountUid, view, route = {}, navigate, 
                   onQueryChange={(query) => changeRoute({ query }, { replace: true })} renderCover={renderCover}
                 />
                 <PassportReview {...common} collections={journal.collections} onShare={() => setSharing(true)} onOpenCity={(city) => changeRoute({ view: 'footprints', city, memory: '' })} onOpenCollection={(collection) => changeRoute({ view: 'collections', collection, memory: '' })} selectedYear={route.year} onYearChange={(year) => changeRoute({ year: String(year), highlight: '', photo: '' })} selectedHighlight={route.highlight} onHighlightChange={(highlight) => changeRoute({ highlight, photo: '' })} renderCover={renderCover} /></> : null}
-              {view === 'footprints' ? <FootprintsPage {...common} selectedId={route.city} onSelectCity={(city) => changeRoute({ city })} renderPhotos={(roomId, visits) => <SavedCityPhotos accountUid={accountUid} roomId={roomId} visits={visits} />} onCollectCity={(city) => {
+              {view === 'footprints' ? <FootprintsPage {...common} onOpenMemories={() => changeRoute({ view: 'memories', memory: '' })} selectedId={route.city} onSelectCity={(city) => changeRoute({ city })} renderPhotos={(roomId, visits) => <SavedCityPhotos accountUid={accountUid} roomId={roomId} visits={visits} />} onCollectCity={(city) => {
                 setCityCollection({ title: `${city.city}・再訪清單`, items: city.visits.length ? city.visits.map((visit) => ({ name: visit.name, city: city.city, roomId: visit.roomId, visitId: visit.visitId })) : [{ name: city.city, city: city.city }] }); changeRoute({ view: 'collections', memory: '' });
               }} /> : null}
 

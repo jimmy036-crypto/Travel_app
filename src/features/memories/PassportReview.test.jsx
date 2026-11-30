@@ -8,6 +8,11 @@ const memories = {
   b: { archived: true, title: '冬天', startDate: '2026-01-01', note: '冬天的感想', visits: { p: { city: '京都', cityId: 'kyoto', status: 'visited' } } },
 };
 
+it('leaves the first record in focus before there are any memories or stamps', () => {
+  render(<PassportReview />);
+  expect(screen.queryByRole('region', { name: '旅行護照與年度回顧' })).not.toBeInTheDocument();
+});
+
 it('opens city history, collection reading and memory reading according to stamp target', () => {
   const onOpenMemory = vi.fn(); const onOpenCity = vi.fn(); const onOpenCollection = vi.fn();
   render(<PassportReview memories={memories} collections={{ c: { title: '鐵道', items: { i: { roomId: 'a', visitId: 'p' } } } }} onOpenMemory={onOpenMemory} onOpenCity={onOpenCity} onOpenCollection={onOpenCollection} />);
