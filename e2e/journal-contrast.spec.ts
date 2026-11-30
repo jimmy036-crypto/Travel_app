@@ -53,8 +53,8 @@ test.beforeEach(async ({ page }) => {
     roomId: ROOM, title: '宜蘭一日遊', startDate: '2026-09-01', endDate: '2026-09-02', destination: '宜蘭',
     revision: 1, archived: true, note: '留住這次旅行的風景。',
     visits: {
-      'manual~museum': { source: 'manual', name: '美術館', city: '宜蘭', date: '2026-09-01', status: 'visited' },
-      'manual~cafe': { source: 'manual', name: '咖啡店', city: '台北', date: '2026-09-02', status: 'visited' },
+      'manual~museum': { source: 'manual', name: '美術館', cityId: 'yilan', city: '宜蘭', date: '2026-09-01', status: 'visited' },
+      'manual~cafe': { source: 'manual', name: '咖啡店', cityId: 'taipei', city: '台北', date: '2026-09-02', status: 'visited' },
     },
   });
   await writeEmulatorData(`travelMemoryArchives/e2e-owner/${ROOM}`, {
@@ -100,13 +100,16 @@ for (const theme of [{ name: 'light', color: '#27bdf2' }, { name: 'dark', color:
       await page.mouse.move(0, 0);
       await footprintsNav.focus();
       ratios[`${os}-navigation-focus`] = await readable(footprintsNav);
+      await page.getByRole('button', { name: '年度回顧', exact: true }).click();
       ratios[`${os}-share-entry`] = await readable(page.getByRole('button', { name: '選擇回憶來分享' }));
       await page.getByRole('button', { name: '選擇回憶來分享' }).click();
       const share = page.getByRole('dialog', { name: '分享你選的回憶' });
       ratios[`${os}-share-close`] = await readable(share.getByRole('button', { name: '關閉', exact: true }));
       await share.getByRole('button', { name: '關閉', exact: true }).click();
       await nav(page, '我的足跡').click();
-      ratios[`${os}-unselected-city`] = await readable(page.getByRole('button', { name: / · \d+ 趟旅行/, pressed: false }));
+      const city = page.getByRole('button', { name: '宜蘭 · 1 趟旅行', exact: true });
+      ratios[`${os}-unselected-city`] = await readable(city);
+      await city.click();
       ratios[`${os}-city-collection`] = await readable(page.getByRole('button', { name: '收藏這座城市' }));
       await nav(page, '我的收藏').click();
       ratios[`${os}-collection-entry`] = await readable(page.getByRole('button', { name: '查看收藏' }));

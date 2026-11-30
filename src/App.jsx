@@ -177,7 +177,7 @@ export default function TravelApp() {
   const tripAccessClient = useMemo(() => createTripAccessClient(), []);
   const accountUid = String(authSession.user?.uid || '');
   const journal = useTravelJournal(accountUid, isOnline);
-  const { route: journalRoute, navigate: navigateJournal } = useJournalRoute(accountUid);
+  const { route: journalRoute, navigate: navigateJournal, back: journalBack, scrollRef: journalScroll } = useJournalRoute(accountUid);
   const journalView = journalRoute.view;
   const [archiveRequest, setArchiveRequest] = useState(null);
   const activeJournalTab = useRef(null);
@@ -1805,12 +1805,12 @@ export default function TravelApp() {
 
   return (
     <>
-    <div data-testid="travel-lobby" style={{ backgroundColor: customBgColor }} className={`fixed inset-0 flex w-full max-w-[100vw] flex-col overflow-x-hidden overscroll-none font-sans transition-colors duration-500 ${t.mainText}`}>
-      <div className="mx-auto w-full max-w-6xl overflow-y-auto p-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:p-8 lg:p-10">
+    <div data-testid="travel-lobby" data-edition={journalView !== 'trips' ? (t.isLight ? 'light' : 'dark') : undefined} style={journalView === 'trips' ? { backgroundColor: customBgColor } : undefined} className={`fixed inset-0 flex w-full max-w-[100vw] flex-col overflow-x-hidden overscroll-none font-sans transition-colors duration-500 ${t.mainText}`}>
+      <div ref={journalScroll} className="lobby-scroll mx-auto w-full max-w-6xl overflow-y-auto p-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:p-8 lg:p-10">
         <header className="mb-3 grid gap-3 md:mb-4">
           <div className="flex min-w-0 items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <div aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white">
+              <div aria-hidden="true" className="lobby-brand-mark grid size-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white">
                 <Icon name="plane" size={23} strokeWidth={2} />
               </div>
               <div className="min-w-0">
@@ -1890,8 +1890,8 @@ export default function TravelApp() {
         <nav aria-label="旅行紀錄" className="journal-nav" data-tone={t.isLight ? 'light' : 'dark'}>
           {[['trips', '我的旅程', 'map'], ['memories', '旅行回憶', 'book'], ['footprints', '我的足跡', 'location'], ['collections', '我的收藏', 'bookmark']].map(([view, label, icon]) => (
             <button type="button" key={view} ref={journalView === view ? activeJournalTab : undefined}
-              aria-current={journalView === view ? 'page' : undefined} onClick={() => navigateJournal({ view, memory: '' })}>
-              <Icon name={icon} size={18} /><span>{label}</span>
+              aria-label={label} aria-current={journalView === view ? 'page' : undefined} onClick={() => navigateJournal({ view }, { root: true })}>
+              <Icon name={icon} size={18} /><span>{journalView === 'trips' ? label : { trips: '旅程', memories: '回憶', footprints: '足跡', collections: '收藏' }[view]}</span>
             </button>
           ))}
         </nav>
@@ -1899,7 +1899,7 @@ export default function TravelApp() {
           <APIProvider apiKey={API_KEY}>
             <TravelJournal
               key={accountUid} accountUid={accountUid} view={journalView} route={journalRoute}
-              navigate={navigateJournal} journal={journal} trips={accountTrips} isOnline={isOnline}
+              navigate={navigateJournal} onBack={journalBack} journal={journal} trips={accountTrips} isOnline={isOnline}
               eligibleTrips={visibleTrips.filter(canRecordTrip)}
               tripListStatus={lobbyLoading ? '正在載入旅程…' : visibleTripListError}
               onRecordTrip={recordTrip} archiveTrip={archiveTrip} onCloseArchive={closeArchive}

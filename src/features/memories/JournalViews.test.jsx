@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoriesPage } from './MemoriesPage.jsx';
 import { ShareMemoryDialog } from './ShareMemoryDialog.jsx';
 import { CollectionsPage } from './CollectionsPage.jsx';
+import { RevisitCollectionSheet } from './RevisitCollectionSheet.jsx';
 
 const memories = { a: { roomId: 'a', title: '京都散步', destination: '京都', startDate: '2025-01-01', endDate: '2025-01-02', archived: true, revision: 1, note: '下雪', visits: { p: { name: '美術館', city: '日本・京都', status: 'visited' } } } };
 
@@ -14,7 +15,7 @@ describe('travel journal views', () => {
     render(<CollectionsPage collections={{ rail: { title: '海岸線', items } }} />);
     expect(screen.getByRole('article')).not.toHaveTextContent('山頂');
     fireEvent.click(screen.getByRole('button', { name: '查看收藏' }));
-    expect(within(screen.getByRole('dialog', { name: '海岸線' })).getByText('山頂')).toBeVisible();
+    expect(within(screen.getByRole('region', { name: '海岸線' })).getByText('山頂')).toBeVisible();
   });
   it('opens the only eligible trip directly and lets the reader choose between multiple trips', () => {
     const kyoto = { roomId: 'a', title: '京都散步', startDate: '2025-01-01' };
@@ -50,7 +51,7 @@ describe('travel journal views', () => {
   it('opens saved memory reading when its original trip is no longer accessible', () => {
     const view = vi.fn();
     render(<MemoriesPage memories={memories} onView={view} />);
-    fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行' }));
+    fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行：京都散步' }));
     expect(view).toHaveBeenCalledWith('a');
     expect(screen.getByText('下雪')).toBeInTheDocument();
   });
@@ -113,10 +114,9 @@ describe('collection additions and drafts', () => {
   it('offers existing collection selection, includes only selected items and deduplicates source links', async () => {
     const save = vi.fn().mockResolvedValue({});
     const existing = { id: 'art', title: '看展', revision: 3, items: { original: { name: '美術館', city: '京都', roomId: '', visitId: '', sourceRoomId: 'a', sourceVisitId: 'p' } } };
-    render(<CollectionsPage accountUid="alice" memories={memories} collections={{ art: existing }} incomingCollection={{ title: '京都・再訪', items: [{ name: '美術館', city: '京都', roomId: 'a', visitId: 'p' }, { name: '庭園', city: '京都', roomId: 'a', visitId: 'q' }, { name: '寺院', city: '京都', roomId: 'a', visitId: 'r' }] }} onSave={save} />);
+    render(<RevisitCollectionSheet accountUid="alice" memories={memories} collections={{ art: existing }} incoming={{ title: '京都・再訪', items: [{ name: '美術館', city: '京都', roomId: 'a', visitId: 'p' }, { name: '庭園', city: '京都', roomId: 'a', visitId: 'q' }, { name: '寺院', city: '京都', roomId: 'a', visitId: 'r' }] }} onSave={save} onClose={vi.fn()} isOnline />);
     fireEvent.change(screen.getByLabelText('加入哪份收藏'), { target: { value: 'art' } });
     fireEvent.click(screen.getByRole('checkbox', { name: '寺院' }));
-    fireEvent.click(screen.getByRole('button', { name: '加入選取地點' }));
     fireEvent.click(screen.getByRole('button', { name: '儲存收藏' }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     const saved = save.mock.calls[0][0];

@@ -1,6 +1,13 @@
 import { getDayNumber, isValidCoordinates, parseDateOnlyLocal, sortDayIds } from '../../helpers.js';
 
 const UNKNOWN_YEAR = '未註明年份';
+const MEMORY_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+export function isPrivateMemoryPhoto(photo, uid, roomId) {
+  return Boolean(uid && roomId && MEMORY_IMAGE_TYPES.has(photo?.contentType)
+    && typeof photo.storagePath === 'string' && photo.storagePath.startsWith(`travelMemories/${uid}/${roomId}/`));
+}
+
 const text = (value) => typeof value === 'string' ? value.trim() : '';
 const entries = (value) => value && typeof value === 'object' ? Object.entries(value) : [];
 const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;

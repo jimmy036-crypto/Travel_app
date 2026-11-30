@@ -34,3 +34,11 @@ it('lets the selected annual memory control the representative photo and quote',
   fireEvent.change(screen.getByLabelText('年度代表回憶'), { target: { value: 'a' } });
   expect(highlight).toHaveBeenCalledWith('a');
 });
+
+it('keeps a direct empty review link navigable', () => {
+  const back = vi.fn();
+  render(<PassportReview onBack={back} />);
+  expect(screen.getByRole('heading', { name: '年度回顧' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '返回旅行回憶' }));
+  expect(back).toHaveBeenCalledOnce();
+});

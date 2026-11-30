@@ -3,9 +3,9 @@ import { Button } from '../../components/ui/Button.jsx';
 import { CityPicker } from './CityPicker.jsx';
 import { applyVisitPatch, groupVisitCandidates, newManualVisit } from './visitDraftModel.js';
 
-export function MemoryVisitEditor({ draft, setDraft, candidates, cities, placeCities, initiallyOpen = false }) {
-  const [open, setOpen] = useState(initiallyOpen);
-  const [editing, setEditing] = useState({});
+export function MemoryVisitEditor({ draft, setDraft, candidates, cities, placeCities, initiallyOpen = false, initialVisitId = '' }) {
+  const [open, setOpen] = useState(initiallyOpen || Boolean(initialVisitId));
+  const [editing, setEditing] = useState(() => initialVisitId ? { [initialVisitId]: true } : {});
   const [manualOpen, setManualOpen] = useState(Boolean(draft.pendingManualName));
   const panelId = useId();
   const groups = groupVisitCandidates(candidates, draft.visits);
@@ -34,7 +34,7 @@ export function MemoryVisitEditor({ draft, setDraft, candidates, cities, placeCi
         {group.places.map((place) => {
           const visit = draft.visits[place.visitId];
           const city = visit?.cityId ? visit.city : placeCities[place.visitId]?.city;
-          return <div key={place.visitId} className="journal-place-row">
+          return <div key={place.visitId} className="journal-place-row" data-initial-visit={place.visitId === initialVisitId || undefined}>
             <div className="journal-heading"><label className="journal-check"><input type="checkbox" aria-label={`去過${place.name}`} checked={visit?.status === 'visited'} onChange={(event) => confirm([place.visitId], event.target.checked)} /><span><strong>{place.name}</strong>{city ? <small>{city}</small> : null}{visit?.status === 'wishlist' ? <small>留待下次</small> : visit?.status === 'missed' ? <small>這次沒去</small> : null}</span></label>
               <button type="button" className="journal-text-action" aria-label={`${editing[place.visitId] ? '收起' : '補記'}${place.name}`} aria-expanded={Boolean(editing[place.visitId])} onClick={() => setEditing((previous) => ({ ...previous, [place.visitId]: !previous[place.visitId] }))}>{editing[place.visitId] ? '收起' : visit?.note ? '編輯補記' : '補記'}</button>
             </div>

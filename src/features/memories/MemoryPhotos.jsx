@@ -3,8 +3,8 @@ import { getBlob, ref } from 'firebase/storage';
 import { storage } from '../../firebase.js';
 import { ResponsiveBottomSheet } from '../../components/ResponsiveBottomSheet.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { isPrivateMemoryPhoto } from './journalModel.js';
 
-const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const MAX_BYTES = 5 * 1024 * 1024;
 
 function SavedPhoto({ photo, cover, onOpen }) {
@@ -41,8 +41,7 @@ function SavedPhoto({ photo, cover, onOpen }) {
 export function MemoryPhotos({ photos = {}, accountUid, roomId, cover = false }) {
   const [limit, setLimit] = useState(12);
   const [opened, setOpened] = useState(null);
-  const entries = Object.values(photos || {}).filter((photo) => accountUid && ALLOWED.has(photo.contentType)
-    && photo.storagePath?.startsWith(`travelMemories/${accountUid}/${roomId}/`));
+  const entries = Object.values(photos || {}).filter((photo) => isPrivateMemoryPhoto(photo, accountUid, roomId));
   const enlarged = opened && entries.some((photo) => photo.storagePath === opened.storagePath && photo.contentType === opened.contentType) ? opened : null;
   return <>
     {entries.length ? <div className={cover ? 'journal-cover-photo' : 'journal-photo-grid'}>{entries.slice(0, cover ? 1 : limit).map((photo) => <SavedPhoto key={`${photo.storagePath}:${photo.contentType}`} photo={photo} cover={cover} onOpen={setOpened} />)}</div> : null}
