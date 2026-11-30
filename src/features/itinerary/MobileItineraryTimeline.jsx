@@ -93,7 +93,6 @@ export function MobileItineraryTimeline({
                   </svg>
                 )}
                 title="這一天還沒有行程"
-                description="新增第一個景點，開始安排交通、時間與每日路線。"
                 primaryAction={{
                   label: '新增景點',
                   testId: 'itinerary-empty-add-place',

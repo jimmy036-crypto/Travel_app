@@ -46,7 +46,7 @@ function getTimingCopy(summary) {
     );
     return {
       label: '旅途中',
-      meta: `第 ${currentDay}/${summary.durationDays} 天 · ${formatShortDate(summary.endDate)}返程`,
+      meta: currentDay > 1 ? `${formatShortDate(summary.endDate)}返程` : '',
       accessibleStatus: `目前是第 ${currentDay} 天`,
     };
   }
@@ -60,7 +60,7 @@ function getTimingCopy(summary) {
 
   return {
     label: '下一趟旅程',
-    meta: `${formatShortDate(summary.startDate)} · ${countdown}`,
+    meta: '',
     accessibleStatus: countdown,
   };
 }
@@ -70,7 +70,7 @@ function RoutePlaneIcon() {
     <svg
       aria-hidden="true"
       viewBox="0 0 20 20"
-      className="h-3.5 w-3.5 shrink-0"
+      className="lobby-plane-arrive h-3.5 w-3.5 shrink-0"
       fill="none"
     >
       <path
@@ -88,28 +88,11 @@ function RoutePlaneIcon() {
   );
 }
 
-function SummaryContent({ mode, summary, hasTrips }) {
+function SummaryContent({ mode, summary }) {
   const theme = THEME_CLASSES[mode];
-
-  if (!summary) {
-    return (
-      <div className="flex min-w-[168px] flex-1 flex-col justify-center gap-1 text-left">
-        <span className={`flex items-center gap-1 text-xs font-extrabold tracking-wide ${theme.label}`}>
-          <RoutePlaneIcon />
-          下一趟旅程
-        </span>
-        <span className={`text-sm font-bold leading-snug ${theme.text}`}>
-          {hasTrips
-            ? '目前沒有即將出發的旅程'
-            : '建立旅程後，這裡會顯示出發倒數與快速入口'}
-        </span>
-      </div>
-    );
-  }
-
   const timing = getTimingCopy(summary);
   return (
-    <div className="flex min-w-[168px] flex-1 flex-col justify-center gap-0.5 text-left">
+    <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 text-left">
       <span className={`flex min-w-0 items-center gap-1 text-xs font-extrabold leading-tight tracking-wide ${theme.label}`}>
         <RoutePlaneIcon />
         {timing.label}
@@ -117,9 +100,9 @@ function SummaryContent({ mode, summary, hasTrips }) {
       <span className={`line-clamp-2 [overflow-wrap:anywhere] text-base font-black leading-tight ${theme.text}`}>
         {summary.title}
       </span>
-      <span className={`truncate text-xs font-bold leading-snug ${theme.subText}`}>
+      {timing.meta ? <span className={`truncate text-xs font-bold leading-snug ${theme.subText}`}>
         {timing.meta}
-      </span>
+      </span> : null}
     </div>
   );
 }
@@ -129,7 +112,7 @@ function SummaryChevron({ mode }) {
     <span
       aria-hidden="true"
       data-testid="lobby-next-trip-summary-chevron"
-      className={`pointer-events-none inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:translate-x-0.5 ${THEME_CLASSES[mode].chevron}`}
+      className={`pointer-events-none inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:translate-x-0.5 ${THEME_CLASSES[mode].chevron}`}
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5">
         <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -141,27 +124,27 @@ function SummaryChevron({ mode }) {
 export function LobbyNextTripSummary({
   mode = 'light',
   summary = null,
-  hasTrips = false,
   onOpen,
 }) {
   const descriptionId = useId();
   const resolvedMode = mode === 'dark' ? 'dark' : 'light';
   const theme = THEME_CLASSES[resolvedMode];
-  const hasAction = Boolean(summary && typeof onOpen === 'function');
+  if (!summary) return null;
+  const hasAction = typeof onOpen === 'function';
 
   const sharedContent = (
-    <div className="grid min-h-[168px] w-full grid-rows-[auto_minmax(84px,1fr)] md:min-h-[144px] md:grid-rows-[auto_minmax(72px,1fr)]">
+    <div className="grid w-full">
       <div
         data-testid="lobby-next-trip-summary-info"
-        className="relative z-10 flex min-w-0 items-center gap-3 px-4 pb-2 pt-3 md:px-5 md:pb-2 md:pt-4"
+        className="relative z-10 flex min-w-0 items-center gap-3 px-3 py-2 md:px-4"
       >
-        <SummaryContent mode={resolvedMode} summary={summary} hasTrips={hasTrips} />
+        <SummaryContent mode={resolvedMode} summary={summary} />
         {hasAction ? <SummaryChevron mode={resolvedMode} /> : null}
       </div>
       <div
         data-testid="lobby-next-trip-summary-visual-region"
         aria-hidden="true"
-        className={`pointer-events-none relative min-h-[84px] overflow-hidden border-t md:min-h-[72px] ${theme.divider}`}
+        className={`pointer-events-none relative overflow-hidden border-t ${theme.divider}`}
       >
         <LobbyTripStatusVisual mode={resolvedMode} summary={summary} />
       </div>
@@ -173,8 +156,8 @@ export function LobbyNextTripSummary({
       <div
         data-testid="lobby-next-trip-summary"
         data-mode={resolvedMode}
-        data-state={summary?.timing || 'empty'}
-        className={`relative isolate min-h-[168px] min-w-0 w-full select-none overflow-hidden rounded-2xl border md:min-h-[144px] ${theme.surface}`}
+        data-state={summary.timing}
+        className={`relative isolate min-w-0 w-full select-none overflow-hidden rounded-2xl border ${theme.surface}`}
       >
         {sharedContent}
       </div>
@@ -197,7 +180,7 @@ export function LobbyNextTripSummary({
       aria-label={actionLabel}
       aria-describedby={descriptionId}
       onClick={onOpen}
-      className={`group relative isolate min-h-[168px] min-w-0 w-full touch-manipulation select-none overflow-hidden rounded-2xl border text-left transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 md:min-h-[144px] ${theme.surface} ${theme.focusOffset}`}
+      className={`group relative isolate min-w-0 w-full touch-manipulation select-none overflow-hidden rounded-2xl border text-left transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${theme.surface} ${theme.focusOffset}`}
     >
       {sharedContent}
       <span id={descriptionId} className="sr-only">

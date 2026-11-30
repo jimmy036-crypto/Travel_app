@@ -11,7 +11,7 @@ it('opens a city-only trip for optional detail without inventing attractions', (
   expect(screen.getByRole('heading', { name: '京都散步' })).toBeInTheDocument();
   expect(screen.getByText('城市已留下，景點可以慢慢補。')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '補上景點' }));
-  expect(edit).toHaveBeenCalledWith('a', true);
+  expect(edit).toHaveBeenCalledWith('a', 'visits');
   fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行' }));
   expect(open).toHaveBeenCalledWith('a');
 });

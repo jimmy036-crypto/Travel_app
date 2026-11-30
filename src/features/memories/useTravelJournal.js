@@ -30,7 +30,7 @@ export function useTravelJournal(accountUid, isOnline) {
   }, [accountUid, client, isOnline]);
   const data = accountUid && state.uid === accountUid ? state.data : EMPTY;
   return {
-    memories: data.memories || EMPTY, collections: data.collections || EMPTY,
+    memories: data.memories || EMPTY, deletedMemories: data.deletedMemories || EMPTY, collections: data.collections || EMPTY,
     loading: Boolean(accountUid && db && (state.uid !== accountUid || state.version !== version)),
     error: accountUid && state.uid === accountUid ? state.error : '',
     retry: () => setVersion((value) => value + 1),

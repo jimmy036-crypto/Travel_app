@@ -22,6 +22,7 @@ export function TripCard({
   const roomId = String(trip?.roomId || '');
   const title = String(trip?.title || '未命名旅程');
   const role = ['owner', 'editor'].includes(String(trip?.role)) ? String(trip.role) : '';
+  const companions = Array.isArray(trip?.members) ? trip.members.filter(Boolean).join(', ') : '';
   const isOwner = role === 'owner';
   const isDeleting = trip?.accessStatus === 'deleting';
   const isUnavailable = trip?.accessStatus === 'unavailable';
@@ -31,7 +32,7 @@ export function TripCard({
     : 'border-blue-200/25 bg-blue-950/55 text-blue-100';
   const cardContent = (
     <>
-      <h2 data-testid={titleTestId} className={`mb-2 line-clamp-2 wrap-anywhere text-2xl font-black leading-tight ${theme.mainText}`}>
+      <h2 data-testid={titleTestId} className={`mb-1 line-clamp-2 wrap-anywhere text-xl font-black leading-tight ${theme.mainText}`}>
         {title}
       </h2>
       {isDeleting || isUnavailable ? (
@@ -45,11 +46,11 @@ export function TripCard({
         </p>
       ) : (
         <>
-          <p className={`mb-5 flex items-center gap-2 truncate text-sm font-bold ${theme.subText}`}>
+          {trip?.destination ? <p className={`mb-2 flex items-center gap-2 truncate text-sm font-bold ${theme.subText}`}>
             <Icon name="location" size={17} className="shrink-0" />
-            <span className="truncate">{String(trip?.destination || '主要地點未設定')}</span>
-          </p>
-          <div className={`grid gap-2 rounded-2xl border p-3.5 ${theme.cardMetaBg} ${theme.cardBorder}`}>
+            <span className="truncate">{trip.destination}</span>
+          </p> : null}
+          <div className="grid gap-1.5">
             <p className={`flex items-center gap-2 text-sm font-semibold ${theme.subText}`}>
               <Icon name="calendar" size={16} className="shrink-0" />
               <span className="min-w-0">
@@ -58,10 +59,10 @@ export function TripCard({
                 {String(trip?.endDate || '').replace(/-/g, '/')}
               </span>
             </p>
-            <p className={`flex items-center gap-2 truncate text-sm font-semibold ${theme.subText}`}>
+            {companions ? <p className={`flex items-center gap-2 truncate text-sm font-semibold ${theme.subText}`}>
               <Icon name="users" size={16} className="shrink-0" />
-              <span className="truncate">旅伴：{Array.isArray(trip?.members) ? trip.members.join(', ') : '自己'}</span>
-            </p>
+              <span className="truncate">旅伴：{companions}</span>
+            </p> : null}
           </div>
           {offlineSummary ? (
             <div className={`mt-4 border-t pt-3 ${theme.cardBorder}`} data-testid="offline-cache-status">
@@ -91,16 +92,31 @@ export function TripCard({
       style={{ backgroundColor: cardColor }}
       className={`group rounded-3xl border shadow-[var(--travel-shadow-card)] transition-[box-shadow,transform,border-color] duration-200 focus-within:ring-2 focus-within:ring-blue-500/40 ${canOpen ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-xl' : 'cursor-default'} ${theme.cardBorder}`}
     >
-      <div className={`rounded-[inherit] p-5 ${theme.cardBg}`}>
-      <div className="mb-3 flex min-h-11 flex-wrap items-start justify-between gap-3">
+      <div className={`rounded-[inherit] p-4 ${theme.cardBg}`}>
+      {canOpen ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen(event);
+          }}
+          aria-label={`開啟旅程：${title}`}
+          className="block w-full rounded-2xl text-left"
+        >
+          {cardContent}
+        </button>
+      ) : (
+        <div className="w-full rounded-2xl text-left">
+          {cardContent}
+        </div>
+      )}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-xl border px-3 text-xs font-extrabold ${theme.isLight ? 'border-black/10 bg-black/5 text-slate-700' : 'border-white/20 bg-white/10 text-white'}`}>
-            {String(trip?.transport || '交通未設定')}
-          </span>
+          {trip?.transport ? <span className={`text-xs font-semibold ${theme.subText}`}>{trip.transport}</span> : null}
           {role ? (
             <span
               data-testid="trip-role-badge"
-              className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-xl border px-3 text-xs font-extrabold ${roleTone}`}
+              className={`inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-bold ${roleTone}`}
             >
               {isOwner ? '你是擁有者' : '共同編輯'}
             </span>
@@ -202,25 +218,8 @@ export function TripCard({
         </div>
       </div>
 
-      {canOpen ? (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen(event);
-          }}
-          aria-label={`開啟旅程：${title}`}
-          className="block w-full rounded-2xl text-left"
-        >
-          {cardContent}
-        </button>
-      ) : (
-        <div className="w-full rounded-2xl text-left">
-          {cardContent}
-        </div>
-      )}
       {onArchive && !isDeleting && !isUnavailable ? (
-        <button type="button" data-testid="archive-trip-action" onClick={(event) => { event.stopPropagation(); onArchive(); }} className={`mt-4 min-h-11 w-full rounded-xl border px-3 text-sm font-bold ${theme.cardBorder} ${theme.subText} hover:bg-blue-500/15`}>
+        <button type="button" data-testid="archive-trip-action" onClick={(event) => { event.stopPropagation(); onArchive(); }} className={`mt-1 min-h-11 w-full rounded-xl border px-3 text-sm font-bold ${theme.cardBorder} ${theme.subText} hover:bg-blue-500/15`}>
           {archiveLabel}
         </button>
       ) : null}

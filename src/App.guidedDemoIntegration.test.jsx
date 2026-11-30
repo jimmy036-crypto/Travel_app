@@ -187,11 +187,11 @@ describe('App unified example trip integration', () => {
     offlineMocks.list.mockReturnValue([]);
   });
 
-  it('keeps one empty-lobby explanation and both entry actions beside the shared example card', async () => {
+  it('shows invitation guidance and both entry actions beside the shared example card', async () => {
     await renderLobby();
     const emptyState = await screen.findByTestId('lobby-empty-state');
     expect(within(emptyState).getByRole('heading', { name: '建立你的第一個旅程' })).toBeVisible();
-    expect(within(emptyState).getByText('集中管理每日行程、景點、費用與旅伴協作，從第一個旅程開始規劃。')).toBeVisible();
+    expect(within(emptyState).getByText('已有邀請連結？點「加入旅程」。')).toBeVisible();
     expect(within(emptyState).getByRole('button', { name: '建立新旅程' })).toBeEnabled();
     expect(within(emptyState).getByRole('button', { name: '加入旅程' })).toBeEnabled();
     expect(within(screen.getByTestId('demo-trip-entry-card')).getByTestId('trip-card')).toBeVisible();
@@ -202,10 +202,23 @@ describe('App unified example trip integration', () => {
 
   it('keeps the example card beside regular trip cards', async () => {
     await renderLobby([REAL_TRIP]);
-    expect(screen.getAllByTestId('trip-card')).toHaveLength(2);
+    expect(screen.getAllByTestId('trip-card').map((card) => card.dataset.roomId)).toEqual([REAL_TRIP.roomId, 'local-example-trip']);
     expect(screen.getByTestId('demo-trip-entry-card')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '你的旅程' })).toBeVisible();
     expect(screen.queryByText('Travel workspace')).not.toBeInTheDocument();
+  });
+
+  it('keeps trip planning controls on the trips tab while account settings stay available', async () => {
+    const user = await renderLobby([NEXT_TRIP]);
+    expect(await screen.findByRole('button', { name: /開啟下一趟旅程/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '旅行回憶', exact: true }));
+    expect(screen.queryByTestId('create-trip-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('import-trip-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lobby-next-trip-summary')).not.toBeInTheDocument();
+    expect(screen.getByTestId('app-settings-trigger')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '我的旅程', exact: true }));
+    expect(screen.getByTestId('create-trip-button')).toBeEnabled();
+    expect(screen.getByTestId('import-trip-button')).toBeEnabled();
   });
 
   it('opens the earliest real upcoming trip from the Lobby summary', async () => {

@@ -5,6 +5,12 @@ import { MemoriesPage } from './MemoriesPage.jsx';
 
 const memory = { roomId: 'a', title: '京都散步', destination: '京都', startDate: '2025-01-01', endDate: '2025-01-07', archived: true, note: '河邊的光', visits: {} };
 describe('read-first travel memories', () => {
+  it('shows an unsaved status only after the archive subscription confirms it', () => {
+    const { rerender } = render(<MemoriesPage memories={{ a: memory }} />);
+    expect(screen.queryByText('尚未永久保存')).not.toBeInTheDocument();
+    rerender(<MemoriesPage memories={{ a: memory }} archiveSummaries={{ a: null }} />);
+    expect(screen.getByText('尚未永久保存')).toBeVisible();
+  });
   it('opens the personal story when the source trip is gone', () => {
     const open = vi.fn();
     render(<MemoriesPage memories={{ a: memory }} trips={[]} onView={open} />);

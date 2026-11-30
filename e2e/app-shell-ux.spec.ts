@@ -124,6 +124,7 @@ test('mobile lobby actions use a consistent responsive layout', async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-09-19T12:00:00+08:00'));
   await markCurrentReleaseSeen(page);
   await seedShellTrip();
 
@@ -152,10 +153,14 @@ test('mobile lobby actions use a consistent responsive layout', async ({
   expect(createBox?.height).toBeGreaterThanOrEqual(44);
   expect(importBox?.height).toBeGreaterThanOrEqual(44);
   expect(Math.abs((createBox?.width || 0) - (importBox?.width || 0))).toBeLessThanOrEqual(4);
-  expect(summaryBox?.height).toBeGreaterThanOrEqual(168);
-  expect(visualBox?.height).toBeGreaterThanOrEqual(84);
+  expect(summaryBox?.height).toBeGreaterThanOrEqual(88);
+  expect(summaryBox?.height).toBeLessThan(155);
+  expect(visualBox?.height).toBeGreaterThanOrEqual(40);
   expect((infoBox?.y || 0) + (infoBox?.height || 0)).toBeLessThanOrEqual((visualBox?.y || 0) + 1);
-  expect(headerBox?.height || Number.POSITIVE_INFINITY).toBeLessThan(430);
+  expect(headerBox?.height || Number.POSITIVE_INFINITY).toBeLessThan(300);
+  const firstTrip = page.getByTestId('trip-card').first();
+  await expect(firstTrip).toHaveAttribute('data-room-id', SHELL_ROOM_ID);
+  await expect(firstTrip.getByRole('button', { name: /開啟旅程/ })).toBeInViewport();
   await testInfo.attach('after-copy-lobby-390', {
     body: await page.screenshot({
       path: `.tmp/copy-evidence/app-shell-${testInfo.project.name.replace(/[^a-z0-9-]/giu, '-')}-lobby-390.png`,
@@ -304,8 +309,8 @@ test('T3 lobby long names, native trip controls and theme surfaces remain usable
           ? toolBoxes[1].y - toolBoxes[0].y - toolBoxes[0].height
           : toolBoxes[1].x - toolBoxes[0].x - toolBoxes[0].width;
         expect(gap).toBeGreaterThanOrEqual(8);
-        const titleBox = (await card.getByTestId('trip-card-title').boundingBox())!;
-        expect(titleBox.y).toBeGreaterThanOrEqual(Math.max(...toolBoxes.map((box) => box.y + box.height)));
+        await expect(open.getByTestId('trip-card-title')).toBeVisible();
+        expect(Math.min(...toolBoxes.map((box) => box.y)) - (openBox.y + openBox.height)).toBeGreaterThanOrEqual(8);
         const date = card.getByText('2026/09/20', { exact: false });
         expect(await date.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14);
         if (width === 390) {

@@ -33,7 +33,7 @@ describe('TripTabBar', () => {
     rerender(<TripTabBar activeTab="ticket" layout="mobile" onSelect={onSelect} t={t} />);
     const ticketTab = screen.getByRole('button', { name: '票券' });
     expect(screen.getAllByRole('button').filter((button) => button.getAttribute('aria-current') === 'page')).toHaveLength(1);
-    expect(ticketTab).toHaveClass('bg-blue-600', 'text-white');
+    expect(ticketTab).toHaveClass('bg-amber-700', 'text-white');
     expect(mapTab).not.toHaveAttribute('aria-current');
     expect(mapTab).toHaveClass('text-slate-600', 'hover:bg-slate-900/5');
   });

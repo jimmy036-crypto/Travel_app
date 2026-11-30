@@ -106,7 +106,7 @@ test('shows a useful lobby empty state when there are no trips', async ({
     '建立你的第一個旅程',
   );
   await expect(page.getByTestId('lobby-empty-state')).toContainText(
-    '集中管理每日行程、景點、費用與旅伴協作，從第一個旅程開始規劃。',
+    '已有邀請連結？點「加入旅程」。',
   );
   await expect(page.getByTestId('create-trip-button')).toHaveCount(0);
   await expect(page.getByTestId('import-trip-button')).toHaveCount(0);

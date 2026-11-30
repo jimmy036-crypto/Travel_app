@@ -80,13 +80,9 @@ function BoardingPassVisual({ mode, summary }) {
         <span className={`block truncate text-xs font-extrabold ${theme.primary}`}>
           {summary.destination}
         </span>
-        <span className={`mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-bold leading-tight ${theme.muted}`}>
+        <span className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] font-bold leading-tight ${theme.muted}`}>
           <span>{formatCompactDate(summary.startDate)} → {formatCompactDate(summary.endDate)}</span>
           <span>{summary.durationDays} 天</span>
-        </span>
-        <span className={`mt-1.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.16em] ${theme.primary}`}>
-          <PlaneIcon className="lobby-plane-arrive h-3.5 w-3.5" />
-          Travel ready
         </span>
       </div>
       <span className={`h-[58%] border-l border-dashed ${theme.border}`} />
@@ -148,29 +144,10 @@ function JourneyTrackVisual({ mode, summary }) {
   );
 }
 
-function EmptyVisual({ mode }) {
-  const theme = VISUAL_THEME[mode];
-  return (
-    <div data-testid="lobby-trip-status-empty" className="flex h-full items-center px-4 md:px-5">
-      <div className={`flex w-full items-center gap-3 rounded-xl border border-dashed px-3 py-2 ${theme.border} ${theme.ticket}`}>
-        <span className={`flex h-8 w-8 items-center justify-center rounded-lg border ${theme.border} ${theme.primary}`}>＋</span>
-        <div className="min-w-0">
-          <span className={`block text-xs font-extrabold ${theme.text}`}>尚未安排下一站</span>
-          <span className={`block text-[11px] font-bold ${theme.muted}`}>建立旅程後顯示出發資訊</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function LobbyTripStatusVisual({ mode = 'light', summary = null }) {
   const resolvedMode = mode === 'dark' ? 'dark' : 'light';
-  const currentDay = Number(summary?.currentDay) || 0;
-  const variant = !summary
-    ? 'empty'
-    : summary.timing === 'ongoing' && currentDay >= 2
-      ? 'journey'
-      : 'boarding';
+  if (!summary) return null;
+  const variant = summary.timing === 'ongoing' && summary.currentDay >= 2 ? 'journey' : 'boarding';
 
   return (
     <div
@@ -178,11 +155,10 @@ export function LobbyTripStatusVisual({ mode = 'light', summary = null }) {
       data-mode={resolvedMode}
       data-variant={variant}
       aria-hidden="true"
-      className="pointer-events-none h-full min-h-[84px] select-none md:min-h-[72px]"
+      className="pointer-events-none h-full select-none"
     >
       {variant === 'boarding' ? <BoardingPassVisual mode={resolvedMode} summary={summary} /> : null}
       {variant === 'journey' ? <JourneyTrackVisual mode={resolvedMode} summary={summary} /> : null}
-      {variant === 'empty' ? <EmptyVisual mode={resolvedMode} /> : null}
     </div>
   );
 }

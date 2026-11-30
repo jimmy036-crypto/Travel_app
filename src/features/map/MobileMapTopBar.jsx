@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { Icon } from '../../components/ui/Icon.jsx';
 import { MobileDaySwitcher } from '../itinerary/MobileDaySwitcher.jsx';
 
 export function MobileMapTopBar({
@@ -24,7 +25,7 @@ export function MobileMapTopBar({
         aria-label="返回旅程大廳"
         className={`flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
       >
-        ‹
+        <Icon name="arrowLeft" />
       </button>
       <MobileDaySwitcher
         days={days}

@@ -82,7 +82,7 @@ describe('TicketWalletSection', () => {
     fireEvent.click(screen.getByTestId('ticket-filter-common'));
     expect(screen.getByText('尚未加入共同票券')).toBeInTheDocument();
     expect(screen.queryByText('可以查看全部票券，或新增一張適合這個分類的票券。')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: '新增票券' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: '新增票券' })).toBeEnabled();
     fireEvent.click(screen.getByText('查看全部票券'));
     expect(screen.getByText('王泓文票券')).toBeInTheDocument();
   });
@@ -352,10 +352,9 @@ describe('TicketWalletSection', () => {
     expect(callbacks.onDeleteTicket).toHaveBeenCalledWith('common');
   });
 
-  it('disables both create entry points while saving', () => {
+  it('disables the single create action while saving', () => {
     renderWallet({ tickets: [], isSavingTicket: true });
-    expect(screen.getAllByRole('button', { name: '新增票券' })).toHaveLength(2);
-    screen.getAllByRole('button', { name: '新增票券' }).forEach((button) => expect(button).toBeDisabled());
+    expect(screen.getByRole('button', { name: '新增票券' })).toBeDisabled();
   });
 
   it('keeps the panel mounted, hidden when inactive, and constrains horizontal overflow', () => {

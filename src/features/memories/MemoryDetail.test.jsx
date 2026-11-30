@@ -4,6 +4,12 @@ import { expect, it, vi } from 'vitest';
 vi.mock('./MemoryPhotos.jsx', () => ({ MemoryPhotos: () => <div>個人保存照片</div> }));
 import { MemoryDetail } from './MemoryDetail.jsx';
 const memory = { roomId: 'a', title: '京都散步', startDate: '2025-01-01', note: '河邊的光', visits: {} };
+it.each([['', '寫下感想'], ['河邊的光', '編輯感想']])('links the story action directly to the note editor for %j', (note, label) => {
+  const edit = vi.fn();
+  render(<MemoryDetail memory={{ ...memory, note }} archive={{ summary: { state: 'complete' } }} onEdit={edit} onClose={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: label }));
+  expect(edit).toHaveBeenCalledWith('a', 'note');
+});
 it('shows confirmed cities in the saved story even without attraction decisions', () => {
   render(<MemoryDetail memory={{ ...memory, cities: { kyoto: { cityId: 'kyoto', city: '京都', country: '日本', cityLat: 35, cityLng: 135 } } }} archive={{ summary: { state: 'complete' }, itinerary: {}, photos: {} }} onClose={() => {}} />);
   expect(screen.getByLabelText('去過的城市')).toHaveTextContent('京都');

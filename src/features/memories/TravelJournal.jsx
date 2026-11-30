@@ -36,60 +36,73 @@ function SavedCityPhotos({ accountUid, roomId, visits }) {
   return <MemoryPhotos accountUid={accountUid} roomId={roomId} photos={photos} />;
 }
 
-export default function TravelJournal({ accountUid, view, route = {}, navigate, journal, trips, isOnline, onOpenTrip, archiveTrip, onCloseArchive, onRestore, onSignIn, t }) {
+export default function TravelJournal({ accountUid, view, route = {}, navigate, journal, trips, eligibleTrips, tripListStatus, onRecordTrip, isOnline, onOpenTrip, archiveTrip, onCloseArchive, onRestore, onSignIn, t }) {
   const [editingId, setEditingId] = useState('');
-  const [editingVisits, setEditingVisits] = useState(false);
-  const editMemory = (roomId, openVisits = false) => { setEditingId(roomId); setEditingVisits(openVisits); };
+  const [editingSection, setEditingSection] = useState();
   const [sharing, setSharing] = useState(false);
   const [cloning, setCloning] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [cityCollection, setCityCollection] = useState(null);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const { summaries, errors } = useMemoryArchiveSummaries(accountUid, Object.keys(journal.memories));
   const cities = useMemo(() => buildFootprints(journal.memories).filter((city) => !city.unassigned), [journal.memories]);
   const changeRoute = navigate;
-  const viewMemory = (roomId) => { setError(''); changeRoute({ view: 'memories', memory: roomId }); };
+  const viewMemory = (roomId) => { setNotice(null); setError(''); changeRoute({ view: 'memories', memory: roomId }); };
   const hasSource = (roomId) => trips.some((trip) => trip.roomId === roomId && trip.accessStatus === 'active');
   const currentMemory = journal.memories[route.memory];
   const editorTrip = editingId ? trips.find((trip) => trip.roomId === editingId) || journal.memories[editingId] : null;
+  const editMemory = (roomId, section) => { setNotice(null); setEditingId(roomId); setEditingSection(section); };
   const preserve = async (roomId) => {
     setBusy(true); setError('');
     try { await journal.preserveMemory({ roomId, operationId: summaries[roomId]?.operationId || crypto.randomUUID() }); }
     catch (nextError) { setError(nextError.message || '保存工作尚未送出，請重試。'); }
     finally { setBusy(false); }
   };
-  const archive = async () => {
-    const memory = journal.memories[archiveTrip.roomId];
-    await journal.saveMemory({ roomId: archiveTrip.roomId, revision: memory?.revision || 0, note: memory?.note || '', cities: memory?.cities || {}, visits: memory?.visits || {}, firsts: memory?.firsts || {}, archived: true });
-    try { await journal.preserveMemory({ roomId: archiveTrip.roomId, operationId: summaries[archiveTrip.roomId]?.operationId || crypto.randomUUID() }); }
-    catch { return { preservationError: '回憶已收好，但行程與照片尚未送出永久保存。請在「查看回憶」中重試保存。' }; }
-    return {};
-  };
+  const archive = ({ memory, note }) => journal.saveMemory({
+    roomId: archiveTrip.roomId,
+    revision: memory?.revision || 0,
+    note,
+    cities: memory?.cities || {},
+    visits: memory?.visits || {},
+    firsts: memory?.firsts || {},
+    archived: true,
+  });
   const restore = async (memory) => {
     if (busy) return;
     setBusy(true); setError('');
     try {
       await journal.saveMemory({ ...memory, note: memory.note || '', cities: memory.cities || {}, visits: memory.visits || {}, firsts: memory.firsts || {}, archived: false });
-      onRestore?.(memory.roomId); setNotice('已還原到首頁，保存的回憶仍保留。'); changeRoute({ memory: '' });
+      onRestore?.(memory.roomId); setNotice({ message: '已還原到首頁，保存的回憶仍保留。', view, showHome: true }); changeRoute({ memory: '' });
     } catch (nextError) { setError(nextError.message); }
     finally { setBusy(false); }
   };
   const renderCover = (memory, options) => options?.selectable
     ? <HighlightPhoto key={memory.roomId} accountUid={accountUid} memory={memory} selectedPhoto={route.photo} onSelectPhoto={(photo) => changeRoute({ photo })} />
     : summaries[memory.roomId]?.coverPhoto ? <MemoryPhotos accountUid={accountUid} roomId={memory.roomId} photos={{ cover: summaries[memory.roomId].coverPhoto }} cover /> : null;
+  const finishEdit = () => {
+    setNotice({ message: `已儲存「${editorTrip.title}」的回憶。`, view, roomId: route.memory });
+    setEditingId('');
+  };
   const common = { memories: journal.memories, trips, t, isOnline, onOpenTrip, onEdit: editMemory, onOpenMemory: viewMemory };
-  return <div className="journal">
+  return <div className="journal" data-tone={t?.isLight === false ? 'dark' : 'light'}>
     {view !== 'trips' ? <>
       {!accountUid ? <div className="journal-notice">使用 Google 登入，即可在自己的帳號保存旅行回憶與足跡。{onSignIn ? <Button onClick={onSignIn}>登入並保存回憶</Button> : null}</div>
         : journal.loading ? <p role="status" className="journal-notice">正在載入你的旅行回憶…</p>
           : journal.error ? <div role="alert" className="journal-error">{journal.error}<Button onClick={journal.retry}>重新載入回憶</Button></div>
             : <>
               {error && !currentMemory ? <p role="alert" className="journal-error mb-4">{error}</p> : null}
-              {notice ? <p role="status" className="journal-notice mb-4">{notice}<Button onClick={() => changeRoute({ view: 'trips', memory: '' })}>回到首頁</Button><Button onClick={() => setNotice('')}>關閉提示</Button></p> : null}
-              {view === 'memories' ? <><MemoriesPage {...common} onView={viewMemory} archiveSummaries={summaries} archiveErrors={errors} query={route.query || ''} onQueryChange={(query) => changeRoute({ query }, { replace: true })} renderCover={renderCover} /><PassportReview {...common} collections={journal.collections} onShare={() => setSharing(true)} onOpenCity={(city) => changeRoute({ view: 'footprints', city, memory: '' })} onOpenCollection={(collection) => changeRoute({ view: 'collections', collection, memory: '' })} selectedYear={route.year} onYearChange={(year) => changeRoute({ year: String(year), highlight: '', photo: '' })} selectedHighlight={route.highlight} onHighlightChange={(highlight) => changeRoute({ highlight, photo: '' })} renderCover={renderCover} /></> : null}
-              {view === 'footprints' ? <FootprintsPage {...common} selectedId={route.city} onSelectCity={(city) => changeRoute({ city })} renderPhotos={(roomId, visits) => <SavedCityPhotos accountUid={accountUid} roomId={roomId} visits={visits} />} onCollectCity={(city) => {
+              {notice?.view === view && !route.memory && !notice.roomId ? <p role="status" className="journal-notice mb-4">{notice.message}{notice.showHome && <Button onClick={() => changeRoute({ view: 'trips', memory: '' })}>回到首頁</Button>}<Button onClick={() => setNotice(null)}>關閉提示</Button></p> : null}
+              {view === 'memories' ? <>
+                <MemoriesPage
+                  {...common} eligibleTrips={eligibleTrips} tripListStatus={tripListStatus} onRecordTrip={onRecordTrip}
+                  onOpenTrips={() => changeRoute({ view: 'trips', memory: '' })} onView={viewMemory}
+                  archiveSummaries={summaries} archiveErrors={errors} query={route.query || ''}
+                  onQueryChange={(query) => changeRoute({ query }, { replace: true })} renderCover={renderCover}
+                />
+                <PassportReview {...common} collections={journal.collections} onShare={() => setSharing(true)} onOpenCity={(city) => changeRoute({ view: 'footprints', city, memory: '' })} onOpenCollection={(collection) => changeRoute({ view: 'collections', collection, memory: '' })} selectedYear={route.year} onYearChange={(year) => changeRoute({ year: String(year), highlight: '', photo: '' })} selectedHighlight={route.highlight} onHighlightChange={(highlight) => changeRoute({ highlight, photo: '' })} renderCover={renderCover} /></> : null}
+              {view === 'footprints' ? <FootprintsPage {...common} onOpenMemories={() => changeRoute({ view: 'memories', memory: '' })} selectedId={route.city} onSelectCity={(city) => changeRoute({ city })} renderPhotos={(roomId, visits) => <SavedCityPhotos accountUid={accountUid} roomId={roomId} visits={visits} />} onCollectCity={(city) => {
                 setCityCollection({ title: `${city.city}・再訪清單`, items: city.visits.length ? city.visits.map((visit) => ({ name: visit.name, city: city.city, roomId: visit.roomId, visitId: visit.visitId })) : [{ name: city.city, city: city.city }] }); changeRoute({ view: 'collections', memory: '' });
               }} /> : null}
 
@@ -97,9 +110,18 @@ export default function TravelJournal({ accountUid, view, route = {}, navigate, 
             </>}
     </> : null}
     {accountUid && !journal.loading && !journal.error && view === 'collections' ? <CollectionsPage accountUid={accountUid} collections={journal.collections} memories={journal.memories} onSave={journal.saveCollection} incomingCollection={cityCollection} onInitialHandled={() => setCityCollection(null)} selectedCollectionId={route.collection} onSelectCollection={(collection) => changeRoute({ collection: collection || '' })} isOnline={isOnline} t={t} /> : null}
-    {currentMemory && !editingId && !deleting && !cloning && view !== 'trips' ? <SavedMemoryDetail accountUid={accountUid} memory={currentMemory} canReadSource={hasSource(currentMemory.roomId)} isOnline={isOnline} busy={busy} error={error} onPreserve={() => preserve(currentMemory.roomId)} onClose={() => changeRoute({ memory: '' })} onEdit={editMemory} onRestore={restore} onClone={setCloning} onDelete={setDeleting} onOpenTrip={onOpenTrip} t={t} /> : null}
-    {archiveTrip ? <ArchiveTripDialog trip={archiveTrip} onArchive={archive} onClose={onCloseArchive} onView={(roomId) => { onCloseArchive(); viewMemory(roomId); }} onEdit={(roomId) => { onCloseArchive(); viewMemory(roomId); editMemory(roomId); }} isOnline={isOnline} t={t} /> : null}
-    {editorTrip ? <MemoryEditorLoader key={editorTrip.roomId} accountUid={accountUid} memories={journal.memories} cities={cities} trip={editorTrip} memory={journal.memories[editorTrip.roomId]} canReadSource={hasSource(editorTrip.roomId)} openVisits={editingVisits} onSave={journal.saveMemory} onClose={() => editMemory('')} isOnline={isOnline} t={t} /> : null}
+    {currentMemory && !editingId && !deleting && !cloning && view !== 'trips' ? <SavedMemoryDetail savedMessage={notice?.roomId === route.memory ? notice?.message : undefined} accountUid={accountUid} memory={currentMemory} canReadSource={hasSource(currentMemory.roomId)} isOnline={isOnline} busy={busy} error={error} onPreserve={() => preserve(currentMemory.roomId)} onClose={() => { setNotice(null); changeRoute({ memory: '' }); }} onEdit={editMemory} onRestore={restore} onClone={setCloning} onDelete={setDeleting} onOpenTrip={onOpenTrip} t={t} /> : null}
+    {archiveTrip ? <ArchiveTripDialog key={`${accountUid}:${archiveTrip.roomId}`} trip={archiveTrip} memory={journal.memories[archiveTrip.roomId]}
+      summary={summaries[archiveTrip.roomId]} loading={journal.loading} loadError={journal.error} onRetry={journal.retry} onArchive={archive}
+      onPreserve={() => journal.preserveMemory({ roomId: archiveTrip.roomId, operationId: summaries[archiveTrip.roomId]?.operationId || crypto.randomUUID() })}
+      onClose={onCloseArchive} onView={(roomId) => { onCloseArchive(); viewMemory(roomId); }}
+      onEdit={(roomId) => { onCloseArchive(); viewMemory(roomId); editMemory(roomId); }} isOnline={isOnline} t={t} /> : null}
+    {editorTrip ? <MemoryEditorLoader
+      key={editorTrip.roomId} accountUid={accountUid} memories={journal.memories} cities={cities}
+      trip={editorTrip} memory={journal.memories[editorTrip.roomId]} canReadSource={hasSource(editorTrip.roomId)}
+      initialSection={editingSection} onSave={journal.saveMemory} onSaved={finishEdit}
+      onClose={() => editMemory('')} isOnline={isOnline} t={t}
+    /> : null}
     {sharing ? <ShareMemoryDialog memories={journal.memories} onClose={() => setSharing(false)} t={t} /> : null}
     {cloning ? <CloneMemoryDialog accountUid={accountUid} memory={cloning} source={cloning} onClone={journal.cloneTrip} onClose={() => setCloning(null)} onOpenTrip={onOpenTrip} isOnline={isOnline} t={t} /> : null}
     {deleting ? <DeleteMemoryDialog accountUid={accountUid} memory={deleting} onDelete={journal.deleteMemory} onClose={() => { setDeleting(null); changeRoute({ memory: '' }); }} t={t} /> : null}
