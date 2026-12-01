@@ -88,7 +88,7 @@ describe('home and private travel journal integration', () => {
     await screen.findByText('下一趟旅行，從這裡開始');
     fireEvent.click(screen.getByRole('button', { name: '旅行回憶', exact: true }));
     expect(await screen.findByTestId('memory-card')).toHaveTextContent('京都秋遊');
-    fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行' }));
+    fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行：京都秋遊' }));
     fireEvent.click(screen.getByText('整理這份回憶', { exact: true }));
     fireEvent.click(screen.getByRole('button', { name: '還原到首頁' }));
     await waitFor(() => expect(state.save).toHaveBeenLastCalledWith(expect.objectContaining({ visits: {}, firsts: {}, archived: false, revision: 1 })));
@@ -110,7 +110,7 @@ describe('home and private travel journal integration', () => {
     state.save.mockRejectedValue(new Error('另一個畫面已更新'));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: '旅行回憶', exact: true }));
-    fireEvent.click(await screen.findByRole('button', { name: '重溫這趟旅行' }));
+    fireEvent.click(await screen.findByRole('button', { name: '重溫這趟旅行：京都秋遊' }));
     fireEvent.click(screen.getByRole('button', { name: '補充回憶與到訪' }));
     const dialog = await screen.findByTestId('memory-editor');
     fireEvent.click(within(dialog).getByRole('button', { name: '寫下感想與首次體驗' }));
@@ -136,7 +136,7 @@ describe('home and private travel journal integration', () => {
     const { rerender } = render(<App />);
     fireEvent.click(screen.getByRole('button', { name: '旅行回憶', exact: true }));
     expect(await screen.findByText('Alice 的私人回憶')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行' }));
+    fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行：京都秋遊' }));
     fireEvent.click(screen.getByRole('button', { name: '補充回憶與到訪' }));
     await screen.findByTestId('memory-editor');
     await act(async () => { state.uid = 'bob'; rerender(<App />); });

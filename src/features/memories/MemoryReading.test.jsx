@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoriesPage } from './MemoriesPage.jsx';
 
@@ -14,7 +14,7 @@ describe('read-first travel memories', () => {
   it('opens the personal story when the source trip is gone', () => {
     const open = vi.fn();
     render(<MemoriesPage memories={{ a: memory }} trips={[]} onView={open} />);
-    fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行' }));
+    fireEvent.click(screen.getByRole('button', { name: '重溫這趟旅行：京都散步' }));
     expect(open).toHaveBeenCalledWith('a');
     expect(screen.queryByRole('button', { name: '補充回憶與到訪' })).not.toBeInTheDocument();
   });
@@ -23,5 +23,32 @@ describe('read-first travel memories', () => {
     expect(screen.getByText(/4\/12/)).toBeVisible();
     expect(screen.getByText(/尚未全部保存/)).toBeVisible();
     expect(screen.queryByText('已永久保存')).not.toBeInTheDocument();
+  });
+  it('leads each edition with its most recent entry and uses only the private cover or the actual note', () => {
+    const records = {
+      photo: { ...memory, title: '海岸列車', startDate: '2026-02-12', note: '' },
+      quote: { ...memory, title: '雨中散步', startDate: '2025-10-02', note: '雨聲蓋過風聲。' },
+      ticket: { ...memory, title: '日光', startDate: '2025-09-18', note: '' },
+    };
+    const open = vi.fn();
+    render(<MemoriesPage memories={records} onView={open} renderCover={(entry) => entry.roomId === 'photo' ? <img alt="私人封面" /> : null} />);
+    const [photo, quote, ticket] = screen.getAllByTestId('memory-card');
+    expect(photo).toHaveAttribute('data-lead', 'true');
+    expect(within(photo).getByRole('img', { name: '私人封面' })).toBeVisible();
+    expect(quote).toHaveAttribute('data-lead', 'true');
+    expect(within(quote).getByText('雨聲蓋過風聲。')).toBeVisible();
+    expect(ticket).toHaveAttribute('data-lead', 'false');
+    expect(ticket).toHaveAttribute('data-artwork', 'ticket');
+    expect(within(ticket).queryByRole('img')).not.toBeInTheDocument();
+    fireEvent.click(within(ticket).getByRole('button', { name: '重溫這趟旅行：日光' }));
+    expect(open).toHaveBeenCalledWith('ticket');
+  });
+  it('offers one secondary review entry and leaves completed preservation details to the reader', () => {
+    const review = vi.fn();
+    render(<MemoriesPage memories={{ a: memory }} onReview={review} archiveSummaries={{ a: { state: 'complete' } }} />);
+    fireEvent.click(screen.getByRole('button', { name: '年度回顧' }));
+    expect(review).toHaveBeenCalledOnce();
+    expect(screen.queryByText('已永久保存')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('回顧年份')).not.toBeInTheDocument();
   });
 });

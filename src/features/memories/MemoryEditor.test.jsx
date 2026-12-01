@@ -25,6 +25,33 @@ describe('MemoryEditor', () => {
     expect(screen.getByRole('button', { name: '完成', exact: true })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('textbox', { name: '這趟旅行的感想' })).not.toHaveFocus();
   });
+  it('opens the exact saved visit and focuses its empty city field without touching another visit', async () => {
+    const id = 'manual~late';
+    const other = { ...candidates[0], status: 'visited', ...cities[0] };
+    const target = { name: '路邊小店', source: 'manual', date: '2025-04-02', status: 'visited', city: '' };
+    const save = vi.fn().mockResolvedValue({});
+    render(<MemoryEditor trip={trip} memory={{ revision: 1, visits: { first: other, [id]: target } }} initialSection="visits" initialVisitId={id} cities={cities} onSave={save} onClose={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: '路邊小店的城市／地區' })).toHaveFocus();
+    expect(screen.queryByRole('combobox', { name: '美術館的城市／地區' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /京都/ }));
+    fireEvent.click(screen.getByRole('button', { name: '儲存回憶' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ visits: {
+      first: other, [id]: expect.objectContaining({ cityId: 'kyoto', name: target.name, status: 'visited' }),
+    } })));
+  });
+  it('focuses the requested later candidate once available and keeps user focus on subsequent updates', () => {
+    const id = 'Day%202~p2';
+    const later = { visitId: id, name: '書店', dayId: 'Day 2', date: '2025-04-02' };
+    const props = { trip, memory: { revision: 1 }, initialSection: 'visits', initialVisitId: id, onClose: vi.fn() };
+    const { rerender } = render(<MemoryEditor {...props} candidates={candidates} loading />);
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    rerender(<MemoryEditor {...props} candidates={[...candidates, later]} />);
+    expect(screen.getByRole('combobox', { name: '書店的城市／地區' })).toHaveFocus();
+    const note = screen.getByLabelText('書店的回憶');
+    note.focus();
+    rerender(<MemoryEditor {...props} candidates={[...candidates, later]} cities={cities} />);
+    expect(note).toHaveFocus();
+  });
   it('signals a saved edit only after the write succeeds', async () => {
     let acknowledge;
     const onSaved = vi.fn();
