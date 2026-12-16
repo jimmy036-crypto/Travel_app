@@ -8,8 +8,7 @@ import {
   isValidClockTime,
   moveArrayItem,
   moveItineraryItem,
-  recalculateArrivalTimes,
-  recalculateArrivalTimesFromIndex,
+  previewArrivalTimes,
 } from './itineraryCalculations.js';
 
 const makeItem = (
@@ -126,11 +125,11 @@ describe('itineraryCalculations', () => {
     });
 
     it('recalculates a basic three-stop itinerary', () => {
-      const result = recalculateArrivalTimes([
+      const result = previewArrivalTimes([
         makeItem('A', '09:00', 60),
         makeItem('B', '00:00', 45),
         makeItem('C', '00:00', 30),
-      ], null, '09:00');
+      ]).items;
 
       expect(result.map((item) => item.time)).toEqual([
         '09:00',
@@ -140,11 +139,11 @@ describe('itineraryCalculations', () => {
     });
 
     it('uses route durations when supplied', () => {
-      const result = recalculateArrivalTimes([
+      const result = previewArrivalTimes([
         makeItem('A', '09:00', 60),
         makeItem('B', '00:00', 30),
         makeItem('C', '00:00', 30),
-      ], [{ value: 15 }, { value: 20 }], '09:00');
+      ], [{ value: 15 }, { value: 20 }]).items;
 
       expect(result.map((item) => item.time)).toEqual([
         '09:00',
@@ -154,19 +153,19 @@ describe('itineraryCalculations', () => {
     });
 
     it('manual next-leg time overrides route duration', () => {
-      const result = recalculateArrivalTimes([
+      const result = previewArrivalTimes([
         makeItem('A', '09:00', 60, { mode: 'DRIVE', mins: 10 }),
         makeItem('B', '00:00', 30),
-      ], [{ value: 55 }], '09:00');
+      ], [{ value: 55 }]).items;
 
       expect(result[1].time).toBe('10:10');
     });
 
     it('uses the first item time when an anchor is not supplied', () => {
-      const result = recalculateArrivalTimes([
+      const result = previewArrivalTimes([
         makeItem('A', '08:15', 45),
         makeItem('B', '00:00', 30),
-      ]);
+      ]).items;
 
       expect(result.map((item) => item.time)).toEqual(['08:15', '09:30']);
     });
@@ -176,7 +175,7 @@ describe('itineraryCalculations', () => {
         makeItem('A', 'invalid', 45),
         makeItem('B', '13:00', 30),
       ];
-      const result = recalculateArrivalTimes(original);
+      const result = previewArrivalTimes(original).items;
 
       expect(result).toEqual(original);
       expect(result).not.toBe(original);
@@ -188,18 +187,18 @@ describe('itineraryCalculations', () => {
         makeItem('B', '12:00', 30),
       ];
 
-      const result = recalculateArrivalTimes(original, null, '10:00');
+      const result = previewArrivalTimes([{ ...original[0], time: '10:00' }, original[1]]).items;
 
       expect(original.map((item) => item.time)).toEqual(['09:00', '12:00']);
       expect(result.map((item) => item.time)).toEqual(['10:00', '11:30']);
     });
 
     it('recalculates only items after the edited index', () => {
-      const result = recalculateArrivalTimesFromIndex([
+      const result = previewArrivalTimes([
         makeItem('A', '08:00', 30),
         makeItem('B', '10:00', 60),
         makeItem('C', '15:00', 30),
-      ], 1, [{ value: 10 }, { value: 20 }]);
+      ], [{ value: 10 }, { value: 20 }], 1).items;
 
       expect(result.map((item) => item.time)).toEqual([
         '08:00',
@@ -210,7 +209,28 @@ describe('itineraryCalculations', () => {
 
     it('leaves the list unchanged for an invalid cascade index', () => {
       const original = [makeItem('A', '09:00')];
-      expect(recalculateArrivalTimesFromIndex(original, 4)).toEqual(original);
+      expect(previewArrivalTimes(original, [], 4)).toMatchObject({ items: original, error: 'MISSING_TIME' });
+    });
+
+    it('resumes from a preserved reservation and reports only estimated legs actually used', () => {
+      const stops = [makeItem('A', '09:00'), makeItem('B', '13:00'), makeItem('C', '14:00')];
+      const preview = previewArrivalTimes(stops, [{ value: 5 }, { mode: 'DRIVE', value: 80 }], 0, new Set([1]));
+      expect(preview.items.map((stop) => stop.time)).toEqual(['09:00', '13:00', '14:00']);
+      expect(preview.estimated).toBe(1);
+    });
+
+    it('rejects a midnight wrap without changing even the earlier stops', () => {
+      const stops = [makeItem('A', '22:00'), makeItem('B', '22:50'), makeItem('C', '23:00')];
+      expect(previewArrivalTimes(stops)).toMatchObject({ items: stops, error: 'OVERNIGHT' });
+    });
+
+    it('keeps the remaining day intact when its first stop moves, including unscheduled stops', () => {
+      const result = moveItineraryItem({
+        itinerary: { A: [makeItem('X', '09:00'), makeItem('Y', '13:00')], B: [makeItem('Z', '')] },
+        sourceDay: 'A', sourceIndex: 0, destinationDay: 'B', destinationIndex: 0,
+      });
+      expect(result.nextItinerary.A[0].time).toBe('13:00');
+      expect(result.nextItinerary.B.map((item) => item.time)).toEqual(['09:00', '']);
     });
   });
 
@@ -254,7 +274,7 @@ describe('itineraryCalculations', () => {
       expect(result.error).toBe('INVALID_INDEX');
     });
 
-    it('reorders one day and recalculates times from its original anchor', () => {
+    it('keeps times with each stop until that day is explicitly recalculated', () => {
       const original = {
         'Day 1': [
           makeItem('A', '09:00', 60),
@@ -275,13 +295,12 @@ describe('itineraryCalculations', () => {
       expect(result.nextItinerary['Day 1'].map((item) => item.id))
         .toEqual(['A', 'C', 'B']);
       expect(result.nextItinerary['Day 1'].map((item) => item.time))
+        .toEqual(['09:00', '11:30', '10:30']);
+      expect(previewArrivalTimes(result.nextItinerary['Day 1']).items.map((item) => item.time))
         .toEqual(['09:00', '10:30', '11:45']);
-      expect(result.pendingRecalculations).toEqual({
-        'Day 1': { anchorTime: '09:00' },
-      });
     });
 
-    it('moves an item between days while preserving both day anchors', () => {
+    it('moves an item between days without changing either day times', () => {
       const result = moveItineraryItem({
         itinerary: {
           'Day 1': [
@@ -304,14 +323,13 @@ describe('itineraryCalculations', () => {
       expect(result.nextItinerary['Day 2'].map((item) => item.id))
         .toEqual(['C', 'B', 'D']);
       expect(result.nextItinerary['Day 2'].map((item) => item.time))
+        .toEqual(['13:00', '10:00', '14:30']);
+      expect(result.nextItinerary['Day 1'][0].time).toBe('09:00');
+      expect(previewArrivalTimes(result.nextItinerary['Day 2']).items.map((item) => item.time))
         .toEqual(['13:00', '14:30', '15:30']);
-      expect(result.pendingRecalculations).toEqual({
-        'Day 1': { anchorTime: '09:00' },
-        'Day 2': { anchorTime: '13:00' },
-      });
     });
 
-    it('omits pending recalculation when the source day becomes empty', () => {
+    it('preserves the moved time when the source day becomes empty', () => {
       const result = moveItineraryItem({
         itinerary: {
           'Day 1': [makeItem('A', '09:00')],
@@ -324,9 +342,7 @@ describe('itineraryCalculations', () => {
       });
 
       expect(result.nextItinerary['Day 1']).toEqual([]);
-      expect(result.pendingRecalculations).toEqual({
-        'Day 2': { anchorTime: '13:00' },
-      });
+      expect(result.nextItinerary['Day 2'].map((item) => item.time)).toEqual(['13:00', '09:00']);
     });
 
     it('preserves all IDs and does not mutate the original itinerary', () => {

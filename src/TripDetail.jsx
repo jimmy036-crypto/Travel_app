@@ -29,16 +29,16 @@ import {
   formatStayTime,
   generateId,
   getDayDisplay,
+  getRouteKey,
+  getTransitTimelinePresentation,
   getExploreIcon,
   getInclusiveDayCount,
   getThemeClasses,
   isValidCoordinates,
-  minsToTime,
   normalizeMembers,
   openExternalUrl,
   parseDateOnlyLocal,
   sortDayIds,
-  timeToMins
 } from "./helpers";
 import { CATEGORIES, MAP_ID } from "./constants";
 import {
@@ -48,9 +48,9 @@ import { PRE_TRIP_ID } from './features/expenses/expenseConstants.js';
 import { getSuggestedExpenseCurrency, resolveExpenseDefaultDay } from './features/expenses/expenseDefaults.js';
 import { buildSettlementBalanceModel } from './features/expenses/settlementBalanceModel.js';
 import {
-  cloneRouteItems,
   moveItineraryItem,
-  recalculateArrivalTimes,
+  previewArrivalTimes,
+  sameSchedule,
 } from "./features/itinerary/itineraryCalculations";
 import { useConfirm } from './components/ui/useConfirm.js';
 import { useToast } from './components/ui/useToast.js';
@@ -76,6 +76,7 @@ import {
 } from './features/trip-data/exampleTripConstants.js';
 import { useMobileViewport } from './hooks/useMobileViewport.js';
 import { MobileDaySwitcher } from './features/itinerary/MobileDaySwitcher.jsx';
+import { ArrivalTimeDialog, ScheduleButton } from './features/itinerary/ArrivalTimeDialog.jsx';
 import { DesktopDayNavigator } from './features/itinerary/DesktopDayNavigator.jsx';
 import { MobileTripHeader } from './features/itinerary/MobileTripHeader.jsx';
 import { MobileMapTopBar } from './features/map/MobileMapTopBar.jsx';
@@ -980,13 +981,31 @@ const getOptimizationAssessment = ({ savedMinutes, savedMeters, savedPercent, mo
   };
 };
 
+// Directions and the preview can both outlive a collaborator's edit. Only
+// apply the proposed order and schedule to the latest version of each stop.
+const applyRouteToCurrentItems = (current, expected, proposed) => {
+  if (!sameSchedule(expected, current)) return null;
+
+  const byId = new globalThis.Map(current.map((item) => [item.id, item]));
+  if (byId.size !== current.length) return null;
+  return proposed.map((stop) => {
+    const item = { ...byId.get(stop.id) };
+    for (const field of ['time', 'nextLeg']) {
+      if (stop[field] === undefined) delete item[field];
+      else item[field] = stop[field];
+    }
+    return item;
+  });
+};
+
 const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
-  if (!preview) return null;
+  const [recalculate, setRecalculate] = useState(false);
 
   const {
     dayTitle,
     originalItems,
     optimizedItems,
+    schedule,
     before,
     after,
     savedMinutes,
@@ -998,6 +1017,7 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
   } = preview;
 
   const canApply = movedCount > 0 && (savedMinutes > 0 || savedMeters > 300);
+  const previewItems = recalculate ? schedule.items : optimizedItems;
 
   return (
     <div
@@ -1006,6 +1026,9 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="route-preview-heading"
         style={{ touchAction: 'auto' }}
         className={`w-full max-w-2xl max-h-[92vh] overflow-hidden rounded-3xl border shadow-2xl flex flex-col ${t.modalBg} ${t.cardBorder}`}
         onClick={(event) => event.stopPropagation()}
@@ -1014,7 +1037,7 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-2xl">🧭</span>
-              <h2 className={`text-xl font-black ${t.mainText}`}>智慧排路線預覽</h2>
+              <h2 id="route-preview-heading" className={`text-xl font-black ${t.mainText}`}>智慧排路線預覽</h2>
             </div>
             <p className={`text-xs leading-5 ${t.subText}`}>
               {dayTitle}｜固定第一站與最後一站，只重新排列中間景點
@@ -1071,18 +1094,39 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
               </div>
             </div>
             <p className={`text-[10px] mt-3 text-center ${t.subText}`}>
-              移動時間改善約 {Math.max(0, savedPercent).toFixed(1)}%。停留時間不影響排序，只用來重算抵達時間。
+              預估車程縮短 {Math.max(0, savedPercent).toFixed(1)}%
             </p>
           </div>
 
           <div>
+            {canApply && (
+              <div className={`mb-4 rounded-xl border px-3 pb-2 ${t.cardBg} ${t.cardBorder}`}>
+                <label className={`flex min-h-11 items-center gap-2 text-sm font-bold ${t.mainText}`}>
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 shrink-0 accent-blue-600"
+                    disabled={Boolean(schedule.error)}
+                    checked={recalculate}
+                    aria-describedby="route-time-choice"
+                    onChange={(event) => setRecalculate(event.target.checked)}
+                  />
+                  重新計算抵達時間
+                </label>
+                <p id="route-time-choice" className={`text-xs leading-5 ${t.subText}`}>
+                  {schedule.error === 'MISSING_TIME' ? '若要重算，請先設定第一站的抵達時間。'
+                    : schedule.error === 'OVERNIGHT' ? '依車程推算會跨日，這次只調整順序。'
+                      : recalculate ? '從第一站起，依停留時間和車程重算後續各站。' : '保留每個景點原訂的抵達時間。'}
+                </p>
+              </div>
+            )}
             <div className="flex items-center justify-between mb-3">
               <h3 className={`text-sm font-black ${t.mainText}`}>建議順序</h3>
               <span className={`text-[10px] font-bold ${t.subText}`}>紫色標籤代表位置有變動</span>
             </div>
             <div className="space-y-2">
-              {optimizedItems.map((item, index) => {
+              {previewItems.map((item, index) => {
                 const originalIndex = originalItems.findIndex((candidate) => candidate.id === item.id);
+                const originalTime = originalItems[originalIndex].time;
                 const moved = originalIndex !== index;
                 const isEndpoint = index === 0 || index === optimizedItems.length - 1;
                 return (
@@ -1092,8 +1136,9 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-bold truncate ${t.mainText}`}>{String(item.customName || item.name)}</p>
-                      <p className={`text-[10px] mt-0.5 ${t.subText}`}>
-                        {isEndpoint ? (index === 0 ? '固定起點' : '固定終點') : `預估抵達 ${item.time || '未設定'}`}
+                      <p className={`text-xs tabular-nums mt-0.5 ${t.subText}`}>
+                        {isEndpoint && (index === 0 ? '固定起點 · ' : '固定終點 · ')}
+                        {originalTime !== item.time && `${originalTime || '未設定'} → `}{item.time || '未設定'}
                       </p>
                     </div>
                     {moved ? (
@@ -1127,11 +1172,11 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
             保留原路線
           </button>
           <button
-            onClick={onApply}
+            onClick={() => onApply(previewItems)}
             disabled={!canApply}
             className={`px-6 py-3 rounded-xl text-sm font-bold text-white shadow-lg transition-all ${canApply ? 'bg-blue-600 hover:bg-blue-500 active:scale-95 shadow-blue-500/30' : 'bg-slate-400 cursor-not-allowed opacity-60'}`}
           >
-            {canApply ? '套用建議順序' : '目前不需調整'}
+            {canApply ? (recalculate ? '套用順序與時間' : '只套用順序') : '目前不需調整'}
           </button>
         </div>
       </div>
@@ -1286,10 +1331,8 @@ const PLACE_ACTION_MENU_MARGIN = 12;
 // drag artifacts, not real taps, and are ignored.
 const DRAG_CLICK_SUPPRESSION_MS = 300;
 
-// A route recalculation request that never resolves (Map unavailable, a
-// request silently dropped, etc.) must still settle instead of leaving the
-// day header showing "正在依新順序精算時間" forever.
-const RECALCULATION_TIMEOUT_MS = 10000;
+// A missing map response must not leave a loading badge on the day indefinitely.
+const ROUTE_ESTIMATE_TIMEOUT_MS = 10000;
 
 // Starts edge auto-scroll earlier and caps its speed so a long touch drag
 // stays controllable near the top/bottom of the itinerary list.
@@ -1535,20 +1578,23 @@ const TripDetail = ({
   const [savedPlaceGoogleDetails, setSavedPlaceGoogleDetails] = useState(null);
   const [savedPlaceGoogleError, setSavedPlaceGoogleError] = useState('');
   const [isFetchingSavedPlaceGoogle, setIsFetchingSavedPlaceGoogle] = useState(false);
-  const [routeDurations, setRouteDurations] = useState(
-    /** @type {Record<string, any>} */ ({})
-  );
-  // dayId -> { anchorTime, requestId }: days whose arrival times still need
-  // recalculating after a reorder. Cleared once that day's recalculation
-  // settles (success or error), not just when it starts.
-  const pendingTimeRecalculationRef = useRef({});
-  const recalcTimeoutsRef = useRef({});
-  const recalcRequestIdRef = useRef(0);
-  // dayId -> true while a reorder on that day hasn't been recalculated yet
-  // (drives the "已重排，切換此日後精算" badge for non-current days).
-  const [dirtyRecalcDays, setDirtyRecalcDays] = useState({});
-  // dayId -> { status: idle|pending|success|error, requestId, startedAt|completedAt, message }
-  const [recalculationState, setRecalculationState] = useState({});
+  const [arrivalPreview, setArrivalPreview] = useState(null);
+  const [routeCache, setRouteCache] = useState({});
+  const routeKeys = useMemo(() => Object.fromEntries(
+    Object.entries(itinerary).map(([day, items]) => [day, getRouteKey(items)]),
+  ), [itinerary]);
+  const latestRouteKeys = useRef(routeKeys);
+  React.useLayoutEffect(() => { latestRouteKeys.current = routeKeys; }, [routeKeys]);
+  const { routeDurations, pendingRoutes } = useMemo(() => {
+    const routeDurations = {};
+    const pendingRoutes = {};
+    for (const [day, route] of Object.entries(routeCache)) {
+      if (route.key !== routeKeys[day]) continue;
+      if (route.pending) pendingRoutes[day] = route.key;
+      else routeDurations[day] = route.durations;
+    }
+    return { routeDurations, pendingRoutes };
+  }, [routeKeys, routeCache]);
   const activePlaceActionMenuRef = useRef(null);
   const ignorePlaceActionScrollRef = useRef(false);
   const placeActionTriggerRefs = useRef({});
@@ -2532,88 +2578,24 @@ const TripDetail = ({
     // itinerary state is read or written until onDragEnd commits a drop.
   }, []);
 
-  const clearRecalcTimeout = useCallback((dayId) => {
-    const handle = recalcTimeoutsRef.current[dayId];
-    if (handle) {
-      window.clearTimeout(handle);
-      delete recalcTimeoutsRef.current[dayId];
-    }
-  }, []);
-
-  // Settles a day's recalculation to a terminal state. Guarded by requestId
-  // so a stale/replaced/cancelled request can never clobber a newer one.
-  const settleRecalculation = useCallback((dayId, requestId, status, message) => {
-    clearRecalcTimeout(dayId);
-    setRecalculationState((previous) => {
-      const current = previous[dayId];
-      if (!current || current.requestId !== requestId) return previous;
-      return {
-        ...previous,
-        [dayId]: { status, requestId, completedAt: Date.now(), message: message || '' },
-      };
-    });
-  }, [clearRecalcTimeout]);
-
-  // Quietly abandons an in-flight request without marking it an error - used
-  // for day switch, unmount, and explicit request replacement, none of which
-  // are failures. The day stays dirty so it recalculates again when revisited.
-  const abandonRecalculation = useCallback((dayId) => {
-    setRecalculationState((previous) => {
-      if (!previous[dayId] || previous[dayId].status !== 'pending') return previous;
-      clearRecalcTimeout(dayId);
-      const next = { ...previous };
-      delete next[dayId];
-      return next;
-    });
-  }, [clearRecalcTimeout]);
-
-  const beginRecalculation = useCallback((dayId) => {
-    if (!pendingTimeRecalculationRef.current[dayId]) return;
-    clearRecalcTimeout(dayId);
-    const requestId = (recalcRequestIdRef.current += 1);
-    pendingTimeRecalculationRef.current[dayId] = {
-      ...pendingTimeRecalculationRef.current[dayId],
-      requestId,
-    };
-    setRecalculationState((previous) => ({
-      ...previous,
-      [dayId]: { status: 'pending', requestId, startedAt: Date.now(), message: '' },
-    }));
-    recalcTimeoutsRef.current[dayId] = window.setTimeout(() => {
-      settleRecalculation(dayId, requestId, 'error', '無法取得新的移動時間，已保留目前抵達時間');
-      setDirtyRecalcDays((previous) => {
-        if (!previous[dayId]) return previous;
+  // Only the current day has a mounted map. Other days wait until opened.
+  const pendingRoute = pendingRoutes[safeCurrentDay];
+  useEffect(() => {
+    if (!pendingRoute) return undefined;
+    const timeout = window.setTimeout(() => {
+      setRouteCache((previous) => {
+        if (previous[safeCurrentDay]?.key !== pendingRoute || !previous[safeCurrentDay].pending) return previous;
         const next = { ...previous };
-        delete next[dayId];
+        delete next[safeCurrentDay];
         return next;
       });
-      delete pendingTimeRecalculationRef.current[dayId];
       toast.error({
         title: '無法取得新的移動時間',
-        description: '已保留目前抵達時間，可再次拖曳排序重試。',
+        description: '抵達時間已保留，可在交通方式中自行設定車程。',
       });
-    }, RECALCULATION_TIMEOUT_MS);
-  }, [clearRecalcTimeout, settleRecalculation, toast]);
-
-  // Only one Directions instance is ever mounted (bound to the currently
-  // viewed day), so a day that isn't current can't be actively recalculating
-  // - it just waits, dirty, until the user switches to it. This effect is
-  // what makes recalculation resume purely from Plan-day-selection, with no
-  // dependency on the Map tab being active.
-  useEffect(() => {
-    beginRecalculation(safeCurrentDay);
-    return () => {
-      abandonRecalculation(safeCurrentDay);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [safeCurrentDay]);
-
-  // True component unmount: clear any outstanding recalculation timeout so
-  // it never fires (and never touches state) after this view is gone.
-  useEffect(() => () => {
-    Object.values(recalcTimeoutsRef.current).forEach((handle) => window.clearTimeout(handle));
-    recalcTimeoutsRef.current = {};
-  }, []);
+    }, ROUTE_ESTIMATE_TIMEOUT_MS);
+    return () => window.clearTimeout(timeout);
+  }, [pendingRoute, safeCurrentDay, toast]);
 
   const handleDragEnd = useCallback((result) => {
     activeDraggableIdRef.current = '';
@@ -2640,26 +2622,7 @@ const TripDetail = ({
 
     if (!moveResult.ok || moveResult.noop) return;
 
-    const {
-      nextItinerary,
-      affectedDays,
-      pendingRecalculations,
-    } = moveResult;
-
-    // A day with at most one item has no leg to recalculate - never mark it
-    // dirty or pending, matching the existing "day < 2" settle requirement.
-    const daysNeedingRecalculation = affectedDays.filter(
-      (dayId) => (nextItinerary[dayId] || []).length > 1,
-    );
-
-    affectedDays.forEach((dayId) => {
-      const pending = pendingRecalculations[dayId];
-      if (pending && daysNeedingRecalculation.includes(dayId)) {
-        pendingTimeRecalculationRef.current[dayId] = pending;
-      } else {
-        delete pendingTimeRecalculationRef.current[dayId];
-      }
-    });
+    const { nextItinerary, affectedDays } = moveResult;
 
     // The drop must be visible the instant the finger lifts on iOS Safari -
     // no second tap should be required. Deferring this commit to React's
@@ -2667,64 +2630,49 @@ const TripDetail = ({
     // the drag's composited layer but had not yet been asked to paint the
     // reordered DOM, so the list visually "stuck" until the next touch
     // forced a repaint. flushSync forces the whole drop's state (itinerary
-    // order, cleared summaries/durations, recalculation flags) into one
+    // order, cleared summaries, pending estimates) into one
     // synchronous commit before this touchend-driven callback returns, so
     // the reordered DOM exists before the browser decides whether to paint.
     flushSync(() => {
       setBackupItin(null);
       clearOptimizationSummary(...affectedDays);
-      setRouteDurations((previous) => {
+      setRouteCache((previous) => {
         const next = { ...previous };
-        affectedDays.forEach((dayId) => { delete next[dayId]; });
-        return next;
-      });
-      setDirtyRecalcDays((previous) => {
-        const next = { ...previous };
-        affectedDays.forEach((dayId) => {
-          if (daysNeedingRecalculation.includes(dayId)) next[dayId] = true;
-          else delete next[dayId];
-        });
+        for (const day of affectedDays) {
+          const items = nextItinerary[day];
+          const key = getRouteKey(items);
+          const needsEstimate = items.slice(0, -1).some((item) => (item.nextLeg?.mode || 'AUTO') === 'AUTO');
+          if (key === getRouteKey(itinerary[day])) continue;
+          if (needsEstimate) next[day] = { key, pending: true };
+          else delete next[day];
+        }
         return next;
       });
       setItinerary(nextItinerary);
     });
-    // The currently viewed day is the only one with a mounted Directions
-    // instance, so it's the only one that can start an active request now;
-    // other affected days stay dirty and pick up a request when visited.
-    if (daysNeedingRecalculation.includes(safeCurrentDay)) {
-      beginRecalculation(safeCurrentDay);
-    }
     traceDnd('onDragEnd:commit');
     traceDndNextFrame('onDragEnd');
-  }, [beginRecalculation, clearOptimizationSummary, detachActiveDragTouchGuard, itinerary, safeCurrentDay, setItinerary]);
+  }, [clearOptimizationSummary, detachActiveDragTouchGuard, itinerary, setItinerary]);
 
-  const handleRouteCalculated = useCallback((day, durations) => {
-    setRouteDurations((previous) => (
-      JSON.stringify(previous[day]) !== JSON.stringify(durations)
-        ? { ...previous, [day]: durations }
-        : previous
+  // A map response can update estimates, never the shared schedule.
+  const handleRouteCalculated = useCallback((day, durations, key) => {
+    if (key !== latestRouteKeys.current[day]) return;
+    setRouteCache((previous) => ({ ...previous, [day]: { key, durations } }));
+  }, []);
+
+  const openArrivalPreview = (dayId) => {
+    setArrivalPreview({ dayId, items: itinerary[dayId], durations: routeDurations[dayId] });
+  };
+
+  const applyArrivalPreview = (times) => {
+    const { dayId } = arrivalPreview;
+    const items = itinerary[dayId].map((item, index) => (
+      times[index] === item.time ? item : { ...item, time: times[index] }
     ));
-
-    const pending = pendingTimeRecalculationRef.current[day];
-    if (!pending) return;
-
-    setItinerary((previous) => {
-      const currentItems = Array.isArray(previous[day]) ? previous[day] : [];
-      const recalculatedItems = recalculateArrivalTimes(currentItems, durations, pending.anchorTime);
-      return { ...previous, [day]: recalculatedItems };
-    });
-
-    delete pendingTimeRecalculationRef.current[day];
-    setDirtyRecalcDays((previous) => {
-      if (!previous[day]) return previous;
-      const next = { ...previous };
-      delete next[day];
-      return next;
-    });
-    if (pending.requestId !== undefined) {
-      settleRecalculation(day, pending.requestId, 'success');
-    }
-  }, [setItinerary, settleRecalculation]);
+    setItinerary({ ...itinerary, [dayId]: items });
+    setBackupItin(null);
+    setArrivalPreview(null);
+  };
 
   const handleMapModeChange = useCallback((nextMode) => {
     if (nextMode === 'parking') resetExploreState();
@@ -2739,7 +2687,7 @@ const TripDetail = ({
     addPlaceFromSearch: handleAddPlaceFromSearch,
     addExplorePlace: handleAddExploreToItinerary,
     isAddingPlace,
-    saveEditedItem: persistEditedItem,
+    saveEditedItem,
     deleteItineraryItem: handleDeleteItineraryItem,
   } = usePlaceActions({
     room: { repository, tripId: roomId },
@@ -2772,24 +2720,6 @@ const TripDetail = ({
       setActiveTab,
     },
   });
-
-  const saveEditedItem = useCallback(async (updatedItem, shouldCascade) => {
-    const dayId = String(editingItemData.dayId);
-    // This explicit edit supersedes an earlier drag's pending time calculation.
-    // Invalidate before awaiting persistence: a late route response must only
-    // update traffic information, including while this save is still pending.
-    if (pendingTimeRecalculationRef.current[dayId]) {
-      delete pendingTimeRecalculationRef.current[dayId];
-      clearRecalcTimeout(dayId);
-      abandonRecalculation(dayId);
-      setDirtyRecalcDays((previous) => {
-        const next = { ...previous };
-        delete next[dayId];
-        return next;
-      });
-    }
-    await persistEditedItem(updatedItem, shouldCascade);
-  }, [abandonRecalculation, clearRecalcTimeout, editingItemData, persistEditedItem]);
 
   const persistSelectedParkingPlan = useCallback(async (facility) => {
     if (!repository || !selectedMapPlace) return false;
@@ -3266,10 +3196,6 @@ const TripDetail = ({
       alert("部分景點缺少有效座標，請先重新選擇地點後再進行智慧排路線。");
       return;
     }
-    if (!items[0]?.time) {
-      alert("請先設定第一站的抵達時間，系統才能在重新排序後正確重算整天的時間表。");
-      return;
-    }
 
     const manualTransportIndex = items.slice(0, -1).findIndex((item) => (
       item?.nextLeg?.mode && item.nextLeg.mode !== 'AUTO'
@@ -3292,37 +3218,23 @@ const TripDetail = ({
         routesLib.Route,
         items,
       );
-      if (!currentRoute?.legs?.length || !optimizedRoute?.legs?.length) {
+      if (currentRoute?.legs?.length !== items.length - 1 || optimizedRoute?.legs?.length !== items.length - 1) {
         console.warn("Google Maps did not return a usable route for optimization.");
         alert("找不到可用的路線，請確認所有景點都能以汽車抵達。");
         return;
       }
 
-      const originalItems = cloneRouteItems(items);
+      const originalItems = items;
       const middleItems = order.map((index) => originalItems[index + 1]);
+      const durations = optimizedRoute.legs.map((leg) => ({ mode: 'AUTO', value: getRouteLegMinutes(leg) }));
       const optimizedItems = [
         originalItems[0],
         ...middleItems,
         originalItems[originalItems.length - 1],
-      ].map((item) => ({ ...item, nextLeg: item.nextLeg ? { ...item.nextLeg } : undefined }));
-
-      let currentMinutes = timeToMins(optimizedItems[0].time)
-        + Math.max(0, Number(optimizedItems[0].stayTime || 0));
-
-      for (let index = 1; index < optimizedItems.length; index += 1) {
-        const leg = optimizedRoute.legs[index - 1];
-        const travelTime = getRouteLegMinutes(leg);
-        currentMinutes += travelTime;
-        optimizedItems[index] = {
-          ...optimizedItems[index],
-          time: minsToTime(currentMinutes),
-        };
-        currentMinutes += Math.max(0, Number(optimizedItems[index].stayTime || 0));
-        optimizedItems[index - 1] = {
-          ...optimizedItems[index - 1],
-          nextLeg: { mode: "AUTO", mins: travelTime },
-        };
-      }
+      ].map((item, index) => durations[index]
+        ? { ...item, nextLeg: { mode: 'AUTO', mins: durations[index].value } }
+        : item);
+      const schedule = previewArrivalTimes(optimizedItems, durations);
 
       const before = getRouteTotals(currentRoute);
       const after = getRouteTotals(optimizedRoute);
@@ -3338,10 +3250,7 @@ const TripDetail = ({
         Array.isArray(item.tags) && item.tags.includes('需預約')
       )).length;
       if (reservationCount > 0) {
-        warnings.push(`行程中有 ${reservationCount} 個「需預約」景點。系統目前不會判斷訂位或入場時段，套用前請確認新抵達時間仍可行。`);
-      }
-      if (currentMinutes >= 24 * 60) {
-        warnings.push('依目前停留時間與車程估算，行程可能跨日，建議刪減景點或縮短停留時間。');
+        warnings.push(`有 ${reservationCount} 個景點需要預約，請確認新順序能趕上訂位或入場時段。`);
       }
       if (savedMinutes < 5) {
         warnings.push('預估節省不到 5 分鐘，實際路況變動可能大於這個差距。');
@@ -3353,6 +3262,7 @@ const TripDetail = ({
         dayTitle: getDayDisplay(dayId, meta.startDate).title,
         originalItems,
         optimizedItems,
+        schedule,
         before,
         after,
         savedMinutes,
@@ -3370,12 +3280,11 @@ const TripDetail = ({
     }
   };
 
-  const applyOptimizationPreview = () => {
+  const applyOptimizationPreview = (previewItems) => {
     if (!optimizationPreview) return;
     const {
       dayId,
       originalItems,
-      optimizedItems,
       savedMinutes,
       savedMeters,
       savedPercent,
@@ -3387,10 +3296,16 @@ const TripDetail = ({
       return;
     }
 
-    setBackupItin({ dayId, items: cloneRouteItems(originalItems) });
+    const applied = applyRouteToCurrentItems(itinerary[dayId], originalItems, previewItems);
+    if (!applied) {
+      setOptimizationPreview(null);
+      toast.warning({ title: '行程已變更，請重新分析路線。' });
+      return;
+    }
+    setBackupItin({ dayId, items: originalItems, applied });
     setItinerary((previousItinerary) => ({
       ...previousItinerary,
-      [dayId]: cloneRouteItems(optimizedItems),
+      [dayId]: applied,
     }));
     setOptimizationSummaries((previous) => ({
       ...previous,
@@ -3407,9 +3322,14 @@ const TripDetail = ({
 
   const handleUndoOptimize = (dayId) => {
     if (!backupItin || backupItin.dayId !== dayId) return;
-    setItinerary((previous) => ({ ...previous, [dayId]: cloneRouteItems(backupItin.items) }));
+    const restored = applyRouteToCurrentItems(itinerary[dayId], backupItin.applied, backupItin.items);
     clearOptimizationSummary(dayId);
     setBackupItin(null);
+    if (!restored) {
+      toast.warning({ title: '行程已變更，已保留最新安排。' });
+      return;
+    }
+    setItinerary((previous) => ({ ...previous, [dayId]: restored }));
   };
 
   const handleExportDayImage = async (dayId) => {
@@ -4138,11 +4058,12 @@ const TripDetail = ({
                       <div className="mb-2 flex min-w-0 items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <DayThemeButton dayId={safeCurrentDay} theme={meta.dayThemes?.[safeCurrentDay]} onEdit={handleDayThemeUpdate} mobile t={t} />
-                          {recalculationState[safeCurrentDay]?.status === 'pending' ? (
-                            <p className="mt-1 text-sm font-bold leading-5 text-blue-500">正在依新順序精算時間</p>
+                          {pendingRoute ? (
+                            <p className="mt-1 text-sm font-bold leading-5 text-blue-500">正在估算車程</p>
                           ) : null}
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
+                          {itinerary[safeCurrentDay]?.length > 1 && <ScheduleButton dayId={safeCurrentDay} onOpen={openArrivalPreview} t={t} />}
                           {backupItin?.dayId === safeCurrentDay ? (
                             <button
                               type="button"
@@ -4223,6 +4144,7 @@ const TripDetail = ({
                           <DayThemeButton dayId={dayId} theme={dayTheme} onEdit={handleDayThemeUpdate} t={t} />
 
                           <div className="flex shrink-0 items-center gap-2">
+                             {itinerary[dayId]?.length > 1 && <ScheduleButton dayId={dayId} onOpen={openArrivalPreview} t={t} />}
                              {backupItin && backupItin.dayId === dayId && (
                                <button
                                   onClick={() => handleUndoOptimize(dayId)}
@@ -4249,7 +4171,7 @@ const TripDetail = ({
                              試試「智慧排路線」，比較調整前後的順序
                            </p>
                          ) : null}
-                         {(optimizationSummaries[dayId] || dirtyRecalcDays[dayId]) && <div className="flex items-center gap-2 mt-0.5">
+                         {(optimizationSummaries[dayId] || pendingRoutes[dayId]) && <div className="flex items-center gap-2 mt-0.5">
                           {optimizationSummaries[dayId] ? (
                             <span
                               title={`重新排列 ${optimizationSummaries[dayId].movedCount} 站，距離${optimizationSummaries[dayId].savedMeters >= 0 ? '減少' : '增加'} ${formatRouteDistance(Math.abs(optimizationSummaries[dayId].savedMeters))}`}
@@ -4258,9 +4180,9 @@ const TripDetail = ({
                               ✅ {optimizationSummaries[dayId].savedMinutes > 0 ? `預估省 ${formatRouteMinutes(optimizationSummaries[dayId].savedMinutes)}` : `距離少 ${formatRouteDistance(optimizationSummaries[dayId].savedMeters)}`}
                             </span>
                           ) : null}
-                          {dirtyRecalcDays[dayId] ? (
+                          {pendingRoutes[dayId] ? (
                             <span className="export-hide text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-500 animate-pulse">
-                              {dayId === safeCurrentDay ? '⏱ 正在依新順序精算時間' : '⏱ 已重排，切換此日後精算'}
+                              {dayId === safeCurrentDay ? '⏱ 正在估算車程' : '⏱ 切換此日後估算車程'}
                             </span>
                           ) : null}
                         </div>}
@@ -4338,6 +4260,7 @@ const TripDetail = ({
                             {(/** @type {any[]} */ (Array.isArray(itinerary[dayId]) ? itinerary[dayId] : [])).map((item, index) => {
                               const displayName = item.customName || item.name;
                               const isCustomName = !!item.customName;
+                              const transit = getTransitTimelinePresentation(item, routeDurations[dayId]?.[index]);
                               const actionMenuId = `${String(dayId)}-${String(item?.id || item?.place_id || item?.name || '')}`;
                               return (
                               <Draggable key={String(item.id)} draggableId={String(item.id)} index={index}>
@@ -4469,17 +4392,12 @@ const TripDetail = ({
 
                                     </div>
 
-                                    {!snap.isDragging && index < itinerary[dayId].length - 1 && routeDurations[dayId]?.[index] ? (
-                                      <div className="flex items-center -mt-1 mb-1 ml-6 relative z-10 h-7 border-l-2 border-dashed border-slate-500/30 pl-6 cursor-pointer hover:border-blue-500/50 transition-colors" onClick={() => setEditingItemData({ dayId, item })} title="點擊編輯交通方式">
-                                          <span className={`text-[10px] font-bold ${routeDurations[dayId][index].mode === 'ERROR' ? 'text-red-500' : 'text-slate-500'} bg-transparent flex items-center gap-1`}>
-                                            {routeDurations[dayId][index].mode === 'FLIGHT' ? '✈️ 飛行' :
-                                             routeDurations[dayId][index].mode === 'TRAIN' ? '🚅 鐵路' :
-                                             routeDurations[dayId][index].mode === 'TRANSIT' ? '🚇 捷運' :
-                                             routeDurations[dayId][index].mode === 'WALK' ? '🚶 步行' :
-                                             routeDurations[dayId][index].mode === 'ERROR' ? '⚠️ 無法計算' : '🚗 車程'}
-                                            {String(routeDurations[dayId][index].text)}
-                                          </span>
-                                      </div>
+                                    {!snap.isDragging && index < itinerary[dayId].length - 1 && transit.state !== 'missing' ? (
+                                      <button type="button" onClick={() => setEditingItemData({ dayId, item })}
+                                        aria-label={`編輯交通方式：${transit.label}，${transit.detail}`}
+                                        className={`relative z-10 -mt-1 mb-1 ml-6 flex h-7 items-center gap-1 border-l-2 border-dashed border-slate-500/30 pl-6 text-xs font-bold hover:border-blue-500 ${transit.state === 'error' ? 'text-red-500' : t.subText}`}>
+                                        <span aria-hidden="true">{transit.icon}</span>{transit.label} · {transit.detail}
+                                      </button>
                                     ) : null}
                                   </div>
                                 )}
@@ -4765,6 +4683,18 @@ const TripDetail = ({
         document.body,
       ) : null}
 
+      {arrivalPreview && (
+        // A recent save notification must not cover the preview's action buttons.
+        <div className="fixed inset-0 z-[10100]">
+          <ArrivalTimeDialog
+            preview={arrivalPreview}
+            currentItems={itinerary[arrivalPreview.dayId]}
+            onClose={() => setArrivalPreview(null)}
+            onApply={applyArrivalPreview}
+            t={t}
+          />
+        </div>
+      )}
       {optimizationPreview ? (
         <RouteOptimizationPreviewModal
           preview={optimizationPreview}

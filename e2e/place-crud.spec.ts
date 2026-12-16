@@ -165,6 +165,40 @@ for (const scenario of [
   });
 }
 
+test('time control: manual drive survives reload and only selected arrivals change on apply', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTimeControlTrip(page);
+  const readTrip = () => readEmulatorData<Record<string, PlaceItem[]>>(`rooms/${ROOM_ID}/itinerary`);
+  const baseline = await readTrip();
+  const editor = await openTimeControlEditor(page);
+  await editor.getByLabel('前往下一站的交通方式').selectOption('DRIVE');
+  await editor.getByLabel('前往下一站所需分鐘').fill('17');
+  await expect(editor.getByRole('checkbox', { name: '重新計算後續時間' })).not.toBeChecked();
+  await editor.getByRole('button', { name: '儲存變更' }).click();
+  await expect(editor).toHaveCount(0);
+  await expect.poll(async () => (await readTrip())?.['Day 1'][0]).toMatchObject({
+    time: '09:00', nextLeg: { mode: 'DRIVE', mins: 17 },
+  });
+  const saved = await readTrip();
+  expect(saved!['Day 1'].slice(1)).toEqual(baseline!['Day 1'].slice(1));
+  expect(saved!['Day 2']).toEqual(baseline!['Day 2']);
+
+  await page.reload();
+  await expect(page.getByTestId('active-trip-view')).toBeVisible();
+  await skipCompanionIntroduction(page);
+  await page.getByRole('button', { name: '調整 Day 1 抵達時間' }).click();
+  const preview = page.getByRole('dialog', { name: '調整抵達時間' });
+  await expect(preview).toContainText('09:47');
+  await expect(preview).toContainText('10:27');
+  await preview.getByRole('checkbox', { name: '保留合成預約景點2的抵達時間' }).check();
+  await expect(preview).toContainText('13:40');
+  expect(await readTrip()).toEqual(saved);
+  await preview.getByRole('button', { name: '套用時間' }).click();
+  const expected = structuredClone(saved!);
+  expected['Day 1'][2].time = '13:40';
+  await expect.poll(readTrip).toEqual(expected);
+});
+
 test('time control: adding from the existing search hook preserves booked times and the other day', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openTimeControlTrip(page);
@@ -261,9 +295,9 @@ for (const layout of [
     const card = placeCardByName(page, 'Day 1', '合成預約景點1');
     await expect(card).toContainText('09:00');
     expect(await readEmulatorData(`rooms/${ROOM_ID}/itinerary`)).toEqual(baseline);
-    await openTimeControlEditor(page);
-    await page.getByLabel('抵達時間').fill('10:00');
-    await expect(page.getByRole('checkbox', { name: '重新計算後續時間' })).not.toBeChecked();
+    const reopened = await openTimeControlEditor(page);
+    await reopened.getByLabel('抵達時間', { exact: true }).fill('10:00');
+    await expect(reopened.getByRole('checkbox', { name: '重新計算後續時間' })).not.toBeChecked();
   });
 }
 
@@ -315,6 +349,18 @@ test('time control: 200% text keeps the choice and save controls reachable', asy
     const data = await readEmulatorData<Record<string, PlaceItem[]>>(`rooms/${ROOM_ID}/itinerary`);
     return data?.['Day 1'].map((item) => item.time);
   }).toEqual(['10:00', '10:40', '11:20']);
+
+  await page.getByRole('button', { name: '調整 Day 1 抵達時間' }).click();
+  await page.setViewportSize({ width: 320, height: 700 });
+  const preview = page.getByRole('dialog', { name: '調整抵達時間' });
+  const keep = preview.getByRole('checkbox', { name: '保留合成預約景點3的抵達時間' });
+  await keep.check();
+  await expect(keep).toBeInViewport();
+  expect(await preview.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  const close = preview.getByRole('button', { name: '取消' });
+  await expect(close).toBeInViewport();
+  await close.click();
+  await expect(preview).toHaveCount(0);
 });
 
 test('time control: rejected save keeps the draft and choice; retry writes once', async ({ page }) => {

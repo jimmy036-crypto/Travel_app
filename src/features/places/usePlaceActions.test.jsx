@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usePlaceActions } from './usePlaceActions.js';
 import { persistItinerary } from '../../services/placesService.js';
-import { recalculateArrivalTimesFromIndex } from '../itinerary/itineraryCalculations.js';
+import { previewArrivalTimes } from '../itinerary/itineraryCalculations.js';
 import { deleteObject } from 'firebase/storage';
 
 vi.mock('../../services/placesService.js', () => ({
@@ -14,10 +14,7 @@ vi.mock('../itinerary/itineraryCalculations.js', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    recalculateArrivalTimesFromIndex: vi.fn((items) => items.map((item, index) => ({
-      ...item,
-      time: index === 0 ? item.time : '10:45',
-    }))),
+    previewArrivalTimes: vi.fn(actual.previewArrivalTimes),
   };
 });
 
@@ -57,7 +54,7 @@ const createDeps = (overrides = {}) => {
       currentDay: 'Day 1',
       editingItemData: {
         dayId: 'Day 1',
-        item: { id: 'place-1', name: '早餐' },
+        item: { id: 'place-1', name: '早餐', time: '09:00', stayTime: '30', nextLeg: { mode: 'AUTO', mins: 30 } },
       },
       exploreOriginItem: null,
       routeDurations: { 'Day 1': [{ mins: 20 }] },
@@ -146,7 +143,7 @@ describe('usePlaceActions', () => {
     vi.clearAllMocks();
     persistItinerary.mockResolvedValue(undefined);
     deleteObject.mockResolvedValue(undefined);
-    recalculateArrivalTimesFromIndex.mockClear();
+    previewArrivalTimes.mockClear();
   });
 
   it('adds a place from search after persistence succeeds', async () => {
@@ -365,12 +362,23 @@ describe('usePlaceActions', () => {
 
     const persisted = persistItinerary.mock.calls[0][0].itinerary;
     expect(persisted['Day 1'][0]).toBe(updated);
-    expect(recalculateArrivalTimesFromIndex).not.toHaveBeenCalled();
+    expect(previewArrivalTimes).not.toHaveBeenCalled();
     expect(view.deps.state.setEditingItemData).toHaveBeenCalledWith(null);
     expect(view.deps.feedback.toast.success).toHaveBeenCalledWith({
       title: '景點已更新',
       description: '最新內容已同步給協作者。',
     });
+  });
+
+  it('rejects a stale drive edit after another traveler changed the arrival', async () => {
+    const deps = createDeps();
+    deps.data.itinerary['Day 1'][0].time = '11:00';
+    const view = renderUsePlaceActions(deps);
+    const draft = { ...deps.data.editingItemData.item, nextLeg: { mode: 'DRIVE', mins: 17 } };
+    await expect(view.result.current.saveEditedItem(draft, false)).rejects.toThrow('重新開啟景點');
+    expect(persistItinerary).not.toHaveBeenCalled();
+    expect(deps.state.setEditingItemData).not.toHaveBeenCalled();
+    expect(deps.data.itinerary['Day 1'][0].time).toBe('11:00');
   });
 
   it('recalculates later arrival times when saving a cascaded edit', async () => {
@@ -384,12 +392,25 @@ describe('usePlaceActions', () => {
       await view.result.current.saveEditedItem(updated, true);
     });
 
-    expect(recalculateArrivalTimesFromIndex).toHaveBeenCalledTimes(1);
-    expect(recalculateArrivalTimesFromIndex).toHaveBeenCalledWith(
+    expect(previewArrivalTimes).toHaveBeenCalledTimes(1);
+    expect(previewArrivalTimes).toHaveBeenCalledWith(
       [updated, later],
-      0,
       [{ mins: 20 }],
+      0,
     );
+    expect(persistItinerary.mock.calls[0][0].itinerary['Day 1'][1].time).toBe('11:15');
+  });
+
+  it('blocks a cascade that wraps past midnight while allowing just this stop to be saved', async () => {
+    const deps = createDeps();
+    const later = { id: 'place-2', name: '晚餐', time: '23:00' };
+    deps.data.itinerary['Day 1'].push(later);
+    const view = renderUsePlaceActions(deps);
+    const updated = { id: 'place-1', time: '22:40', stayTime: 90 };
+    await expect(view.result.current.saveEditedItem(updated, true)).rejects.toThrow('跨日');
+    expect(persistItinerary).not.toHaveBeenCalled();
+    await view.result.current.saveEditedItem(updated, false);
+    expect(persistItinerary.mock.calls[0][0].itinerary['Day 1']).toEqual([updated, later]);
   });
 
   it.each([
@@ -409,7 +430,7 @@ describe('usePlaceActions', () => {
     const view = renderUsePlaceActions(deps);
     const updated = { ...baseline['Day 1'][0], ...changes };
     await act(async () => view.result.current.saveEditedItem(updated, cascade));
-    expect(recalculateArrivalTimesFromIndex).not.toHaveBeenCalled();
+    expect(previewArrivalTimes).not.toHaveBeenCalled();
     expect(persistItinerary).toHaveBeenCalledTimes(1);
     expect(persistItinerary.mock.calls[0][0].itinerary).toEqual({
       ...baseline, 'Day 1': [updated, ...baseline['Day 1'].slice(1)],
@@ -433,7 +454,7 @@ describe('usePlaceActions', () => {
     expect(result['Day 1'].filter((entry) => baseline['Day 1'].some((old) => old.id === entry.id))).toEqual(baseline['Day 1']);
     expect(result['Day 2']).toEqual(baseline['Day 2']);
     expect(deps.data.itinerary).toEqual(baseline);
-    expect(recalculateArrivalTimesFromIndex).not.toHaveBeenCalled();
+    expect(previewArrivalTimes).not.toHaveBeenCalled();
   });
 
   it('throws and shows an error toast when the edited place is missing', async () => {

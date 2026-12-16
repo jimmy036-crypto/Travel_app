@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TripDetail from './TripDetail.jsx';
+import { getRouteKey } from './helpers.js';
 import { FIREBASE_TRIP_CAPABILITIES } from './features/trip-data/tripCapabilities.js';
 
 const { dndHandlers, routeCalculatedHandlers, editor, toastSpies } = vi.hoisted(() => ({
@@ -48,8 +49,9 @@ vi.mock('./components/UIComponents.jsx', () => ({
   ChecklistModal: () => null,
   ExportItineraryModal: () => null,
   SearchBox: () => null,
-  Directions: ({ dayId, onRouteCalculated }) => {
-    routeCalculatedHandlers.set(dayId, onRouteCalculated);
+  Directions: ({ dayId, onRouteCalculated, itinerary }) => {
+    const key = getRouteKey(itinerary[dayId]);
+    routeCalculatedHandlers.set(dayId, (day, durations) => onRouteCalculated(day, durations, key));
     return null;
   },
 }));
@@ -157,7 +159,7 @@ function recalcBadge(dayId) {
     ?.textContent || '';
 }
 
-describe('Arrival-time recalculation state machine', () => {
+describe('Travel estimates after itinerary reordering', () => {
   beforeEach(() => {
     dndHandlers.onDragEnd = null;
     routeCalculatedHandlers.clear();
@@ -175,8 +177,10 @@ describe('Arrival-time recalculation state machine', () => {
     await renderTrip();
 
     reorderDay1();
-    expect(recalcBadge('Day 1')).toContain('正在依新順序精算時間');
+    expect(recalcBadge('Day 1')).toContain('正在估算車程');
 
+    const times = () => screen.getAllByTestId('place-card-time').slice(0, 3).map((node) => node.textContent);
+    expect(times()).toEqual(['10:00', '11:00', '09:00']);
     const onRouteCalculated = routeCalculatedHandlers.get('Day 1');
     act(() => {
       onRouteCalculated('Day 1', [
@@ -185,8 +189,59 @@ describe('Arrival-time recalculation state machine', () => {
       ]);
     });
 
-    await waitFor(() => expect(recalcBadge('Day 1')).not.toContain('精算'));
+    await waitFor(() => expect(recalcBadge('Day 1')).not.toContain('估算車程'));
+    expect(times()).toEqual(['10:00', '11:00', '09:00']);
     expect(toastSpies.error).not.toHaveBeenCalled();
+  });
+
+  it('previews a new schedule, can keep a reservation, and uses the kept time for later stops', async () => {
+    await renderTrip();
+    const response = routeCalculatedHandlers.get('Day 1');
+    act(() => response('Day 1', [{ value: 5 }, { value: 10 }]));
+    fireEvent.click(screen.getByRole('button', { name: '調整 Day 1 抵達時間' }));
+    const dialog = screen.getByRole('dialog', { name: '調整抵達時間' });
+    expect(dialog).toHaveTextContent('09:05');
+    expect(dialog).toHaveTextContent('09:15');
+    fireEvent.click(screen.getByRole('checkbox', { name: '保留景點二的抵達時間' }));
+    expect(dialog).toHaveTextContent('10:10');
+    // An estimate arriving while we read the preview must not change the proposed times.
+    act(() => response('Day 1', [{ value: 30 }, { value: 25 }]));
+    expect(dialog).toHaveTextContent('10:10');
+    fireEvent.click(screen.getByRole('button', { name: '套用時間' }));
+    expect(screen.getAllByTestId('place-card-time').map((node) => node.textContent))
+      .toEqual(['09:00', '10:00', '10:10', '09:00', '10:00']);
+  });
+
+  it('blocks an outdated preview if the schedule changes before apply', async () => {
+    await renderTrip();
+    fireEvent.click(screen.getByRole('button', { name: '調整 Day 1 抵達時間' }));
+    expect(screen.getByRole('button', { name: '套用時間' })).toBeEnabled();
+    reorderDay1();
+    expect(screen.getByRole('dialog', { name: '調整抵達時間' })).toHaveTextContent('行程已更新');
+    expect(screen.getByRole('button', { name: '套用時間' })).toBeDisabled();
+  });
+
+  it('ignores earlier estimates when previewing an updated order', async () => {
+    await renderTrip();
+    const oldRoute = routeCalculatedHandlers.get('Day 1');
+    reorderDay1();
+    act(() => oldRoute('Day 1', [{ value: 7 }, { value: 21 }]));
+    expect(recalcBadge('Day 1')).toContain('正在估算車程');
+    fireEvent.click(screen.getByRole('button', { name: '調整 Day 1 抵達時間' }));
+    const dialog = screen.getByRole('dialog', { name: '調整抵達時間' });
+    expect(dialog).toHaveTextContent('2 段車程暫無估算');
+    expect(dialog).toHaveTextContent('10:30');
+    expect(dialog).not.toHaveTextContent('10:07');
+  });
+
+  it('keeps the current estimates when an earlier request completes last', async () => {
+    await renderTrip();
+    const oldRoute = routeCalculatedHandlers.get('Day 1');
+    reorderDay1();
+    act(() => routeCalculatedHandlers.get('Day 1')('Day 1', [{ value: 4 }, { value: 8 }]));
+    act(() => oldRoute('Day 1', [{ value: 7 }, { value: 21 }]));
+    fireEvent.click(screen.getByRole('button', { name: '調整 Day 1 抵達時間' }));
+    expect(screen.getByRole('dialog', { name: '調整抵達時間' })).toHaveTextContent('10:12');
   });
 
   it('keeps an explicitly saved edit when an older reorder route response arrives later', async () => {
@@ -211,7 +266,7 @@ describe('Arrival-time recalculation state machine', () => {
     expect(repository.updateItinerary.mock.lastCall[0]).toEqual(saved);
     const cardTimes = screen.getAllByTestId('place-card-time').slice(0, 3).map((element) => element.textContent);
     expect(cardTimes).toEqual(saved['Day 1'].map((item) => item.time));
-    expect(recalcBadge('Day 1')).not.toContain('精算');
+    expect(recalcBadge('Day 1')).not.toContain('估算車程');
   });
 
   it.each(['success', 'failure'])('ignores old route times during a pending edit and after %s', async (outcome) => {
@@ -254,13 +309,13 @@ describe('Arrival-time recalculation state machine', () => {
     vi.useFakeTimers();
 
     reorderDay1();
-    expect(recalcBadge('Day 1')).toContain('精算');
+    expect(recalcBadge('Day 1')).toContain('估算車程');
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10000);
     });
 
-    expect(recalcBadge('Day 1')).not.toContain('精算');
+    expect(recalcBadge('Day 1')).not.toContain('估算車程');
     expect(toastSpies.error).toHaveBeenCalledTimes(1);
     expect(toastSpies.error).toHaveBeenCalledWith(
       expect.objectContaining({ title: expect.stringContaining('無法取得新的移動時間') }),
@@ -272,7 +327,7 @@ describe('Arrival-time recalculation state machine', () => {
     vi.useFakeTimers();
 
     reorderDay1();
-    expect(recalcBadge('Day 1')).toContain('正在依新順序精算時間');
+    expect(recalcBadge('Day 1')).toContain('正在估算車程');
 
     const day2Card = screen.getAllByTestId('itinerary-day-card')
       .find((node) => node.getAttribute('data-day-id') === 'Day 2');
@@ -282,8 +337,8 @@ describe('Arrival-time recalculation state machine', () => {
 
     // The Day 1 badge should now read the deferred label, not the active one,
     // and switching away must not fire the failure toast.
-    expect(recalcBadge('Day 1')).toContain('已重排，切換此日後精算');
-    expect(recalcBadge('Day 1')).not.toContain('正在依新順序精算時間');
+    expect(recalcBadge('Day 1')).toContain('切換此日後估算車程');
+    expect(recalcBadge('Day 1')).not.toContain('正在估算車程');
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10000);
@@ -303,8 +358,8 @@ describe('Arrival-time recalculation state machine', () => {
     });
 
     // Day 1 gained a fourth item and still needs recalculation.
-    expect(recalcBadge('Day 1')).toContain('精算');
+    expect(recalcBadge('Day 1')).toContain('估算車程');
     // Day 2 was left with exactly one item - there is no leg to recalculate.
-    expect(recalcBadge('Day 2')).not.toContain('精算');
+    expect(recalcBadge('Day 2')).not.toContain('估算車程');
   });
 });

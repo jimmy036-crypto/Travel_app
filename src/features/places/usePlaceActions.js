@@ -3,10 +3,8 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   generateId,
   getNextDefaultTimeFromList,
-  minsToTime,
-  timeToMins,
 } from '../../helpers.js';
-import { isValidClockTime, recalculateArrivalTimesFromIndex } from '../itinerary/itineraryCalculations.js';
+import { calculateNextArrivalTime, isValidClockTime, previewArrivalTimes } from '../itinerary/itineraryCalculations.js';
 import { hasPlaceScheduleChanged } from './placeSchedule.js';
 
 export function usePlaceActions({
@@ -170,11 +168,11 @@ export function usePlaceActions({
               if (dayList[idx].nextLeg && dayList[idx].nextLeg.mode !== 'AUTO') {
                 travelTime = Number(dayList[idx].nextLeg.mins);
               }
-              newItem.time = minsToTime(
-                timeToMins(String(dayList[idx].time))
-                  + Number(dayList[idx].stayTime || 0)
-                  + travelTime,
-              );
+              newItem.time = calculateNextArrivalTime({
+                arrivalTime: dayList[idx].time,
+                stayMinutes: dayList[idx].stayTime,
+                travelMinutes: travelTime,
+              });
             }
             dayList.splice(idx + 1, 0, newItem);
           }
@@ -235,22 +233,27 @@ export function usePlaceActions({
       throw new Error('Place to edit was not found.');
     }
 
+    if (hasPlaceScheduleChanged(editingItemData.item, dayList[idx])) {
+      const message = '這一站的時間或交通方式已更新，請重新開啟景點再編輯。';
+      toast.error({ title: '行程已更新', description: message });
+      throw new Error(message);
+    }
+
     const shouldRecalculate = shouldCascade === true
       && idx < dayList.length - 1
       && isValidClockTime(updatedItem.time)
       && hasPlaceScheduleChanged(dayList[idx], updatedItem);
     dayList[idx] = updatedItem;
 
-    const nextItinerary = {
-      ...itinerary,
-      [editedDayId]: shouldRecalculate
-        ? recalculateArrivalTimesFromIndex(
-          dayList,
-          idx,
-          routeDurations[editedDayId],
-        )
-        : dayList,
-    };
+    const preview = shouldRecalculate
+      ? previewArrivalTimes(dayList, routeDurations[editedDayId], idx)
+      : null;
+    if (preview?.error) {
+      const message = '重算後會跨日。請縮短停留或車程，或取消勾選「重新計算後續時間」。';
+      toast.error({ title: '請確認抵達時間', description: message });
+      throw new Error(message);
+    }
+    const nextItinerary = { ...itinerary, [editedDayId]: preview?.items ?? dayList };
 
     try {
       await persistPlaceItinerary(nextItinerary);

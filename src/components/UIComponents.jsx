@@ -4,9 +4,9 @@ import { useMapsLibrary, useMap } from '@vis.gl/react-google-maps';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { ResponsiveBottomSheet } from './ResponsiveBottomSheet';
 import { hasPlaceScheduleChanged } from '../features/places/placeSchedule.js';
-import { isValidClockTime } from '../features/itinerary/itineraryCalculations.js';
+import { DEFAULT_TRAVEL_MINUTES, isValidClockTime } from '../features/itinerary/itineraryCalculations.js';
 import { APP_VERSION, CATEGORIES, TAG_OPTIONS } from "../constants";
-import { safeUrlFormatter, getDayDisplay, generateId, formatStayTime, parseDateOnlyLocal, extractRoomId, isValidCoordinates, openExternalUrl } from "../helpers";
+import { safeUrlFormatter, getDayDisplay, generateId, formatStayTime, formatTravelTime, getRouteKey, parseDateOnlyLocal, extractRoomId, isValidCoordinates, openExternalUrl } from "../helpers";
 import { storage } from "../firebase";
 import { ref as sRef, uploadBytesResumable, deleteObject } from "firebase/storage";
 import {
@@ -1833,17 +1833,26 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
   const arrivalInputId = React.useId();
   const stayInputId = React.useId();
   const transportLabelId = React.useId();
+  const travelErrorId = React.useId();
   const autoCascadeId = React.useId();
   const noteInputId = React.useId();
   const [customName, setCustomName] = useState(item.customName || "");
+  // An attachment upload can outlive a collaborator's itinerary update.
+  const latestSave = useRef(onSave);
+  React.useLayoutEffect(() => { latestSave.current = onSave; }, [onSave]);
   const [schedule, setSchedule] = useState(() => ({
     time: item.time || '',
     stayTime: item.stayTime !== undefined ? item.stayTime : '0',
     legMode: item.nextLeg?.mode || 'AUTO',
-    legMins: item.nextLeg?.mins ?? 30,
+    legMins: item.nextLeg?.mins ?? DEFAULT_TRAVEL_MINUTES,
     autoCascade: false,
   }));
   const { time, stayTime, legMode, legMins, autoCascade } = schedule;
+  const autoMinutes = item.nextLeg?.mode === 'AUTO' ? item.nextLeg.mins : undefined;
+  const manualMinutes = Number(legMins);
+  const invalidMinutes = legMode !== 'AUTO' && (
+    String(legMins).trim() === '' || !Number.isInteger(manualMinutes) || manualMinutes < 0 || manualMinutes > 1440
+  );
   const canCascade = (draft) => hasFollowingItems && isValidClockTime(draft.time)
     && hasPlaceScheduleChanged(item, {
       time: draft.time, stayTime: draft.stayTime,
@@ -2259,7 +2268,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
   };
 
   const handleSave = async () => {
-    if (saving) return;
+    if (saving || invalidMinutes) return;
     const normalizedNavigationUrl = normalizeHttpUrl(navigationUrl);
     if (String(navigationUrl || '').trim() && !normalizedNavigationUrl) {
       alert('定位網址格式不正確，請貼上完整的 http 或 https 網址。');
@@ -2309,14 +2318,14 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
         stayTime: String(stayTime),
         memo: String(memo),
         tags,
-        nextLeg: { mode: String(legMode), mins: Number(legMins) },
+        nextLeg: { mode: legMode, mins: legMode === 'AUTO' ? autoMinutes ?? DEFAULT_TRAVEL_MINUTES : manualMinutes },
         navigationUrl: normalizedNavigationUrl,
         placePhoto: finalPhoto,
         resources: serializableResources,
       };
 
       didCallOnSave = true;
-      await Promise.resolve(onSave(updatedItem, showCascade && autoCascade));
+      await latestSave.current(updatedItem, showCascade && autoCascade);
 
       const shouldDeletePrevious = previousPhoto?.storagePath && (
         removeExistingPhoto || (uploadedPhoto && uploadedPhoto.storagePath !== previousPhoto.storagePath)
@@ -2434,21 +2443,31 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
 
           <div className={`p-4 rounded-xl border flex flex-col gap-3 ${t.cardBg} ${t.cardBorder}`}>
             <p id={transportLabelId} className={`text-sm font-bold ${t.subText}`}>前往下一站的交通方式</p>
-            <div className="flex min-w-0 gap-3">
-              <select name="place-next-leg-mode" aria-labelledby={transportLabelId} value={String(legMode)} onChange={e => updateSchedule('legMode', e.target.value)} style={{ colorScheme: t.isLight ? 'light' : 'dark' }} className={`min-w-0 flex-1 h-11 px-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-sm font-bold bg-transparent ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>
-                <option value="AUTO">🚗 自動計算車程</option>
+            <div className="flex min-w-0 flex-wrap gap-3">
+              <select name="place-next-leg-mode" aria-labelledby={transportLabelId} value={String(legMode)} onChange={e => updateSchedule('legMode', e.target.value)} style={{ colorScheme: t.isLight ? 'light' : 'dark' }} className={`min-w-0 grow basis-40 h-11 px-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-sm font-bold bg-transparent ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>
+                <option value="AUTO">🚗 自動估算車程</option>
+                <option value="DRIVE">🚗 自行設定車程</option>
                 <option value="FLIGHT">✈️ 搭乘飛機</option>
                 <option value="TRAIN">🚅 火車／高鐵</option>
                 <option value="TRANSIT">🚇 大眾運輸</option>
                 <option value="WALK">🚶 步行前往</option>
               </select>
               {legMode !== 'AUTO' ? (
-                <div className="w-1/3 relative shrink-0">
-                  <input name="place-next-leg-minutes" aria-label="前往下一站所需分鐘" type="number" min="0" value={String(legMins)} onChange={e => updateSchedule('legMins', e.target.value)} placeholder="分鐘" className={`w-full h-11 px-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-sm text-right pr-6 appearance-none bg-transparent ${t.inputBg} ${t.cardBorder} ${t.mainText}`} />
+                <div className="relative min-w-0 grow basis-24">
+                  <input name="place-next-leg-minutes" aria-label="前往下一站所需分鐘" type="number" inputMode="numeric" required min="0" max="1440" step="1"
+                    aria-invalid={invalidMinutes} aria-describedby={invalidMinutes ? travelErrorId : undefined}
+                    value={String(legMins)} onChange={e => updateSchedule('legMins', e.target.value)} placeholder="分鐘" className={`w-full h-11 px-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-sm text-right pr-6 appearance-none bg-transparent ${t.inputBg} ${t.cardBorder} ${t.mainText}`} />
                   <span className={`absolute right-2 top-3.5 text-[10px] ${t.subText}`}>分</span>
                 </div>
               ) : null}
             </div>
+            {invalidMinutes ? (
+              <p id={travelErrorId} role="alert" className={`text-sm font-bold ${t.mainText}`}>請輸入 0 到 1440 的整數分鐘。</p>
+            ) : hasFollowingItems ? (
+              <p className={`text-sm ${t.subText}`} role="status">
+                {showCascade && autoCascade ? '儲存時會重算後續各站時間。' : '保留其他站的抵達時間。'}
+              </p>
+            ) : null}
           </div>
 
           {showCascade ? (
@@ -2730,7 +2749,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
         </div>
         <div className={`flex justify-end gap-3 mt-4 pt-4 border-t shrink-0 pb-[max(0px,env(safe-area-inset-bottom))] ${t.cardBorder}`}>
           <button type="button" onClick={handleClose} disabled={saving} className={`min-h-11 px-5 text-sm font-bold transition-opacity opacity-70 hover:opacity-100 ${t.mainText}`}>取消</button>
-          <button type="button" data-testid="save-place-button" onClick={() => void handleSave()} disabled={saving} className="min-h-11 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-8 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 active:scale-95 transition-all">
+          <button type="button" data-testid="save-place-button" onClick={() => void handleSave()} disabled={saving || invalidMinutes} className="min-h-11 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-8 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 active:scale-95 transition-all">
             {saving ? (hasPendingUploads ? `上傳中 ${uploadProgress}%` : '儲存中…') : '儲存變更'}
           </button>
         </div>
@@ -2741,20 +2760,26 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
 // ============================================================================
 // 4. 地圖路線元件
 // ============================================================================
+const isDrivingLeg = (item) => item.mode === 'AUTO' || item.mode === 'DRIVE';
+
+// A manual driving leg still has a map path, even though its minutes come from the user.
+function routeDuration(origin, leg, error = '無法計算') {
+  if (origin.mode !== 'AUTO' && origin.mins !== null) {
+    return { text: formatTravelTime(origin.mins), value: origin.mins, mode: origin.mode };
+  }
+  if (!leg?.durationMillis) {
+    return { text: error, value: DEFAULT_TRAVEL_MINUTES, mode: 'ERROR' };
+  }
+  const minutes = getRouteLegMinutes(leg);
+  return { text: formatTravelTime(minutes), value: minutes, mode: 'AUTO' };
+}
+
 export const Directions = ({ itinerary, dayId, onRouteCalculated }) => {
   const map = useMap('main-map');
   const routesLib = useMapsLibrary('routes');
   const polylinesRef = useRef([]);
 
-  const routeKey = useMemo(() => {
-    const items = Array.isArray(itinerary?.[dayId]) ? itinerary[dayId] : [];
-    return JSON.stringify(items.map((item) => ({
-      lat: Number(item?.lat),
-      lng: Number(item?.lng),
-      mode: String(item?.nextLeg?.mode || 'AUTO'),
-      mins: Number(item?.nextLeg?.mins) || 30,
-    })));
-  }, [dayId, itinerary]);
+  const routeKey = useMemo(() => getRouteKey(itinerary?.[dayId]), [dayId, itinerary]);
 
   useEffect(() => {
     const routeInputs = JSON.parse(routeKey);
@@ -2779,13 +2804,13 @@ export const Directions = ({ itinerary, dayId, onRouteCalculated }) => {
 
     const fetchRoute = async () => {
       if (routeInputs.length < 2) {
-        onRouteCalculated?.(dayId, []);
+        onRouteCalculated?.(dayId, [], routeKey);
         return;
       }
 
       const allCoordinatesValid = routeInputs.every((item) => isValidCoordinates(item.lat, item.lng));
-      const allAutomaticDriving = routeInputs.slice(0, -1).every((item) => item.mode === 'AUTO');
-      const canUseSingleRequest = allCoordinatesValid && allAutomaticDriving && routeInputs.length <= 25;
+      const allDriving = routeInputs.slice(0, -1).every(isDrivingLeg);
+      const canUseSingleRequest = allCoordinatesValid && allDriving && routeInputs.length <= 25;
 
       if (canUseSingleRequest) {
         try {
@@ -2795,15 +2820,11 @@ export const Directions = ({ itinerary, dayId, onRouteCalculated }) => {
           if (isCancelled) return;
 
           const route = result.routes?.[0];
-          if (route?.legs?.length) {
+          if (route?.legs?.length === routeInputs.length - 1) {
             renderRoute(route);
-            const durations = route.legs.map((leg) => ({
-              text: formatStayTime(getRouteLegMinutes(leg)),
-              value: getRouteLegMinutes(leg),
-              mode: 'AUTO',
-            }));
+            const durations = route.legs.map((leg, index) => routeDuration(routeInputs[index], leg));
             polylinesRef.current = activePolylines;
-            onRouteCalculated?.(dayId, durations);
+            onRouteCalculated?.(dayId, durations, routeKey);
             return;
           }
 
@@ -2819,14 +2840,13 @@ export const Directions = ({ itinerary, dayId, onRouteCalculated }) => {
         const origin = routeInputs[index];
         const destination = routeInputs[index + 1];
 
-        if (origin.mode !== 'AUTO') {
-          const minutes = Math.max(0, Number(origin.mins) || 0);
-          durations.push({ text: formatStayTime(minutes), value: minutes, mode: origin.mode });
+        if (!isDrivingLeg(origin)) {
+          durations.push(routeDuration(origin));
           continue;
         }
 
         if (!isValidCoordinates(origin.lat, origin.lng) || !isValidCoordinates(destination.lat, destination.lng)) {
-          durations.push({ text: '座標無效', value: 30, mode: 'ERROR' });
+          durations.push(routeDuration(origin, null, '座標無效'));
           continue;
         }
 
@@ -2837,29 +2857,18 @@ export const Directions = ({ itinerary, dayId, onRouteCalculated }) => {
           if (isCancelled) return;
 
           const leg = result.routes?.[0]?.legs?.[0];
-          if (!leg?.durationMillis) {
-            console.warn('Route response did not contain a duration.');
-            durations.push({ text: '無法計算', value: 30, mode: 'ERROR' });
-            continue;
-          }
-
-          renderRoute(result.routes[0]);
-          const minutes = getRouteLegMinutes(leg);
-          durations.push({
-            text: formatStayTime(minutes),
-            value: minutes,
-            mode: 'AUTO',
-          });
+          if (leg) renderRoute(result.routes[0]);
+          durations.push(routeDuration(origin, leg));
         } catch (error) {
           if (isCancelled) return;
           console.warn('Route calculation failed:', error);
-          durations.push({ text: '無法計算', value: 30, mode: 'ERROR' });
+          durations.push(routeDuration(origin));
         }
       }
 
       if (!isCancelled) {
         polylinesRef.current = activePolylines;
-        onRouteCalculated?.(dayId, durations);
+        onRouteCalculated?.(dayId, durations, routeKey);
       }
     };
 
