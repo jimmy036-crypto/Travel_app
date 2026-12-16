@@ -12,6 +12,7 @@ const { expenseSectionSpy, mapsState } = vi.hoisted(() => ({
   expenseSectionSpy: vi.fn(),
   mapsState: {
     placesLibrary: null,
+    routesLibrary: null,
     map: null,
   },
 }));
@@ -20,7 +21,7 @@ vi.mock('./firebase.js', () => ({ db: null, storage: null }));
 vi.mock('@vis.gl/react-google-maps', () => ({
   useApiLoadingStatus: () => 'LOADED',
   APILoadingStatus: { LOADED: 'LOADED' },
-  useMapsLibrary: (name) => name === 'places' ? mapsState.placesLibrary : null,
+  useMapsLibrary: (name) => name === 'routes' ? mapsState.routesLibrary : name === 'places' ? mapsState.placesLibrary : null,
   useMap: () => mapsState.map,
   AdvancedMarker: ({ children }) => <div>{children}</div>,
   Pin: () => null,
@@ -171,6 +172,107 @@ const renderWithRepository = async (repository, tripId) => {
     itineraryDays: screen.getAllByTestId('itinerary-day-card').length,
   };
 };
+
+describe('smart routing and manual arrival times', () => {
+  afterEach(() => {
+    mapsState.routesLibrary = null;
+    vi.restoreAllMocks();
+  });
+
+  async function previewRoute(firstTime = '09:00') {
+    const items = [firstTime, '11:30', '14:20', '19:00'].map((time, i) => ({
+      id: String(i), name: `景點${i}`, lat: 25 + i / 10, lng: 121, time, stayTime: '20',
+    }));
+    const trip = { ...snapshot, itinerary: { 'Day 1': items } };
+    const repository = createRepository(FIREBASE_TRIP_CAPABILITIES);
+    let publishTrip;
+    repository.subscribeTrip = (listener) => {
+      publishTrip = listener;
+      queueMicrotask(() => listener(trip));
+      return vi.fn();
+    };
+    mapsState.routesLibrary = {
+      Route: {
+        computeRoutes: vi.fn(async ({ optimizeWaypointOrder }) => ({
+          routes: [{
+            optimizedIntermediateWaypointIndices: [1, 0],
+            legs: Array.from({ length: 3 }, () => ({ durationMillis: (optimizeWaypointOrder ? 10 : 30) * 60000 })),
+          }],
+        })),
+      },
+    };
+    await renderWithRepository(repository, 'firebase-trip');
+    fireEvent.click(screen.getAllByRole('button', { name: '智慧排路線' })[0]);
+    const dialog = within(await screen.findByRole('dialog', { name: '智慧排路線預覽' }));
+    const checkbox = dialog.getByRole('checkbox', { name: '重新計算抵達時間' });
+    const update = (next) => act(async () => publishTrip({ ...trip, itinerary: { 'Day 1': next } }));
+    return { repository, dialog, checkbox, items, update };
+  }
+
+  it('reorders stops with their original times by default and allows restoring the original order', async () => {
+    const { repository, dialog, checkbox, items } = await previewRoute();
+    expect(checkbox).not.toBeChecked();
+    expect(dialog.getByText('景點2').parentElement).toHaveTextContent('14:20');
+    expect(dialog.getByText('景點3').parentElement).toHaveTextContent('19:00');
+    fireEvent.click(dialog.getByRole('button', { name: '只套用順序' }));
+    await waitFor(() => expect(repository.updateItinerary).toHaveBeenCalledOnce());
+    const applied = repository.updateItinerary.mock.lastCall[0]['Day 1'];
+    expect(applied.map(({ id, time }) => [id, time])).toEqual([['0', '09:00'], ['2', '14:20'], ['1', '11:30'], ['3', '19:00']]);
+    expect(applied[0].nextLeg).toEqual({ mode: 'AUTO', mins: 10 });
+    fireEvent.click(screen.getByRole('button', { name: '復原智慧排路線' }));
+    await waitFor(() => expect(repository.updateItinerary).toHaveBeenCalledTimes(2));
+    expect(repository.updateItinerary.mock.lastCall[0]['Day 1']).toMatchObject(items);
+  });
+
+  it('only writes the previewed arrival times if the user explicitly opts in', async () => {
+    const { repository, dialog, checkbox } = await previewRoute();
+    fireEvent.click(checkbox);
+    expect(dialog.getByText('景點2').parentElement).toHaveTextContent('14:20 → 09:30');
+    expect(dialog.getByText('景點3').parentElement).toHaveTextContent('19:00 → 10:30');
+    fireEvent.click(checkbox);
+    expect(dialog.getByText('景點2').parentElement).not.toHaveTextContent('09:30');
+    fireEvent.click(checkbox);
+    fireEvent.click(dialog.getByRole('button', { name: '套用順序與時間' }));
+    await waitFor(() => expect(repository.updateItinerary).toHaveBeenCalledOnce());
+    expect(repository.updateItinerary.mock.lastCall[0]['Day 1'].map((item) => item.time))
+      .toEqual(['09:00', '09:30', '10:00', '10:30']);
+  });
+
+  it.each(['', '23:30'])('allows order-only optimization when the start is %s', async (firstTime) => {
+    const { repository, dialog, checkbox } = await previewRoute(firstTime);
+    expect(checkbox).toBeDisabled();
+    expect(dialog.getByText(firstTime ? /跨日/ : /請先設定第一站/)).toBeVisible();
+    fireEvent.click(dialog.getByRole('button', { name: '只套用順序' }));
+    await waitFor(() => expect(repository.updateItinerary).toHaveBeenCalledOnce());
+    expect(repository.updateItinerary.mock.lastCall[0]['Day 1'].map((item) => item.time))
+      .toEqual([firstTime, '14:20', '11:30', '19:00']);
+  });
+
+  it('rejects a stale preview if a collaborator has changed the schedule', async () => {
+    const { repository, dialog, checkbox, items, update } = await previewRoute();
+    fireEvent.click(checkbox);
+    await update(items.map((item) => item.id === '2' ? { ...item, time: '15:40' } : item));
+    fireEvent.click(dialog.getByRole('button', { name: '套用順序與時間' }));
+    expect(screen.queryByRole('dialog', { name: '智慧排路線預覽' })).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('place-card-time').map((node) => node.textContent))
+      .toEqual(['09:00', '11:30', '15:40', '19:00']);
+    expect(repository.updateItinerary).not.toHaveBeenCalled();
+  });
+
+  it('keeps concurrent notes and blocks undo when a collaborator changes a time after applying', async () => {
+    const { repository, dialog, items, update } = await previewRoute();
+    await update(items.map((item) => item.id === '2' ? { ...item, memo: '已訂位' } : item));
+    fireEvent.click(dialog.getByRole('button', { name: '只套用順序' }));
+    await waitFor(() => expect(repository.updateItinerary).toHaveBeenCalledOnce());
+    const applied = repository.updateItinerary.mock.lastCall[0]['Day 1'];
+    expect(applied[1]).toMatchObject({ id: '2', time: '14:20', memo: '已訂位' });
+    await update(applied.map((item) => item.id === '2' ? { ...item, time: '15:00' } : item));
+    fireEvent.click(screen.getByRole('button', { name: '復原智慧排路線' }));
+    expect(screen.getAllByTestId('place-card-time').map((node) => node.textContent))
+      .toEqual(['09:00', '15:00', '11:30', '19:00']);
+    expect(repository.updateItinerary).toHaveBeenCalledOnce();
+  });
+});
 
 describe('TripDetail repository injection', () => {
   afterEach(() => {

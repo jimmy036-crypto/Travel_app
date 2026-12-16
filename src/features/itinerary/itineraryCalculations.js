@@ -27,6 +27,12 @@ export const cloneRouteItems = (items) => (
   }))
 );
 
+const hasDrivingEstimate = (duration) => (
+  (!duration?.mode || duration.mode === 'AUTO')
+  && duration?.value != null && duration.value !== ''
+  && Number.isFinite(Number(duration.value)) && Number(duration.value) >= 0
+);
+
 export const getTravelMinutesForLeg = (
   item,
   duration,
@@ -36,10 +42,7 @@ export const getTravelMinutesForLeg = (
     return toNonNegativeNumber(item.nextLeg.mins, 0);
   }
 
-  const routeMinutes = Number(duration?.value);
-  if (Number.isFinite(routeMinutes) && routeMinutes >= 0) {
-    return routeMinutes;
-  }
+  if (hasDrivingEstimate(duration)) return Number(duration.value);
 
   return toNonNegativeNumber(fallbackMinutes, DEFAULT_TRAVEL_MINUTES);
 };
@@ -59,75 +62,42 @@ export const calculateNextArrivalTime = ({
   );
 };
 
-export const recalculateArrivalTimes = (
-  items,
-  durations,
-  anchorTime,
-  fallbackMinutes = DEFAULT_TRAVEL_MINUTES,
-) => {
-  const list = cloneRouteItems(items);
-  if (list.length === 0) return list;
+// A preview can survive note or photo updates, but not a schedule or route change.
+export function sameSchedule(original, current) {
+  return Array.isArray(current) && current.length === original.length && current.every((item, index) => {
+    const stop = original[index];
+    return item.id === stop.id && item.time === stop.time && item.stayTime === stop.stayTime
+      && item.lat === stop.lat && item.lng === stop.lng
+      && item.nextLeg?.mode === stop.nextLeg?.mode && item.nextLeg?.mins === stop.nextLeg?.mins;
+  });
+}
 
-  const anchor = String(anchorTime || list[0]?.time || '').trim();
-  if (!isValidClockTime(anchor)) return list;
-
-  list[0] = { ...list[0], time: anchor };
-
-  for (let index = 1; index < list.length; index += 1) {
-    const previousItem = list[index - 1];
-    const nextTime = calculateNextArrivalTime({
-      arrivalTime: previousItem.time,
-      stayMinutes: previousItem.stayTime,
-      travelMinutes: getTravelMinutesForLeg(
-        previousItem,
-        durations?.[index - 1],
-        fallbackMinutes,
-      ),
-    });
-
-    if (!nextTime) return list;
-    list[index] = { ...list[index], time: nextTime };
+// The caller decides whether to apply a preview. A kept reservation becomes
+// the starting point for the following leg, even when there is a long break.
+export function previewArrivalTimes(items, durations, startIndex = 0, kept = new Set()) {
+  const list = [...items];
+  if (!Number.isInteger(startIndex) || !isValidClockTime(list[startIndex]?.time)) {
+    return { items: list, error: 'MISSING_TIME', estimated: 0 };
   }
 
-  return list;
-};
-
-export const recalculateArrivalTimesFromIndex = (
-  items,
-  startIndex,
-  durations,
-  fallbackMinutes = DEFAULT_TRAVEL_MINUTES,
-) => {
-  const list = cloneRouteItems(items);
-  const normalizedStartIndex = Number(startIndex);
-
-  if (
-    !Number.isInteger(normalizedStartIndex)
-    || normalizedStartIndex < 0
-    || normalizedStartIndex >= list.length
-    || !isValidClockTime(list[normalizedStartIndex]?.time)
-  ) {
-    return list;
+  let estimated = 0;
+  for (let index = startIndex + 1; index < list.length; index += 1) {
+    if (kept.has(index) && isValidClockTime(list[index].time)) continue;
+    const previous = list[index - 1];
+    const duration = durations?.[index - 1];
+    if ((previous.nextLeg?.mode || 'AUTO') === 'AUTO' && !hasDrivingEstimate(duration)) {
+      estimated += 1;
+    }
+    const arrival = timeToMins(previous.time)
+      + toNonNegativeNumber(previous.stayTime)
+      + getTravelMinutesForLeg(previous, duration);
+    if (Math.round(arrival) >= 1440) {
+      return { items, error: 'OVERNIGHT', estimated };
+    }
+    list[index] = { ...list[index], time: minsToTime(arrival) };
   }
-
-  for (let index = normalizedStartIndex + 1; index < list.length; index += 1) {
-    const previousItem = list[index - 1];
-    const nextTime = calculateNextArrivalTime({
-      arrivalTime: previousItem.time,
-      stayMinutes: previousItem.stayTime,
-      travelMinutes: getTravelMinutesForLeg(
-        previousItem,
-        durations?.[index - 1],
-        fallbackMinutes,
-      ),
-    });
-
-    if (!nextTime) return list;
-    list[index] = { ...list[index], time: nextTime };
-  }
-
-  return list;
-};
+  return { items: list, error: '', estimated };
+}
 
 export const moveArrayItem = (items, sourceIndex, destinationIndex) => {
   const list = cloneRouteItems(items);
@@ -179,7 +149,6 @@ export const moveItineraryItem = ({
   destinationDay,
   sourceIndex,
   destinationIndex,
-  fallbackMinutes = DEFAULT_TRAVEL_MINUTES,
 } = {}) => {
   const safeItinerary = itinerary && typeof itinerary === 'object'
     ? itinerary
@@ -189,33 +158,34 @@ export const moveItineraryItem = ({
   const fromIndex = Number(sourceIndex);
   const toIndex = Number(destinationIndex);
 
-  if (!fromDay || !toDay) {
+  if (!fromDay || !toDay
+    || (safeItinerary[fromDay] != null && !Array.isArray(safeItinerary[fromDay]))
+    || (safeItinerary[toDay] != null && !Array.isArray(safeItinerary[toDay]))) {
     return {
       ok: false,
       noop: false,
       error: 'INVALID_DAY',
       nextItinerary: safeItinerary,
       affectedDays: [],
-      pendingRecalculations: {},
       movedItem: null,
     };
   }
 
-  const sourceBefore = cloneRouteItems(safeItinerary[fromDay] || []);
+  const sourceItems = [...(safeItinerary[fromDay] || [])];
   const sameDay = fromDay === toDay;
-  const destinationBefore = sameDay
-    ? sourceBefore
-    : cloneRouteItems(safeItinerary[toDay] || []);
+  const destinationItems = sameDay
+    ? sourceItems
+    : [...(safeItinerary[toDay] || [])];
 
   const destinationUpperBound = sameDay
-    ? sourceBefore.length - 1
-    : destinationBefore.length;
+    ? sourceItems.length - 1
+    : destinationItems.length;
 
   if (
     !Number.isInteger(fromIndex)
     || !Number.isInteger(toIndex)
     || fromIndex < 0
-    || fromIndex >= sourceBefore.length
+    || fromIndex >= sourceItems.length
     || toIndex < 0
     || toIndex > destinationUpperBound
   ) {
@@ -225,7 +195,6 @@ export const moveItineraryItem = ({
       error: 'INVALID_INDEX',
       nextItinerary: safeItinerary,
       affectedDays: [],
-      pendingRecalculations: {},
       movedItem: null,
     };
   }
@@ -237,65 +206,20 @@ export const moveItineraryItem = ({
       error: null,
       nextItinerary: safeItinerary,
       affectedDays: [],
-      pendingRecalculations: {},
-      movedItem: sourceBefore[fromIndex] || null,
+      movedItem: sourceItems[fromIndex] || null,
     };
   }
 
-  const sourceAnchor = String(sourceBefore[0]?.time || '');
-  const destinationAnchor = String(destinationBefore[0]?.time || '');
-  const sourceItems = cloneRouteItems(sourceBefore);
-  const destinationItems = sameDay
-    ? sourceItems
-    : cloneRouteItems(destinationBefore);
-
+  // Keep every time (including an empty one) attached to its stop.
   const [movedItem] = sourceItems.splice(fromIndex, 1);
   destinationItems.splice(toIndex, 0, movedItem);
-
-  const affectedDays = sameDay ? [fromDay] : [fromDay, toDay];
-  const nextItinerary = { ...safeItinerary };
-  const pendingRecalculations = {};
-
-  if (sameDay) {
-    const anchorTime = sourceAnchor || String(movedItem?.time || '');
-    nextItinerary[fromDay] = recalculateArrivalTimes(
-      sourceItems,
-      null,
-      anchorTime,
-      fallbackMinutes,
-    );
-    pendingRecalculations[fromDay] = { anchorTime };
-  } else {
-    const sourceNextAnchor = sourceAnchor || String(sourceItems[0]?.time || '');
-    const destinationNextAnchor = destinationAnchor
-      || String(movedItem?.time || sourceAnchor || '');
-
-    nextItinerary[fromDay] = recalculateArrivalTimes(
-      sourceItems,
-      null,
-      sourceNextAnchor,
-      fallbackMinutes,
-    );
-    nextItinerary[toDay] = recalculateArrivalTimes(
-      destinationItems,
-      null,
-      destinationNextAnchor,
-      fallbackMinutes,
-    );
-
-    if (sourceItems.length > 0) {
-      pendingRecalculations[fromDay] = { anchorTime: sourceNextAnchor };
-    }
-    pendingRecalculations[toDay] = { anchorTime: destinationNextAnchor };
-  }
 
   return {
     ok: true,
     noop: false,
     error: null,
-    nextItinerary,
-    affectedDays,
-    pendingRecalculations,
+    nextItinerary: { ...safeItinerary, [fromDay]: sourceItems, [toDay]: destinationItems },
+    affectedDays: sameDay ? [fromDay] : [fromDay, toDay],
     movedItem,
   };
 };

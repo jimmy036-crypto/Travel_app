@@ -73,6 +73,13 @@ async function visibleOrder(page: Page, dayId: string): Promise<string[]> {
   return texts.map((text) => text.trim());
 }
 
+async function openTimePreview(page: Page, dayId: string) {
+  await page.getByRole('button', { name: `調整 ${dayId} 抵達時間`, exact: true }).click();
+  const preview = page.getByRole('dialog', { name: '調整抵達時間' });
+  await expect(preview).toBeVisible();
+  return preview;
+}
+
 async function dragOnePositionUpByKeyboard(
   page: Page,
   dayId: string,
@@ -121,7 +128,7 @@ test.beforeEach(async () => {
   await clearEmulatorDatabase();
 });
 
-test('真實 DnD 操作會重排同日景點、重算時間並保存', async ({
+test('同日拖曳保留景點時間，預覽取消不改動，套用後才重算並保存', async ({
   page,
 }) => {
   await seedTestTrip(SAME_DAY_ROOM_ID, {
@@ -218,6 +225,34 @@ test('真實 DnD 操作會重排同日景點、重算時間並保存', async ({
       'E2E 第二站',
     ]);
 
+  const originalTimes = [
+    { id: 'place-a', time: '09:00' },
+    { id: 'place-c', time: '10:15' },
+    { id: 'place-b', time: '09:40' },
+  ];
+  const cardTimes = dayCard(page, 'Day 1').getByTestId('place-card-time');
+  await expect(cardTimes).toHaveText(originalTimes.map((item) => item.time));
+  await expect.poll(() => readDaySummary(SAME_DAY_ROOM_ID, 'Day 1')).toEqual(originalTimes);
+  await page.reload();
+  await expect(page.getByTestId('active-trip-view')).toBeVisible();
+  await skipCompanionIntroduction(page);
+  await expect(dayCard(page, 'Day 1').getByTestId('place-card-title')).toHaveText([
+    'E2E 第一站', 'E2E 第三站', 'E2E 第二站',
+  ]);
+  await expect(cardTimes).toHaveText(originalTimes.map((item) => item.time));
+
+  const preview = await openTimePreview(page, 'Day 1');
+  await expect(preview).toContainText('10:30');
+  await expect(cardTimes).toHaveText(originalTimes.map((item) => item.time));
+  await preview.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(preview).toBeHidden();
+  await expect(cardTimes).toHaveText(originalTimes.map((item) => item.time));
+  expect(await readDaySummary(SAME_DAY_ROOM_ID, 'Day 1')).toEqual(originalTimes);
+
+  await openTimePreview(page, 'Day 1');
+  await preview.getByRole('button', { name: '套用時間', exact: true }).click();
+  await expect(preview).toBeHidden();
+
   await expect(
     placeCard(page, 'Day 1', 'E2E 第一站')
       .getByTestId('place-card-time'),
@@ -236,7 +271,7 @@ test('真實 DnD 操作會重排同日景點、重算時間並保存', async ({
       () => readDaySummary(SAME_DAY_ROOM_ID, 'Day 1'),
       {
         timeout: 15_000,
-        message: '拖曳後順序與時間應寫入 Database Emulator',
+        message: '手動套用後順序與時間應寫入 Database Emulator',
       },
     )
     .toEqual([
@@ -262,6 +297,7 @@ test('真實 DnD 操作會重排同日景點、重算時間並保存', async ({
       'E2E 第三站',
       'E2E 第二站',
     ]);
+  await expect(cardTimes).toHaveText(['09:00', '09:40', '10:30']);
 
   await expect(
     placeCard(page, 'Day 1', 'E2E 第二站')
@@ -269,7 +305,7 @@ test('真實 DnD 操作會重排同日景點、重算時間並保存', async ({
   ).toHaveText('10:30');
 });
 
-test('跨日搬移會使用同一拖曳處理流程並保存兩日資料', async ({
+test('跨日拖曳保留兩日的原始時間，手動套用只變更指定日期', async ({
   page,
 }) => {
   await seedTestTrip(CROSS_DAY_ROOM_ID, {
@@ -396,36 +432,35 @@ test('跨日搬移會使用同一拖曳處理流程並保存兩日資料', async
 
   expect(accepted).toBe(true);
 
-  await expect
-    .poll(
-      async () => ({
-        day1: await readDaySummary(CROSS_DAY_ROOM_ID, 'Day 1'),
-        day2: await readDaySummary(CROSS_DAY_ROOM_ID, 'Day 2'),
-      }),
-      {
-        timeout: 15_000,
-        message: '跨日搬移後兩日資料應同步寫入 Emulator',
-      },
-    )
-    .toEqual({
-      day1: [
-        { id: 'day1-a', time: '09:00' },
-      ],
-      day2: [
-        { id: 'day2-a', time: '13:00' },
-        { id: 'day1-b', time: '14:15' },
-        { id: 'day2-b', time: '14:55' },
-      ],
-    });
+  const readBothDays = async () => ({
+    day1: await readDaySummary(CROSS_DAY_ROOM_ID, 'Day 1'),
+    day2: await readDaySummary(CROSS_DAY_ROOM_ID, 'Day 2'),
+  });
+  const originalTimes = {
+    day1: [{ id: 'day1-a', time: '09:00' }],
+    day2: [
+      { id: 'day2-a', time: '13:00' },
+      { id: 'day1-b', time: '09:40' },
+      { id: 'day2-b', time: '14:30' },
+    ],
+  };
+  await expect.poll(readBothDays, {
+    timeout: 15_000,
+    message: '跨日搬移後兩日資料應同步寫入 Emulator',
+  }).toEqual(originalTimes);
+  await expect(dayCard(page, 'Day 1').getByTestId('place-card-time')).toHaveText(['09:00']);
 
   const mobileDayTwoSwitch = page.locator(
     '[data-testid="itinerary-day-switch-button"][data-day-id="Day 2"]',
   );
-  if (await mobileDayTwoSwitch.count()) {
-    await mobileDayTwoSwitch.click();
-  } else {
-    await dayCard(page, 'Day 2').scrollIntoViewIfNeeded();
-  }
+  const showDayTwo = async () => {
+    if (await mobileDayTwoSwitch.count()) {
+      await mobileDayTwoSwitch.click();
+    } else {
+      await dayCard(page, 'Day 2').scrollIntoViewIfNeeded();
+    }
+  };
+  await showDayTwo();
 
   await expect
     .poll(() => visibleOrder(page, 'Day 2'), {
@@ -437,6 +472,32 @@ test('跨日搬移會使用同一拖曳處理流程並保存兩日資料', async
       'E2E 待跨日景點',
       'E2E Day2 終點',
     ]);
+
+  const dayTwoTimes = dayCard(page, 'Day 2').getByTestId('place-card-time');
+  await expect(dayTwoTimes).toHaveText(originalTimes.day2.map((item) => item.time));
+  await page.reload();
+  await expect(page.getByTestId('active-trip-view')).toBeVisible();
+  await skipCompanionIntroduction(page);
+  await showDayTwo();
+  await expect(dayCard(page, 'Day 2').getByTestId('place-card-title')).toHaveText([
+    'E2E Day2 起點', 'E2E 待跨日景點', 'E2E Day2 終點',
+  ]);
+  await expect(dayTwoTimes).toHaveText(originalTimes.day2.map((item) => item.time));
+  expect(await readBothDays()).toEqual(originalTimes);
+
+  const preview = await openTimePreview(page, 'Day 2');
+  await expect(preview).toContainText('14:15');
+  await expect(preview).toContainText('14:55');
+  await preview.getByRole('button', { name: '套用時間', exact: true }).click();
+  await expect(preview).toBeHidden();
+  await expect.poll(readBothDays).toEqual({
+    day1: [{ id: 'day1-a', time: '09:00' }],
+    day2: [
+      { id: 'day2-a', time: '13:00' },
+      { id: 'day1-b', time: '14:15' },
+      { id: 'day2-b', time: '14:55' },
+    ],
+  });
 
   await expect(
     placeCard(page, 'Day 2', 'E2E 待跨日景點')
@@ -453,11 +514,8 @@ test('跨日搬移會使用同一拖曳處理流程並保存兩日資料', async
     timeout: 20_000,
   });
   await skipCompanionIntroduction(page);
-  if (await mobileDayTwoSwitch.count()) {
-    await mobileDayTwoSwitch.click();
-  } else {
-    await dayCard(page, 'Day 2').scrollIntoViewIfNeeded();
-  }
+  await showDayTwo();
+  await expect(dayTwoTimes).toHaveText(['13:00', '14:15', '14:55']);
 
   await expect
     .poll(() => visibleOrder(page, 'Day 2'), {
@@ -525,11 +583,10 @@ test('mobile-safe handle supports 12-item first/last moves, cancellation, scroll
     ...items.slice(1).map((item) => item.name),
     longName,
   ]);
-  await expect.poll(async () => (await readDayItems(LONG_LIST_ROOM_ID, 'Day 1'))
-    .map((item) => item.id)).toEqual([
-    ...items.slice(1).map((item) => item.id),
-    items[0].id,
-  ]);
+  const moved = [...items.slice(1), items[0]];
+  await expect(dayCard(page, 'Day 1').getByTestId('place-card-time')).toHaveText(moved.map((item) => item.time));
+  await expect.poll(() => readDaySummary(LONG_LIST_ROOM_ID, 'Day 1'))
+    .toEqual(moved.map(({ id, time }) => ({ id, time })));
 
   await dragByKeyboard(page, 'Day 1', longName, 'ArrowUp', 11);
   await expect.poll(() => visibleOrder(page, 'Day 1')).toEqual(items.map((item) => item.name));

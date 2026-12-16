@@ -208,14 +208,28 @@ export const minsToTime = (mins) => {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 };
 
+const manualTravelMinutes = (leg) => {
+  if (!leg?.mode || leg.mode === 'AUTO' || leg.mins == null || String(leg.mins).trim() === '') return null;
+  const minutes = Number(leg.mins);
+  return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
+};
+
+export const getRouteKey = (items) => JSON.stringify((Array.isArray(items) ? items : []).map((item) => {
+  const valid = isValidCoordinates(item);
+  return {
+    lat: valid ? Number(item.lat) : null,
+    lng: valid ? Number(item.lng) : null,
+    mode: item?.nextLeg?.mode || 'AUTO',
+    mins: manualTravelMinutes(item?.nextLeg),
+  };
+}));
+
 export const getNextDefaultTimeFromList = (items) => {
   const list = Array.isArray(items) ? items : [];
   if (list.length === 0) return '10:00';
   const last = list[list.length - 1];
   if (!last?.time) return '';
-  const travelTime = last.nextLeg?.mode !== 'AUTO'
-    ? Number(last.nextLeg?.mins) || 30
-    : 30;
+  const travelTime = manualTravelMinutes(last.nextLeg) ?? 30;
   return minsToTime(timeToMins(last.time) + Number(last.stayTime || 0) + travelTime);
 };
 
@@ -228,6 +242,34 @@ export const formatStayTime = (mins) => {
   const remaining = rounded % 60;
   return remaining === 0 ? `${hours} 小時` : `${hours} 小時 ${remaining} 分鐘`;
 };
+
+export const formatTravelTime = (minutes) => minutes === 0 ? '0 分鐘' : formatStayTime(minutes);
+
+const TRANSIT_MODES = {
+  AUTO: ['🚗', '開車'],
+  DRIVE: ['🚗', '自訂車程'],
+  WALK: ['🚶', '步行'],
+  TRAIN: ['🚆', '鐵路'],
+  TRANSIT: ['🚇', '大眾運輸'],
+  FLIGHT: ['✈️', '飛行'],
+};
+
+export function getTransitTimelinePresentation(item, duration) {
+  const mode = String(item?.nextLeg?.mode || 'AUTO').toUpperCase();
+  const [icon, label] = TRANSIT_MODES[mode] || TRANSIT_MODES.AUTO;
+  if (mode === 'AUTO' && duration?.mode === 'ERROR') {
+    return { icon: '⚠️', label: '路線', detail: duration.text || '無法計算', state: 'error' };
+  }
+  const minutes = manualTravelMinutes(item?.nextLeg);
+  const currentDuration = duration?.mode === mode && (mode === 'AUTO' || duration.value === minutes);
+  if (currentDuration && duration.text && minutes !== 0) {
+    return { icon, label, detail: duration.text, state: 'ready' };
+  }
+  if (minutes !== null) {
+    return { icon, label, detail: formatTravelTime(minutes), state: 'ready' };
+  }
+  return { icon, label, detail: '交通時間待計算', state: 'missing' };
+}
 
 export const safeUrlFormatter = (urlStr) => {
   const raw = String(urlStr || '').trim();

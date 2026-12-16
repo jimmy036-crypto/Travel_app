@@ -69,6 +69,16 @@ function renderTimeline(overrides = {}) {
 }
 
 describe('MobileItineraryTimeline', () => {
+  it.each([
+    ['DRIVE', 0, { mode: 'AUTO', text: '18 分鐘', value: 18 }, '自訂車程・0 分鐘'],
+    ['DRIVE', 7, { mode: 'DRIVE', text: '22 分鐘', value: 22 }, '自訂車程・7 分鐘'],
+    ['DRIVE', 5, { mode: 'ERROR', text: '無法計算', value: 30 }, '自訂車程・5 分鐘'],
+    ['AUTO', 30, { mode: 'DRIVE', text: '16 分鐘', value: 16 }, '開車・交通時間待計算'],
+  ])('prefers the current %s leg (%i min) over stale route data', (mode, mins, duration, expected) => {
+    renderTimeline({ items: [{ ...items[0], nextLeg: { mode, mins } }, items[1]], durations: [duration] });
+    expect(screen.getByTestId('transit-timeline-row')).toHaveTextContent(expected);
+  });
+
   it('renders selected-day places, stay metadata, and a connected transit row', () => {
     renderTimeline();
 

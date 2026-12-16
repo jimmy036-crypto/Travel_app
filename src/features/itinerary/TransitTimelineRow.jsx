@@ -1,56 +1,6 @@
 import React from 'react';
 
-import { formatStayTime } from '../../helpers.js';
-
-const MODE_LABELS = Object.freeze({
-  AUTO: ['🚗', '開車'],
-  DRIVE: ['🚗', '開車'],
-  WALK: ['🚶', '步行'],
-  TRAIN: ['🚆', '鐵路'],
-  TRANSIT: ['🚇', '大眾運輸'],
-  FLIGHT: ['✈️', '飛行'],
-  ERROR: ['⚠️', '路線'],
-});
-
-function getTransitTimelinePresentation(item, duration) {
-  const mode = String(duration?.mode || item?.nextLeg?.mode || 'AUTO').toUpperCase();
-  const [icon, label] = MODE_LABELS[mode] || MODE_LABELS.AUTO;
-
-  if (mode === 'ERROR') {
-    return {
-      icon,
-      label,
-      detail: String(duration?.text || '無法計算'),
-      state: 'error',
-    };
-  }
-
-  if (duration?.text) {
-    return {
-      icon,
-      label,
-      detail: String(duration.text),
-      state: 'ready',
-    };
-  }
-
-  const storedMinutes = Number(item?.nextLeg?.mins);
-  if (mode !== 'AUTO' && Number.isFinite(storedMinutes) && storedMinutes >= 0) {
-    return {
-      icon,
-      label,
-      detail: formatStayTime(storedMinutes),
-      state: 'ready',
-    };
-  }
-
-  return {
-    icon,
-    label,
-    detail: '交通時間待計算',
-    state: 'missing',
-  };
-}
+import { getTransitTimelinePresentation } from '../../helpers.js';
 
 export function TransitTimelineRow({ item, duration, index, t, onEdit }) {
   const presentation = getTransitTimelinePresentation(item, duration);

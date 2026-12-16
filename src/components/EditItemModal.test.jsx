@@ -131,6 +131,47 @@ const openModal = () => {
 };
 
 describe('EditItemModal', () => {
+  it('saves zero-minute custom driving without moving other stops', async () => {
+    const onSave = vi.fn();
+    render(<EditItemModal item={{ ...item, nextLeg: { mode: 'AUTO', mins: 30 } }} hasFollowingItems onSave={onSave} onClose={vi.fn()} t={theme} />);
+    const mode = screen.getByRole('combobox', { name: '前往下一站的交通方式' });
+    expect(within(mode).getByRole('option', { name: /自行設定車程/ })).toHaveValue('DRIVE');
+    fireEvent.change(mode, { target: { value: 'DRIVE' } });
+    const minutes = screen.getByRole('spinbutton', { name: '前往下一站所需分鐘' });
+    fireEvent.change(minutes, { target: { value: '0' } });
+    expect(screen.getByText('保留其他站的抵達時間。')).toBeVisible();
+    const cascade = screen.getByRole('checkbox', { name: '重新計算後續時間' });
+    expect(cascade).not.toBeChecked();
+    fireEvent.click(cascade);
+    expect(screen.getByText('儲存時會重算後續各站時間。')).toBeVisible();
+    fireEvent.click(cascade);
+    fireEvent.click(screen.getByRole('button', { name: '儲存變更' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      time: '09:00', nextLeg: { mode: 'DRIVE', mins: 0 },
+    }), false));
+  });
+
+  it('validates custom minutes and discards hidden input when switching back to automatic driving', async () => {
+    const onSave = vi.fn();
+    render(<EditItemModal item={{ ...item, nextLeg: { mode: 'DRIVE', mins: 48 } }} hasFollowingItems onSave={onSave} onClose={vi.fn()} t={theme} />);
+    const minutes = screen.getByRole('spinbutton', { name: '前往下一站所需分鐘' });
+    expect(minutes).toHaveValue(48);
+    const save = screen.getByRole('button', { name: '儲存變更' });
+    for (const value of ['', '-1', '2.5', '1441']) {
+      fireEvent.change(minutes, { target: { value } });
+      expect(minutes).toBeInvalid();
+      expect(screen.getByRole('alert')).toHaveTextContent('0 到 1440');
+      expect(save).toBeDisabled();
+    }
+    fireEvent.change(screen.getByRole('combobox', { name: '前往下一站的交通方式' }), { target: { value: 'AUTO' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(minutes).not.toBeInTheDocument();
+    fireEvent.click(save);
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      nextLeg: { mode: 'AUTO', mins: 30 },
+    }), false));
+  });
+
   it.each([
     { kind: 'image', fileName: 'menu.png', contentType: 'image/png', keep: '保留目前圖片；點此可替換', limit: 'JPG／PNG／WebP，最多 5 MB', hint: '菜單照片可在相簿左右滑動查看。' },
     { kind: 'pdf', fileName: 'menu.pdf', contentType: 'application/pdf', keep: '保留目前 PDF；點此可替換', limit: '僅支援 PDF，最多 15 MB', hint: '儲存後可從「菜單」或「資料」開啟 PDF。' },

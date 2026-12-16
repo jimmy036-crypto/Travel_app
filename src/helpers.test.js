@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   formatStayTime,
   getInclusiveDayCount,
+  getNextDefaultTimeFromList,
+  getRouteKey,
   isValidCoordinates,
   minsToTime,
   safeUrlFormatter,
@@ -10,6 +12,18 @@ import {
 } from './helpers.js'
 
 describe('時間轉換工具', () => {
+  it('手填車程為零時只加停留時間', () => {
+    const stop = { time: '09:30', stayTime: '15', nextLeg: { mode: 'DRIVE', mins: 0 } };
+    expect(getNextDefaultTimeFromList([stop])).toBe('09:45');
+  })
+
+  it('自動車程的快取忽略暫存分鐘，手填則區分零分鐘與其他數值', () => {
+    const key = (mode, mins) => getRouteKey([{ lat: 25, lng: 121, nextLeg: { mode, mins } }]);
+    expect(key('AUTO', 38)).toBe(key('AUTO', 30));
+    expect(key('DRIVE', 0)).not.toBe(key('DRIVE', 30));
+    expect(key('DRIVE', 0)).not.toBe(key('AUTO', 0));
+  })
+
   it('可以把 09:30 轉成 570 分鐘', () => {
     expect(timeToMins('09:30')).toBe(570)
   })
