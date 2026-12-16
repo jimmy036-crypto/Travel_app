@@ -1027,6 +1027,27 @@ test('syncs itinerary drag changes between active browser contexts in realtime',
         message: 'Context B receives reordered itinerary without reload',
       })
       .toEqual(reordered);
+    // Both travelers see the same order, with each arrival still attached to its place.
+    for (const page of [contextA.page, contextB.page]) {
+      await expect(dayCard(page, 'Day 1').getByTestId('place-card-time'))
+        .toHaveText(['09:00', '10:15', '09:40']);
+    }
+    const saved = await readEmulatorData<Array<{ name: string; time: string }>>(
+      `rooms/${ROOM_ID}/itinerary/Day 1`,
+    );
+    expect(saved?.map(({ name, time }) => [name, time])).toEqual([
+      [DRAG_SYNC_PLACE_A, '09:00'],
+      [DRAG_SYNC_PLACE_C, '10:15'],
+      [DRAG_SYNC_PLACE_B, '09:40'],
+    ]);
+
+    await contextA.page.getByRole('button', { name: '調整 Day 1 抵達時間' }).click();
+    const preview = contextA.page.getByRole('dialog', { name: '調整抵達時間' });
+    await expect(preview).toContainText('10:30');
+    await expect(dayCard(contextB.page, 'Day 1').getByTestId('place-card-time'))
+      .toHaveText(['09:00', '10:15', '09:40']);
+    await preview.getByRole('button', { name: '套用時間' }).click();
+    await expect(preview).toBeHidden();
     await expect(
       placeCardInDay(contextB.page, 'Day 1', DRAG_SYNC_PLACE_A)
         .getByTestId('place-card-time'),
