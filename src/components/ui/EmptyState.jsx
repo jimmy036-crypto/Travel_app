@@ -11,10 +11,10 @@ export const EmptyState = ({
 }) => (
   <section
     data-testid={testId}
-    className={`mx-auto flex max-w-md flex-col items-center justify-center rounded-3xl border border-dashed border-slate-400/40 p-8 text-center ${className}`}
+    className={`mx-auto flex max-w-md flex-col items-center justify-center rounded-[var(--travel-radius-card)] border p-5 text-center ${className}`}
   >
     {icon ? (
-      <div data-testid="empty-state-icon" className="mb-4 text-5xl" aria-hidden="true">
+      <div data-testid="empty-state-icon" className="mb-4 w-full text-5xl" aria-hidden="true">
         {icon}
       </div>
     ) : null}
@@ -31,7 +31,7 @@ export const EmptyState = ({
             type="button"
             data-testid={primaryAction.testId || 'empty-state-primary'}
             onClick={primaryAction.onClick}
-            className="min-h-11 rounded-xl bg-blue-600 px-5 text-sm font-black text-white shadow-lg shadow-blue-500/25"
+            className="min-h-11 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700"
           >
             {String(primaryAction.label || '')}
           </button>
@@ -41,7 +41,7 @@ export const EmptyState = ({
             type="button"
             data-testid={secondaryAction.testId || 'empty-state-secondary'}
             onClick={secondaryAction.onClick}
-            className="min-h-11 rounded-xl border border-current/25 px-5 text-sm font-black text-current transition-colors hover:border-blue-400 hover:text-blue-500"
+            className="min-h-11 rounded-xl bg-[var(--travel-wash)] px-5 text-sm font-bold text-[var(--travel-link)] hover:brightness-95"
           >
             {String(secondaryAction.label || '')}
           </button>

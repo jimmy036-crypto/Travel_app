@@ -2,6 +2,8 @@
 // (1) 模組引入與全局設定
 // ============================================================================
 import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { DEFAULT_APPEARANCE, DEFAULT_TRIP_COLOR } from './config/appearance.js';
+import railwayPrint from './features/memories/coastal-railway.webp';
 import { APIProvider } from '@vis.gl/react-google-maps';
 
 // 引入 Firebase 與 Helper
@@ -50,6 +52,7 @@ import { Icon } from './components/ui/Icon.jsx';
 import { useToast } from './components/ui/useToast.js';
 import { useConfirm } from './components/ui/useConfirm.js';
 import { checkForPwaUpdate } from './pwaUpdateController.js';
+import { useTravelThemeTone } from './hooks/useTravelThemeTone.js';
 import { useOnlineStatus } from './hooks/useOnlineStatus.js';
 import { OfflineBanner } from './components/OfflineBanner.jsx';
 import { listOfflineTripSummaries, removeOfflineTripSnapshot, readOfflineTripSnapshot } from './features/offline/offlineTripCache.js';
@@ -276,7 +279,7 @@ export default function TravelApp() {
   );
   const [showFirstRunWelcome, setShowFirstRunWelcome] = useState(false);
   const firstRunCompletionRef = useRef(false);
-  const [customBgColor, setCustomBgColor] = useState(() => readStorage('google-travel-custom-bg', '#d8b4e2'));
+  const [customBgColor, setCustomBgColor] = useState(() => readStorage('google-travel-custom-bg', DEFAULT_APPEARANCE));
   const [exampleTripHidden, setExampleTripHiddenState] = useState(
     () => isExampleTripHidden(),
   );
@@ -320,7 +323,7 @@ export default function TravelApp() {
   const [newEnd, setNewEnd] = useState("");
   const [newMembers, setNewMembers] = useState(["自己"]);
   const [newTransport, setNewTransport] = useState("汽車 🚗");
-  const [newThemeColor, setNewThemeColor] = useState("#3b82f6");
+  const [newThemeColor, setNewThemeColor] = useState(DEFAULT_TRIP_COLOR);
 
   const openLobbyAppearance = useCallback((trigger) => {
     appearanceReturnFocusRef.current = trigger instanceof HTMLElement
@@ -1132,7 +1135,7 @@ export default function TravelApp() {
     if (!requireGoogleAccount('cloud')) return;
     setNewTitle(""); setNewDest(""); setNewDestCoords(null); setNewStart(""); setNewEnd("");
     setNewMembers(["自己"]); setTempMemberBudgets({"自己": 10000});
-    setNewTransport("汽車 🚗"); setNewThemeColor("#3b82f6");
+    setNewTransport("汽車 🚗"); setNewThemeColor(DEFAULT_TRIP_COLOR);
     setTripModalMode('create');
     setTripModalAccountUid(accountUid);
   }, [accountUid, requireGoogleAccount]);
@@ -1251,7 +1254,7 @@ export default function TravelApp() {
     setNewStart(trip.startDate); setNewEnd(trip.endDate);
     setNewMembers(Array.isArray(trip.members) ? trip.members : ["自己"]);
     setTempMemberBudgets(trip.memberBudgets || {});
-    setNewTransport(trip.transport || "汽車 🚗"); setNewThemeColor(trip.themeColor || "#3b82f6");
+    setNewTransport(trip.transport || "汽車 🚗"); setNewThemeColor(trip.themeColor || DEFAULT_TRIP_COLOR);
     setTripModalMode(trip.roomId);
     setTripModalAccountUid(accountUid);
   };
@@ -1561,6 +1564,7 @@ export default function TravelApp() {
   ]);
 
   const t = useMemo(() => getThemeClasses(customBgColor), [customBgColor]);
+  useTravelThemeTone(canRenderActiveTrip && !showFirstRunWelcome ? null : t.isLight);
   const showUxFoundationDemo = import.meta.env.DEV
     && typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('uxFoundation') === 'demo';
@@ -1806,15 +1810,15 @@ export default function TravelApp() {
   return (
     <>
     <div data-testid="travel-lobby" data-edition={journalView !== 'trips' ? (t.isLight ? 'light' : 'dark') : undefined} style={journalView === 'trips' ? { backgroundColor: customBgColor } : undefined} className={`fixed inset-0 flex w-full max-w-[100vw] flex-col overflow-x-hidden overscroll-none font-sans transition-colors duration-500 ${t.mainText}`}>
-      <div ref={journalScroll} className="lobby-scroll mx-auto w-full max-w-6xl overflow-y-auto p-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:p-8 lg:p-10">
+      <div ref={journalScroll} className="lobby-scroll mx-auto w-full max-w-6xl overflow-y-auto">
         <header className="mb-3 grid gap-3 md:mb-4">
           <div className="flex min-w-0 items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <div aria-hidden="true" className="lobby-brand-mark grid size-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white">
-                <Icon name="plane" size={23} strokeWidth={2} />
+              <div aria-hidden="true" className="lobby-brand-mark grid shrink-0 place-items-center">
+                <Icon name="plane" size={26} strokeWidth={2} />
               </div>
               <div className="min-w-0">
-                <h1 className={`text-xl font-black leading-tight tracking-tight md:text-2xl ${t.mainText}`}>智の旅行</h1>
+                <h1 className="text-lg font-bold leading-normal tracking-tight md:text-2xl">智の旅行</h1>
                 <p data-testid="lobby-account-status" className={`mt-0.5 truncate text-xs font-semibold ${t.subText}`}>
                   {authSession.loading ? '正在確認 Google 帳號…'
                     : authSession.user
@@ -1863,7 +1867,7 @@ export default function TravelApp() {
                     onOpen={() => openTripRoom(lobbyTripSummary.roomId)} />
                 </Suspense>}
               </div> : null}
-              {hasTrips ? <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 md:ml-auto md:flex">
+              {hasTrips ? <div className="order-first grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 md:order-last md:ml-auto md:flex">
                 <Button
                   data-testid="create-trip-button"
                   onClick={openCreateModal}
@@ -1877,8 +1881,8 @@ export default function TravelApp() {
                   data-testid="import-trip-button"
                   onClick={openImportModal}
                   variant="themed"
-                  leadingIcon={<Icon name="download" />}
-                  className={`min-w-0 w-full md:w-auto md:min-w-36 ${t.cardBg} ${t.cardBorder} ${t.mainText} ${t.cardHover}`}
+                  leadingIcon={<Icon name="users" />}
+                  className="min-w-0 w-full md:w-auto md:min-w-40 border-transparent bg-[var(--travel-wash)] text-[var(--travel-link)] hover:brightness-95"
                 >
                   <span className="whitespace-nowrap">加入旅程</span>
                 </Button>
@@ -1887,11 +1891,11 @@ export default function TravelApp() {
           ) : null}
         </header>
 
-        <nav aria-label="旅行紀錄" className="journal-nav" data-tone={t.isLight ? 'light' : 'dark'}>
-          {[['trips', '我的旅程', 'map'], ['memories', '旅行回憶', 'book'], ['footprints', '我的足跡', 'location'], ['collections', '我的收藏', 'bookmark']].map(([view, label, icon]) => (
+        <nav aria-label="旅行紀錄" className="travel-dock journal-nav" data-tone={t.isLight ? 'light' : 'dark'}>
+          {[['trips', '我的旅程', 'bag'], ['memories', '旅行回憶', 'book'], ['footprints', '我的足跡', 'location'], ['collections', '我的收藏', 'bookmark']].map(([view, label, icon]) => (
             <button type="button" key={view} ref={journalView === view ? activeJournalTab : undefined}
               aria-label={label} aria-current={journalView === view ? 'page' : undefined} onClick={() => navigateJournal({ view }, { root: true })}>
-              <Icon name={icon} size={18} /><span>{journalView === 'trips' ? label : { trips: '旅程', memories: '回憶', footprints: '足跡', collections: '收藏' }[view]}</span>
+              <Icon name={icon} size={20} /><span>{{ trips: '旅程', memories: '回憶', footprints: '足跡', collections: '收藏' }[view]}</span>
             </button>
           ))}
         </nav>
@@ -1988,12 +1992,7 @@ export default function TravelApp() {
               testId="lobby-empty-state"
               className={`${t.cardBg} ${t.cardBorder}`}
               icon={(
-              <svg viewBox="0 0 48 48" className="h-14 w-14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M8 34c7-4 13-4 20 0s13 4 20 0" />
-                <path d="M12 30V12l10 5 10-5 10 5v18" />
-                <path d="M22 17v18" />
-                <path d="M32 12v23" />
-              </svg>
+                <img className="h-28 w-full rounded-2xl object-cover" src={railwayPrint} alt="" />
               )}
               title={Object.keys(journal.memories).length ? '下一趟旅行，從這裡開始' : '建立你的第一個旅程'}
               description="已有邀請連結？點「加入旅程」。"
@@ -2025,10 +2024,11 @@ export default function TravelApp() {
           <section aria-labelledby="trip-list-heading">
             <h2 id="trip-list-heading" className={`mb-3 text-xl font-black tracking-tight ${t.mainText}`}>你的旅程</h2>
             <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {visibleTrips.map((trip) => (
+            {visibleTrips.map((trip, index) => (
               <TripCard
                 key={String(trip.roomId)}
                 trip={trip}
+                featured={index === 0}
                 onArchive={canRecordTrip(trip) && !journal.loading && !journal.error && isOnline
                   ? () => recordTrip(trip)
                   : undefined}
@@ -2098,8 +2098,8 @@ export default function TravelApp() {
       />
 
       {!showFirstRunWelcome && visibleImportModal && (
-        <div style={{ zIndex: 9999, touchAction: 'none' }} className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden w-full max-w-[100vw]" onClick={() => { setShowImportModal(false); setImportModalAccountUid(''); }}>
-          <div style={{ touchAction: 'auto' }} className={`border rounded-3xl p-6 w-full max-w-sm shadow-2xl animate-in zoom-in-95 ${t.modalBg} ${t.cardBorder}`} onClick={e => e.stopPropagation()}>
+        <div style={{ zIndex: 9999, touchAction: 'none' }} className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 overflow-hidden w-full max-w-[100vw]" onClick={() => { setShowImportModal(false); setImportModalAccountUid(''); }}>
+          <div style={{ touchAction: 'auto' }} className={`travel-panel border rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] w-full max-w-md shadow-xl overflow-y-auto max-h-[92dvh] ${t.modalBg} ${t.cardBorder}`} onClick={e => e.stopPropagation()}>
             <h2 className={`mb-2 flex items-center gap-2 text-xl font-black ${t.mainText}`}><Icon name="download" />加入朋友的旅程</h2>
             <p className={`mb-4 text-sm font-semibold leading-6 ${t.subText}`}>貼上旅程擁有者提供的安全邀請連結。房間 ID 本身不會授予權限。</p>
             <input aria-label="旅程邀請連結" value={String(importInput)} onChange={e => setImportInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !isImporting) void handleImportTrip(); }} placeholder="貼上含有 invite 的邀請連結…" className={`mb-6 min-h-12 w-full rounded-xl border p-3 text-base md:text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`} />
@@ -2110,8 +2110,8 @@ export default function TravelApp() {
 
       {!showFirstRunWelcome && visibleTripModalMode && (
         <APIProvider apiKey={API_KEY}>
-          <div data-testid="trip-modal" style={{ zIndex: 9999, touchAction: 'none' }} className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden w-full max-w-[100vw]" onClick={() => { setTripModalMode(null); setTripModalAccountUid(''); }}>
-            <div style={{ touchAction: 'auto' }} className={`border rounded-3xl p-6 md:p-8 w-full max-w-md shadow-2xl overflow-y-auto overflow-x-hidden max-h-[90vh] ${t.modalBg} ${t.cardBorder}`} onClick={e => e.stopPropagation()}>
+          <div data-testid="trip-modal" style={{ zIndex: 9999, touchAction: 'none' }} className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 overflow-hidden w-full max-w-[100vw]" onClick={() => { setTripModalMode(null); setTripModalAccountUid(''); }}>
+            <div style={{ touchAction: 'auto' }} className={`travel-panel border rounded-t-3xl sm:rounded-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:p-6 w-full max-w-md shadow-xl overflow-y-auto overflow-x-hidden max-h-[92dvh] ${t.modalBg} ${t.cardBorder}`} onClick={e => e.stopPropagation()}>
               <h2 data-testid="trip-modal-title" className={`mb-6 flex items-center gap-3 text-2xl font-black ${t.mainText}`}><Icon name={visibleTripModalMode === 'create' ? 'plane' : 'edit'} size={24} />{visibleTripModalMode === 'create' ? '建立新旅程' : '編輯旅程設定'}</h2>
               <div className="space-y-5">
                 <div>
@@ -2121,14 +2121,14 @@ export default function TravelApp() {
                     <span className={`text-sm font-bold ${t.mainText}`}>{String(newThemeColor).toUpperCase()}</span>
                   </div>
                 </div>
-                <div><label className={`block text-xs font-bold mb-1.5 uppercase ${t.subText}`}>旅程名稱 *</label><input data-testid="trip-name-input" value={String(newTitle)} onChange={e => setNewTitle(e.target.value)} placeholder="ex: 瘋狂沖繩遊" className={`w-full p-3.5 rounded-xl border text-base md:text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`} /></div>
+                <div><label className={`block text-xs font-bold mb-1.5 uppercase ${t.subText}`}>旅程名稱 *</label><input data-testid="trip-name-input" value={String(newTitle)} onChange={e => setNewTitle(e.target.value)} placeholder="ex: 瘋狂沖繩遊" className={`w-full p-3 rounded-xl border text-base md:text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`} /></div>
 
                 <div data-testid="trip-destination-field" className="z-50 relative">
                   <label className={`block text-xs font-bold mb-1.5 uppercase ${t.subText}`}>主要地點 (自動獲取天氣) *</label>
                   <DestinationSearch value={newDest} onChange={(val, coords) => { setNewDest(val); setNewDestCoords(isValidCoordinates(coords) ? coords : null); }} t={t} />
                 </div>
 
-                <div><label className={`block text-xs font-bold mb-1.5 uppercase ${t.subText}`}>旅行日期 *</label><button type="button" data-testid="trip-date-picker-button" onClick={() => setShowDatePicker(true)} className={`w-full p-3.5 rounded-xl border flex justify-between items-center cursor-pointer ${t.inputBg} ${t.cardBorder} ${t.mainText}`}><span data-testid="trip-date-range">{newStart && newEnd ? `${String(newStart)} 至 ${String(newEnd)}` : '點擊選擇出發與回程日期'}</span><span>📅</span></button></div>
+                <div><label className={`block text-xs font-bold mb-1.5 uppercase ${t.subText}`}>旅行日期 *</label><button type="button" data-testid="trip-date-picker-button" onClick={() => setShowDatePicker(true)} className={`w-full p-3 rounded-xl border flex justify-between items-center cursor-pointer ${t.inputBg} ${t.cardBorder} ${t.mainText}`}><span data-testid="trip-date-range">{newStart && newEnd ? `${String(newStart)} 至 ${String(newEnd)}` : '點擊選擇出發與回程日期'}</span><Icon name="calendar" size={18} /></button></div>
                 {IS_FIREBASE_EMULATOR && visibleTripModalMode === "create" ? (
                   <button
                     type="button"
@@ -2144,19 +2144,19 @@ export default function TravelApp() {
                   <label className={`block text-xs font-bold mb-2 uppercase ${t.subText}`}>同行成員 (記帳用)</label>
                   <div className={`flex flex-wrap gap-2 items-center p-3 rounded-xl border min-h-14 ${t.inputBg} ${t.cardBorder}`}>
                     {(newMembers || []).map((m, idx) => (
-                      <span key={`mem-${idx}`} className="bg-blue-500/10 text-blue-500 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-2 border border-blue-500/20 shadow-sm">
+                      <span key={`mem-${idx}`} className="bg-[var(--travel-wash)] text-[var(--travel-link)] pl-3 rounded-lg text-sm font-bold flex items-center gap-2 border border-blue-500/20 shadow-sm">
                         {String(m)}
-                        <button onClick={() => setNewMembers((members) => normalizeMembers(members.filter((name) => name !== m)))} className="hover:text-red-400 transition-colors" aria-label={`移除 ${String(m)}`}>✕</button>
+                        <button onClick={() => setNewMembers((members) => normalizeMembers(members.filter((name) => name !== m)))} className="size-11 hover:text-red-500 transition-colors" aria-label={`移除 ${String(m)}`}>✕</button>
                       </span>
                     ))}
                     {showAddMember ? (
-                      <div className={`flex items-center gap-1.5 p-1.5 rounded-lg border border-blue-500 shadow-inner ${t.cardMetaBg}`}>
-                        <input autoFocus value={String(tempMember)} onChange={e => setTempMember(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && String(tempMember).trim()) { if (!newMembers.includes(String(tempMember).trim())) setNewMembers([...newMembers, String(tempMember).trim()]); setTempMember(""); setShowAddMember(false); } }} placeholder="名稱..." className={`bg-transparent text-base md:text-sm outline-none w-20 px-2 ${t.mainText}`} />
-                        <button onClick={() => { if (String(tempMember).trim() && !newMembers.includes(String(tempMember).trim())) setNewMembers([...newMembers, String(tempMember).trim()]); setTempMember(""); setShowAddMember(false); }} className="bg-blue-600 text-white rounded p-1 text-xs">✓</button>
-                        <button onClick={() => setShowAddMember(false)} className={`hover:opacity-70 p-1 text-xs transition-opacity ${t.subText}`}>✕</button>
+                      <div className={`flex w-full min-w-0 items-center gap-1 p-1 rounded-xl border border-blue-500 ${t.cardMetaBg}`}>
+                        <input autoFocus value={String(tempMember)} onChange={e => setTempMember(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && String(tempMember).trim()) { if (!newMembers.includes(String(tempMember).trim())) setNewMembers([...newMembers, String(tempMember).trim()]); setTempMember(""); setShowAddMember(false); } }} placeholder="名稱..." className={`bg-transparent text-base md:text-sm outline-none min-w-0 flex-1 px-2 ${t.mainText}`} />
+                        <button onClick={() => { if (String(tempMember).trim() && !newMembers.includes(String(tempMember).trim())) setNewMembers([...newMembers, String(tempMember).trim()]); setTempMember(""); setShowAddMember(false); }} aria-label="確認新增成員" className="grid size-11 place-items-center rounded-xl bg-blue-600 text-white"><Icon name="checkCircle" /></button>
+                        <button onClick={() => setShowAddMember(false)} aria-label="取消新增成員" className={`grid size-11 place-items-center rounded-xl ${t.subText}`}><Icon name="close" /></button>
                       </div>
                     ) : (
-                      <button onClick={() => setShowAddMember(true)} className={`px-3 py-1.5 rounded-lg text-sm font-bold border border-dashed transition-opacity opacity-70 hover:opacity-100 ${t.subText} ${t.cardBorder}`}>➕ 新增</button>
+                      <button onClick={() => setShowAddMember(true)} className={`inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl text-sm font-bold border border-dashed ${t.subText} ${t.cardBorder}`}><Icon name="plus" size={16} />新增</button>
                     )}
                   </div>
                 </div>
@@ -2167,7 +2167,7 @@ export default function TravelApp() {
                   </select>
                 </div>
               </div>
-              <div className={`flex justify-end gap-3 mt-8 pt-5 border-t ${t.cardBorder}`}><button onClick={() => { setTripModalMode(null); setTripModalAccountUid(''); }} className={`px-5 py-2.5 text-sm font-bold ${t.mainText}`}>取消</button><button type="button" data-testid="create-trip-submit" onClick={() => void handleSaveTripModal()} disabled={isSavingTrip} className="bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white px-8 py-2.5 rounded-xl text-sm font-bold shadow-md">{isSavingTrip ? "儲存中..." : (visibleTripModalMode === 'create' ? '確認建立' : '儲存變更')}</button></div>
+              <div className={`flex justify-end gap-3 mt-8 pt-5 border-t ${t.cardBorder}`}><button onClick={() => { setTripModalMode(null); setTripModalAccountUid(''); }} className={`px-5 py-2.5 text-sm font-bold ${t.mainText}`}>取消</button><button type="button" data-testid="create-trip-submit" onClick={() => void handleSaveTripModal()} disabled={isSavingTrip} className="min-h-11 rounded-xl bg-blue-600 px-6 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{isSavingTrip ? "儲存中..." : (visibleTripModalMode === 'create' ? '確認建立' : '儲存變更')}</button></div>
             </div>
           </div>
         </APIProvider>
@@ -2216,7 +2216,7 @@ export default function TravelApp() {
         />
       )}
     </div>
-    <OfflineBanner isOnline={isOnline} mode="lobby" />
+    <OfflineBanner isOnline={isOnline} mode="lobby" aboveNavigation />
     {showAppearanceDialog ? (
       <AppearanceDialog
         color={customBgColor}

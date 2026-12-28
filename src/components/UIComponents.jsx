@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useMapsLibrary, useMap } from '@vis.gl/react-google-maps';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { Icon } from './ui/Icon.jsx';
 import { ResponsiveBottomSheet } from './ResponsiveBottomSheet';
 import { hasPlaceScheduleChanged } from '../features/places/placeSchedule.js';
 import { DEFAULT_TRAVEL_MINUTES, isValidClockTime } from '../features/itinerary/itineraryCalculations.js';
@@ -304,7 +305,7 @@ export const UpdateNoticeModal = ({ notes, onClose, t }) => {
             </div>
           ))}
         </div>
-        <button onClick={onClose} className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition-all active:scale-95">
+        <button onClick={onClose} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl text-sm font-bold shadow-sm transition-all active:scale-95">
           太棒了，開始使用！
         </button>
       </div>
@@ -346,7 +347,7 @@ export const DateRangePickerModal = ({ initialStart, initialEnd, onConfirm, onCl
     return (
       <div className="flex-1 w-full md:w-1/2 shrink-0 p-1 md:p-4">
         <h3 className={`text-center font-bold mb-4 ${t.mainText}`}>{year} 年 {month + 1} 月</h3>
-        <div className="grid grid-cols-7 text-center text-[11px] mb-2 gap-y-1 md:gap-y-2">
+        <div className="grid grid-cols-7 text-center text-xs mb-2 gap-y-1 md:gap-y-2">
           {['日','一','二','三','四','五','六'].map((d,i) => <div key={`wd-${i}`} className={`font-bold pb-2 ${i===0||i===6 ? 'text-red-500' : t.subText}`}>{String(d)}</div>)}
           {emptyDays.map((_, i) => <div key={`empty-${i}`} />)}
           {monthDays.map(d => {
@@ -397,16 +398,16 @@ export const DateRangePickerModal = ({ initialStart, initialEnd, onConfirm, onCl
       <div style={{ touchAction: 'auto' }} className={`border rounded-3xl p-5 md:p-8 w-full max-w-2xl shadow-2xl flex flex-col ${t.modalBg} ${t.cardBorder} animate-in zoom-in-95 duration-200`} onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-6"><h2 className={`text-xl font-black ${t.mainText}`}>選擇旅行日期</h2><button onClick={onClose} className={`w-10 h-10 flex items-center justify-center rounded-full bg-slate-500/10 text-xl hover:text-red-500 transition-colors ${t.subText}`}>✕</button></div>
         <div className={`flex justify-between items-center p-4 rounded-2xl border mb-6 text-sm font-bold text-center ${t.cardBg} ${t.cardBorder}`}>
-           <div className="flex-1 flex flex-col"><span className={`text-[10px] uppercase mb-1 ${t.subText}`}>去程出發</span><span className={tempStart ? 'text-blue-500 text-base' : t.subText}>{formatStr(tempStart) || '-'}</span></div>
+           <div className="flex-1 flex flex-col"><span className={`text-xs uppercase mb-1 ${t.subText}`}>去程出發</span><span className={tempStart ? 'text-(--travel-link) text-base' : t.subText}>{formatStr(tempStart) || '-'}</span></div>
            <div className="w-px h-8 bg-slate-500/20 mx-2"></div>
-           <div className="flex-1 flex flex-col"><span className={`text-[10px] uppercase mb-1 ${t.subText}`}>回程抵達</span><span className={tempEnd ? 'text-blue-500 text-base' : t.subText}>{formatStr(tempEnd) || '-'}</span></div>
+           <div className="flex-1 flex flex-col"><span className={`text-xs uppercase mb-1 ${t.subText}`}>回程抵達</span><span className={tempEnd ? 'text-(--travel-link) text-base' : t.subText}>{formatStr(tempEnd) || '-'}</span></div>
         </div>
         <div className="flex justify-between items-center mb-2 px-2 md:px-6">
            <button onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))} className={`w-10 h-10 flex items-center justify-center rounded-full border shadow-sm active:scale-90 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>◀</button>
            <button onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))} className={`w-10 h-10 flex items-center justify-center rounded-full border shadow-sm active:scale-90 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>▶</button>
         </div>
         <div className="flex overflow-hidden">{renderMonth(0)}<div className="hidden md:block w-px bg-slate-500/10 mx-2"></div><div className="hidden md:block">{renderMonth(1)}</div></div>
-        <div className="mt-8"><button onClick={() => { if(tempStart && tempEnd) onConfirm(formatStr(tempStart), formatStr(tempEnd)); else alert('請點擊日期，選擇完整的出發與回程時間！'); }} className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl text-base font-bold shadow-lg shadow-blue-500/30 active:scale-95 transition-all">確認日期區間</button></div>
+        <div className="mt-8"><button onClick={() => { if(tempStart && tempEnd) onConfirm(formatStr(tempStart), formatStr(tempEnd)); else alert('請點擊日期，選擇完整的出發與回程時間！'); }} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl text-base font-bold shadow-sm active:scale-95 transition-all">確認日期區間</button></div>
       </div>
     </div>
   );
@@ -1238,7 +1239,7 @@ export const ExpenseModal = ({
               data-testid="expense-modal-title"
               className={`text-xl font-black flex items-center gap-2 ${t.mainText}`}
             >
-              {isEditing ? "✏️ 編輯帳目" : "💰 新增記帳"}
+              <Icon name="receipt" className="text-(--travel-link)" />{isEditing ? "編輯帳目" : "新增記帳"}
             </h2>
           </div>
           <button
@@ -1275,7 +1276,7 @@ export const ExpenseModal = ({
                 value={currency}
                 style={{ colorScheme: t.isLight ? 'light' : 'dark' }}
                 onChange={handleCurrencyChange}
-                className={`min-h-11 w-full py-3 px-2 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 border text-sm font-bold ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
+                className={`min-h-11 w-full py-3 px-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 border text-base font-medium ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
               >
                 {EXPENSE_CURRENCIES.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
               </select>
@@ -1299,7 +1300,7 @@ export const ExpenseModal = ({
                 aria-invalid={Boolean(amountTouched.localCost && localCost.trim() && !parsedLocalCost.ok)}
                 aria-describedby={amountTouched.localCost && localCost.trim() && !parsedLocalCost.ok ? 'expense-local-cost-error' : 'expense-amount-help'}
                 placeholder="0"
-                className={`w-full py-3 px-3.5 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 border font-mono font-bold text-emerald-500 text-base ${t.inputBg} ${t.cardBorder}`}
+                className={`w-full py-3 px-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 border tabular-nums font-bold text-(--travel-link) text-base ${t.inputBg} ${t.cardBorder}`}
               />
               {amountTouched.localCost && localCost.trim() && !parsedLocalCost.ok ? (
                 <p id="expense-local-cost-error" className={`mt-1 text-sm ${t.isLight ? 'text-red-700' : 'text-red-300'}`}>
@@ -1322,14 +1323,14 @@ export const ExpenseModal = ({
                 step="0.001"
                 value={rate}
                 onChange={event => setRate(event.target.value)}
-                className={`block bg-transparent outline-none font-mono text-sm mt-1 w-24 ${t.mainText}`}
+                className={`mt-1 min-h-11 w-24 rounded-xl border px-2 text-base tabular-nums ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
               />
             </div>
             <div className="text-right shrink-0">
               <span className={`text-xs font-bold block ${t.subText}`}>折合台幣</span>
               <span
                 data-testid="expense-twd-total"
-                className="text-lg font-black font-mono text-emerald-500"
+                className="text-lg font-black tabular-nums text-(--travel-link)"
               >
                 NT$ {twdCost.toLocaleString()}
               </span>
@@ -1414,7 +1415,7 @@ export const ExpenseModal = ({
                         }}
                         aria-invalid={Boolean(amountTouched[`payment:${member}`] && paymentAmounts[member] && !parseOptionalExpenseAmount(paymentAmounts[member]).ok)}
                         aria-describedby={amountTouched[`payment:${member}`] && paymentAmounts[member] && !parseOptionalExpenseAmount(paymentAmounts[member]).ok ? `expense-payment-error-${index}` : undefined}
-                        className={`min-h-11 w-28 shrink-0 rounded-lg border px-2 text-right font-mono text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
+                        className={`min-h-11 w-28 shrink-0 rounded-xl border px-2 text-right tabular-nums text-base ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
                       />
                     </div>
                     {amountTouched[`payment:${member}`] && paymentAmounts[member] && !parseOptionalExpenseAmount(paymentAmounts[member]).ok ? (
@@ -1452,7 +1453,7 @@ export const ExpenseModal = ({
                   type="button"
                   data-testid="expense-split-custom-button"
                   onClick={() => { setSplitTouched(true); setSplitType("CUSTOM"); }}
-                  className={`min-h-11 flex-1 px-3 py-2 text-xs font-bold rounded-md focus-visible:outline-2 focus-visible:outline-purple-500 ${splitType === "CUSTOM" ? "bg-purple-600 text-white" : t.subText}`}
+                  className={`min-h-11 flex-1 px-3 py-2 text-xs font-bold rounded-md focus-visible:outline-2 focus-visible:outline-blue-500 ${splitType === "CUSTOM" ? "bg-blue-600 text-white" : t.subText}`}
                 >
                   自訂金額
                 </button>
@@ -1463,7 +1464,7 @@ export const ExpenseModal = ({
 
             {splitType === "EQUAL" ? (
               <div className="space-y-3">
-                <p className={`text-[10px] ${t.subText}`}>勾選實際參與這筆消費的人員；個人消費只勾選自己。</p>
+                <p className={`text-xs ${t.subText}`}>勾選實際參與這筆消費的人員；個人消費只勾選自己。</p>
                 <div className="flex flex-wrap gap-2">
                   {validMembers.map(member => {
                     const selected = involved.includes(member);
@@ -1475,7 +1476,7 @@ export const ExpenseModal = ({
                         data-member={member}
                         aria-pressed={selected}
                         onClick={() => { setSplitTouched(true); setInvolved(selected ? involved.filter(value => value !== member) : [...involved, member]); }}
-                        className={`min-h-11 px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${selected ? "bg-blue-500/20 border-blue-500 text-blue-600" : `${t.cardBg} ${t.cardBorder} ${t.subText}`}`}
+                        className={`min-h-11 px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${selected ? "bg-blue-500/20 border-blue-500 text-(--travel-link)" : `${t.cardBg} ${t.cardBorder} ${t.subText}`}`}
                       >
                         {selected ? "✓" : "○"} {member}
                       </button>
@@ -1483,7 +1484,7 @@ export const ExpenseModal = ({
                   })}
                 </div>
                 {twdCost > 0 && involved.length > 0 ? (
-                  <p className="text-[11px] text-emerald-500 font-mono text-right font-bold">
+                  <p className="text-xs text-(--travel-link) tabular-nums text-right font-bold">
                     每人分攤約 NT$ {Math.round(twdCost / involved.length).toLocaleString()}
                   </p>
                 ) : null}
@@ -1495,7 +1496,7 @@ export const ExpenseModal = ({
                   <button
                     type="button"
                     onClick={rebalanceCustomSplit}
-                    className="min-h-11 shrink-0 rounded-lg px-2 text-xs font-bold text-purple-600 hover:underline focus-visible:outline-2 focus-visible:outline-purple-500"
+                    className="min-h-11 shrink-0 rounded-lg px-2 text-xs font-bold text-(--travel-link) hover:underline focus-visible:outline-2 focus-visible:outline-blue-500"
                   >
                     依比例重算
                   </button>
@@ -1522,7 +1523,7 @@ export const ExpenseModal = ({
                         aria-invalid={Boolean(amountTouched[`custom:${member}`] && !parsedCustomAmounts[member].ok)}
                         aria-describedby={amountTouched[`custom:${member}`] && !parsedCustomAmounts[member].ok ? `expense-custom-error-${index}` : undefined}
                         placeholder="0"
-                        className={`min-h-11 w-28 p-2.5 rounded-lg font-mono text-right outline-none focus:ring-2 focus:ring-purple-500 border text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
+                        className={`min-h-11 w-28 p-2.5 rounded-xl tabular-nums text-right outline-none focus:ring-2 focus:ring-blue-500 border text-base ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
                       />
                     </div>
                     {amountTouched[`custom:${member}`] && !parsedCustomAmounts[member].ok ? (
@@ -1537,7 +1538,7 @@ export const ExpenseModal = ({
                     <span className={`text-xs ${t.subText}`}>目前總和</span>
                     <span
                       data-testid="expense-custom-total"
-                      className={`text-sm font-bold font-mono ${Math.abs(customTotal - parsedLocalCost.value) <= 0.02 ? "text-emerald-500" : "text-red-500"}`}
+                      className={`text-sm font-bold tabular-nums ${Math.abs(customTotal - parsedLocalCost.value) <= 0.02 ? "text-(--travel-link)" : "text-red-500"}`}
                     >
                       {currency} {customTotal.toLocaleString()} / {parsedLocalCost.value.toLocaleString()}
                     </span>
@@ -1571,9 +1572,9 @@ export const ExpenseModal = ({
                   type="button"
                   data-testid="expense-duplicate-button"
                   onClick={handleDuplicate}
-                  className={`min-h-11 rounded-xl border text-xs font-bold hover:border-blue-500 hover:text-blue-500 ${t.cardBorder} ${t.mainText}`}
+                  className={`min-h-11 rounded-xl border text-xs font-bold hover:border-blue-500 hover:text-(--travel-link) ${t.cardBorder} ${t.mainText}`}
                 >
-                  📄 複製成新帳目
+                  複製成新帳目
                 </button>
                 <button
                   type="button"
@@ -1581,7 +1582,7 @@ export const ExpenseModal = ({
                   onClick={handleDelete}
                   className="min-h-11 rounded-xl border border-red-500/30 text-xs font-bold text-red-500 hover:bg-red-500 hover:text-white"
                 >
-                  🗑️ 刪除帳目
+                  刪除帳目
                 </button>
               </div>
             </details>
@@ -1606,7 +1607,7 @@ export const ExpenseModal = ({
             data-testid="expense-save-button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="min-h-12 flex-[1.4] rounded-xl bg-emerald-700 px-6 text-sm font-bold text-white shadow-lg shadow-emerald-700/25 transition-all hover:bg-emerald-800 active:scale-95 disabled:opacity-50"
+            className="min-h-12 flex-[1.4] rounded-xl bg-blue-600 px-6 text-sm font-bold text-white transition-colors hover:bg-blue-700 active:scale-95 disabled:opacity-50"
           >
             {saving ? "儲存中…" : (isEditing ? "儲存變更" : "確認新增")}
           </button>
@@ -1724,42 +1725,42 @@ export const TicketModal = ({ roomId, members, onClose, onSave, t }) => {
   return (
     <div data-testid="ticket-modal" style={{ zIndex: 9999, touchAction: 'none' }} className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden w-full max-w-[100vw]" onClick={onClose}>
       <div style={{ touchAction: 'auto' }} className={`border rounded-3xl p-6 w-full max-w-md shadow-2xl flex flex-col max-h-[90vh] animate-in zoom-in-95 ${t.modalBg} ${t.cardBorder}`} onClick={e => e.stopPropagation()}>
-        <h2 className={`text-xl font-black mb-5 flex items-center gap-2 ${t.mainText}`}>🎟️ 新增票券 / 附件</h2>
+        <h2 className={`text-xl font-black mb-5 flex items-center gap-2 ${t.mainText}`}><Icon name="ticket" />新增票券 / 附件</h2>
         <div className="overflow-y-auto pr-2 space-y-5 scrollbar-hide">
           <div>
-            <label className={`block text-[10px] font-bold mb-1 uppercase ${t.subText}`}>票券名稱 *</label>
+            <label className={`block text-xs font-bold mb-1 uppercase ${t.subText}`}>票券名稱 *</label>
             <input data-testid="ticket-title-input" value={String(title)} maxLength={80} onChange={e => setTitle(e.target.value)} className={`w-full py-2.5 px-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 border text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`} />
           </div>
           <div>
-            <label className={`block text-[10px] font-bold mb-1 uppercase ${t.subText}`}>使用分配人員</label>
+            <label className={`block text-xs font-bold mb-1 uppercase ${t.subText}`}>使用分配人員</label>
             <select data-testid="ticket-owner-select" value={String(owner)} onChange={e => setOwner(e.target.value)} className={`w-full py-2.5 px-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 border text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>
                {ownerOptions.map(opt => <option key={`opt-${opt}`} value={String(opt)}>{String(opt)}</option>)}
             </select>
           </div>
           <div className={`p-1 flex rounded-lg border mt-2 ${t.cardBg} ${t.cardBorder}`}>
             <button type="button" onClick={() => setType('image')} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${type === 'image' ? 'bg-blue-600 text-white shadow-sm' : t.subText}`}>📷 上傳檔案</button>
-            <button type="button" onClick={() => setType('link')} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${type === 'link' ? 'bg-blue-600 text-white shadow-sm' : t.subText}`}>🔗 網址連結</button>
+            <button type="button" onClick={() => setType('link')} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${type === 'link' ? 'bg-blue-600 text-white shadow-sm' : t.subText}`}>網址連結</button>
           </div>
           {type === 'image' ? (
              <div className={`p-4 rounded-xl border flex flex-col items-center justify-center gap-2 border-dashed ${t.cardBg} ${t.cardBorder}`}>
                 <input data-testid="ticket-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" onChange={handleFileChange} className={`text-xs ${t.mainText} w-full`} />
-                <p className={`text-[10px] ${t.subText}`}>僅限圖片或 PDF，單檔上限 10 MB</p>
-                {file ? <p className="text-[10px] text-emerald-500 font-bold">已選擇：{String(file.name)}（{(file.size / 1024 / 1024).toFixed(2)} MB）</p> : null}
+                <p className={`text-xs ${t.subText}`}>僅限圖片或 PDF，單檔上限 10 MB</p>
+                {file ? <p className="text-xs text-(--travel-link) font-bold">已選擇：{String(file.name)}（{(file.size / 1024 / 1024).toFixed(2)} MB）</p> : null}
              </div>
           ) : (
             <div>
-              <label className={`block text-[10px] font-bold mb-1 uppercase ${t.subText}`}>連結網址 *</label>
+              <label className={`block text-xs font-bold mb-1 uppercase ${t.subText}`}>連結網址 *</label>
               <input value={String(url)} onChange={e => setUrl(e.target.value)} placeholder="https://..." className={`w-full py-2.5 px-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 border text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`} />
             </div>
           )}
           <div>
-            <label className={`block text-[10px] font-bold mb-1 uppercase ${t.subText}`}>座位 / 備註</label>
+            <label className={`block text-xs font-bold mb-1 uppercase ${t.subText}`}>座位 / 備註</label>
             <input data-testid="ticket-memo-input" value={String(memo)} maxLength={200} onChange={e => setMemo(e.target.value)} className={`w-full py-2.5 px-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 border text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`} />
           </div>
         </div>
         <div className={`flex justify-end gap-3 mt-6 pt-5 border-t ${t.cardBorder}`}>
           <button type="button" data-testid="ticket-cancel-button" onClick={onClose} disabled={uploading} className={`px-5 py-2 text-sm font-bold opacity-70 hover:opacity-100 disabled:opacity-30 ${t.mainText}`}>取消</button>
-          <button type="button" data-testid="ticket-save-button" onClick={() => void handleSave()} disabled={uploading} className={`bg-blue-600 hover:bg-blue-500 text-white px-8 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition-all ${uploading ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}>
+          <button type="button" data-testid="ticket-save-button" onClick={() => void handleSave()} disabled={uploading} className={`bg-blue-600 hover:bg-blue-700 text-white px-8 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all ${uploading ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}>
             {uploading ? '上傳儲存中...' : '確認新增'}
           </button>
         </div>
@@ -1812,14 +1813,14 @@ export const CopyItemModal = ({ item, existingDays, onClose, onCopy, t }) => {
   return (
     <div style={{ zIndex: 9999, touchAction: 'none' }} className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity animate-in fade-in overflow-hidden w-full max-w-[100vw]" onClick={onClose}>
       <div style={{ touchAction: 'auto' }} className={`border rounded-3xl p-6 w-full max-w-xs shadow-2xl flex flex-col ${t.modalBg} ${t.cardBorder} animate-in zoom-in-95 duration-200`} onClick={e => e.stopPropagation()}>
-        <h3 className={`text-lg font-black mb-2 ${t.mainText}`}>📋 複製景點</h3>
+        <h3 className={`text-lg font-black mb-2 ${t.mainText}`}>複製景點</h3>
         <p className={`text-xs mb-4 ${t.subText}`}>將「{String(item.customName || item.name)}」複製到：</p>
         <select value={String(targetDay)} onChange={e => setTargetDay(e.target.value)} className={`w-full py-2.5 px-3 mb-6 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 border text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>
            {validDays.map(d => <option key={`cd-${d}`} value={String(d)}>{String(d)}</option>)}
         </select>
         <div className="flex justify-end gap-3">
           <button onClick={onClose} className={`px-4 py-2 text-sm font-bold opacity-70 hover:opacity-100 ${t.mainText}`}>取消</button>
-          <button onClick={() => onCopy(targetDay, item)} className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-xl text-sm font-bold shadow-md">確認複製</button>
+          <button onClick={() => onCopy(targetDay, item)} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl text-sm font-bold shadow-md">確認複製</button>
         </div>
       </div>
     </div>
@@ -2397,7 +2398,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
               placeholder={String(item.name)}
               className={`min-h-11 w-full rounded-xl border px-3 py-2 text-lg font-black outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
             />
-            <p className={`mt-2 truncate text-sm ${t.subText}`}>🗺️ 原始地標：{String(item.name)}</p>
+            <p className={`mt-2 truncate text-sm ${t.subText}`}>原始地標：{String(item.name)}</p>
           </div>
           <button type="button" aria-label="關閉景點編輯視窗" onClick={handleClose} disabled={saving} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-500/10 text-lg disabled:cursor-wait disabled:opacity-50 ${t.subText}`}>✕</button>
         </div>
@@ -2414,13 +2415,13 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                 value={String(time)}
                 onClick={e => { if ('showPicker' in e.target && typeof e.target.showPicker === 'function') e.target.showPicker(); }}
                 onChange={e => updateSchedule('time', e.target.value)}
-                className={`w-full h-11 px-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-colors border cursor-pointer text-sm appearance-none bg-transparent ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
+                className={`w-full h-11 px-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-colors border cursor-pointer text-base appearance-none ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
               />
             </div>
             <div className="min-w-0">
               <label htmlFor={stayInputId} className={`mb-1.5 flex justify-between gap-2 text-sm font-bold ${t.subText}`}>
                 <span>停留（分鐘）</span>
-                <span className="text-blue-500 font-black">{formatStayTime(stayTime)}</span>
+                <span className="text-(--travel-link) font-black">{formatStayTime(stayTime)}</span>
               </label>
               <input
                 id={stayInputId}
@@ -2432,7 +2433,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                 value={String(stayTime)}
                 onChange={e => updateSchedule('stayTime', e.target.value)}
                 placeholder="0"
-                className={`w-full h-11 px-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-sm appearance-none bg-transparent ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
+                className={`w-full h-11 px-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-base appearance-none ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
               />
             </div>
           </div>
@@ -2441,23 +2442,23 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
             {[0, 30, 60].map(mins => <button type="button" key={`qt-${mins}`} onClick={() => {if(mins===0) updateSchedule('stayTime', '0'); else handleQuickTime(mins);}} className={`min-h-11 flex-1 rounded-lg border py-1.5 text-sm font-bold transition-colors hover:opacity-80 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>{mins === 0 ? '僅經過' : mins === 60 ? '+1小時' : `+${mins}分`}</button>)}
           </div>
 
-          <div className={`p-4 rounded-xl border flex flex-col gap-3 ${t.cardBg} ${t.cardBorder}`}>
-            <p id={transportLabelId} className={`text-sm font-bold ${t.subText}`}>前往下一站的交通方式</p>
+          <div className="flex flex-col gap-3 rounded-(--travel-radius-card) bg-(--travel-canvas) p-3 sm:p-4">
+            <p id={transportLabelId} className={`flex items-center gap-2 text-sm font-bold ${t.mainText}`}><Icon name="car" size={18} className="text-(--travel-link)" />前往下一站的交通方式</p>
             <div className="flex min-w-0 flex-wrap gap-3">
-              <select name="place-next-leg-mode" aria-labelledby={transportLabelId} value={String(legMode)} onChange={e => updateSchedule('legMode', e.target.value)} style={{ colorScheme: t.isLight ? 'light' : 'dark' }} className={`min-w-0 grow basis-40 h-11 px-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-sm font-bold bg-transparent ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>
-                <option value="AUTO">🚗 自動估算車程</option>
-                <option value="DRIVE">🚗 自行設定車程</option>
-                <option value="FLIGHT">✈️ 搭乘飛機</option>
-                <option value="TRAIN">🚅 火車／高鐵</option>
-                <option value="TRANSIT">🚇 大眾運輸</option>
-                <option value="WALK">🚶 步行前往</option>
+              <select name="place-next-leg-mode" aria-labelledby={transportLabelId} value={String(legMode)} onChange={e => updateSchedule('legMode', e.target.value)} style={{ colorScheme: t.isLight ? 'light' : 'dark' }} className={`min-w-0 grow basis-40 h-11 px-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-base font-medium ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>
+                <option value="AUTO">自動估算車程</option>
+                <option value="DRIVE">自行設定車程</option>
+                <option value="FLIGHT">搭乘飛機</option>
+                <option value="TRAIN">火車／高鐵</option>
+                <option value="TRANSIT">大眾運輸</option>
+                <option value="WALK">步行前往</option>
               </select>
               {legMode !== 'AUTO' ? (
                 <div className="relative min-w-0 grow basis-24">
                   <input name="place-next-leg-minutes" aria-label="前往下一站所需分鐘" type="number" inputMode="numeric" required min="0" max="1440" step="1"
                     aria-invalid={invalidMinutes} aria-describedby={invalidMinutes ? travelErrorId : undefined}
-                    value={String(legMins)} onChange={e => updateSchedule('legMins', e.target.value)} placeholder="分鐘" className={`w-full h-11 px-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-sm text-right pr-6 appearance-none bg-transparent ${t.inputBg} ${t.cardBorder} ${t.mainText}`} />
-                  <span className={`absolute right-2 top-3.5 text-[10px] ${t.subText}`}>分</span>
+                    value={String(legMins)} onChange={e => updateSchedule('legMins', e.target.value)} placeholder="分鐘" className={`w-full h-11 px-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors border text-base text-right pr-6 appearance-none ${t.inputBg} ${t.cardBorder} ${t.mainText}`} />
+                  <span className={`absolute right-2 top-3 text-xs ${t.subText}`}>分</span>
                 </div>
               ) : null}
             </div>
@@ -2480,8 +2481,8 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
           <div className={`rounded-2xl border overflow-hidden ${t.cardBg} ${t.cardBorder}`}>
             <button type="button" data-testid="place-resources-toggle" onClick={() => setShowResources((value) => !value)} className="flex min-h-14 w-full min-w-0 items-center justify-between gap-3 p-4 text-left">
               <div className="min-w-0 flex-1">
-                <p className={`text-xs font-black ${t.mainText}`}>🗂️ 照片與快速資料</p>
-                <p className={`text-[10px] mt-1 ${t.subText}`}>{resourceSummary}</p>
+                <p className={`text-sm font-bold ${t.mainText}`}>照片與快速資料</p>
+                <p className={`text-xs mt-1 ${t.subText}`}>{resourceSummary}</p>
               </div>
               <span className={`shrink-0 text-sm ${t.subText}`}>{showResources ? '收起 ▲' : '展開 ▼'}</span>
             </button>
@@ -2490,8 +2491,8 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
               <div className={`min-w-0 p-4 pt-0 border-t space-y-4 overflow-x-hidden ${t.cardBorder}`}>
                 <div>
                   <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
-                    <label className={`text-[10px] font-bold uppercase tracking-wider ${t.subText}`}>景點封面照片</label>
-                    <span className={`shrink-0 text-right text-[10px] ${t.subText}`}>JPG／PNG／WebP，最多 5 MB</span>
+                    <label className={`text-xs font-bold tracking-wide ${t.subText}`}>景點封面照片</label>
+                    <span className={`shrink-0 text-right text-xs ${t.subText}`}>JPG／PNG／WebP，最多 5 MB</span>
                   </div>
                   {visiblePhotoUrl ? (
                     <div className="relative rounded-xl overflow-hidden border aspect-video bg-black/5">
@@ -2525,11 +2526,11 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                 <div className={`rounded-xl border p-3 ${t.inputBg} ${t.cardBorder}`}>
                   <div className="flex items-center justify-between gap-3 mb-2">
                     <div>
-                      <label className={`block text-[10px] font-bold uppercase tracking-wider ${t.subText}`}>定位與導航</label>
-                      <p className={`text-[10px] mt-1 ${t.subText}`}>留空時使用此景點座標；也可貼上店家提供的 Google Maps／Apple Maps 定位網址。</p>
+                      <label className={`block text-xs font-bold tracking-wide ${t.subText}`}>定位與導航</label>
+                      <p className={`text-xs mt-1 ${t.subText}`}>留空時使用此景點座標；也可貼上店家提供的 Google Maps／Apple Maps 定位網址。</p>
                     </div>
                     {navigationUrl ? (
-                      <button type="button" onClick={() => setNavigationUrl('')} className={`min-h-10 px-3 rounded-xl border text-[10px] font-bold shrink-0 ${t.cardBorder} ${t.mainText}`}>
+                      <button type="button" onClick={() => setNavigationUrl('')} className={`min-h-10 px-3 rounded-xl border text-xs font-bold shrink-0 ${t.cardBorder} ${t.mainText}`}>
                         使用座標
                       </button>
                     ) : null}
@@ -2547,7 +2548,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                       className={`h-11 flex-1 min-w-0 px-3 rounded-xl border text-sm ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
                     />
                     {normalizeHttpUrl(navigationUrl) ? (
-                      <button type="button" onClick={() => openExternalUrl(normalizeHttpUrl(navigationUrl))} className="min-h-11 shrink-0 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
+                      <button type="button" onClick={() => openExternalUrl(normalizeHttpUrl(navigationUrl))} className="min-h-11 shrink-0 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-700">
                         預覽
                       </button>
                     ) : null}
@@ -2557,10 +2558,10 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <div>
-                      <label className={`block text-[10px] font-bold uppercase tracking-wider ${t.subText}`}>菜單與快速資料</label>
-                      <p className={`text-[10px] mt-1 ${t.subText}`}>封面只放一張代表照；菜單照片可多張並在 App 內滑動查看。</p>
+                      <label className={`block text-xs font-bold tracking-wide ${t.subText}`}>菜單與快速資料</label>
+                      <p className={`text-xs mt-1 ${t.subText}`}>封面只放一張代表照；菜單照片可多張並在 App 內滑動查看。</p>
                     </div>
-                    <span className={`text-[10px] shrink-0 ${t.subText}`}>{resources.length}/{MAX_PLACE_RESOURCES}</span>
+                    <span className={`text-xs shrink-0 ${t.subText}`}>{resources.length}/{MAX_PLACE_RESOURCES}</span>
                   </div>
 
                   {resources.length > 0 ? (
@@ -2611,16 +2612,16 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                               className="flex-1 min-w-0 text-left"
                             >
                               <p className={`text-xs font-bold truncate ${t.mainText}`}>{resource.title}</p>
-                              <p className={`text-[10px] truncate mt-0.5 ${pendingUpload ? 'text-amber-500' : t.subText}`}>{detailText}</p>
+                              <p className={`text-xs truncate mt-0.5 ${pendingUpload ? 'text-amber-500' : t.subText}`}>{detailText}</p>
                             </button>
-                            <button type="button" onClick={() => handleEditResource(resource)} className={`w-10 h-10 rounded-xl ${t.subText}`} title="編輯資料">✏️</button>
-                            <button type="button" data-testid="place-resource-remove-button" onClick={() => handleRemoveResource(resource.id)} className="w-10 h-10 rounded-xl text-red-500" title="移除資料">✕</button>
+                            <button type="button" onClick={() => handleEditResource(resource)} className={`grid size-11 place-items-center rounded-xl ${t.subText}`} title="編輯資料"><Icon name="edit" size={17} /></button>
+                            <button type="button" data-testid="place-resource-remove-button" onClick={() => handleRemoveResource(resource.id)} className="grid size-11 place-items-center rounded-xl text-red-700 dark:text-red-200" title="移除資料"><Icon name="trash" size={17} /></button>
                           </div>
                         );
                       })}
                     </div>
                   ) : (
-                    <p className={`text-[11px] mb-3 ${t.subText}`}>可加入多張菜單照片、PDF 菜單、訂位頁、推薦文章或官網。</p>
+                    <p className={`text-xs mb-3 ${t.subText}`}>可加入多張菜單照片、PDF 菜單、訂位頁、推薦文章或官網。</p>
                   )}
 
                   <div className={`rounded-xl border p-1 grid grid-cols-3 gap-1 mb-2 ${t.inputBg} ${t.cardBorder}`}>
@@ -2628,24 +2629,24 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                       type="button"
                       data-testid="place-resource-mode-image-button"
                       onClick={() => { resetResourceDrafts(); setResourceAddMode('image'); }}
-                      className={`min-h-10 rounded-lg text-xs font-bold ${resourceAddMode === 'image' ? 'bg-violet-600 text-white shadow-sm' : t.subText}`}
+                      className={`min-h-11 rounded-lg text-xs font-bold ${resourceAddMode === 'image' ? 'bg-blue-600 text-white shadow-sm' : t.subText}`}
                     >
-                      🖼️ 圖片
+                      圖片
                     </button>
                     <button
                       type="button"
                       data-testid="place-resource-mode-pdf-button"
                       onClick={() => { resetResourceDrafts(); setResourceAddMode('pdf'); }}
-                      className={`min-h-10 rounded-lg text-xs font-bold ${resourceAddMode === 'pdf' ? 'bg-red-600 text-white shadow-sm' : t.subText}`}
+                      className={`min-h-11 rounded-lg text-xs font-bold ${resourceAddMode === 'pdf' ? 'bg-blue-600 text-white shadow-sm' : t.subText}`}
                     >
-                      📄 PDF
+                      PDF
                     </button>
                     <button
                       type="button"
                       onClick={() => { resetResourceDrafts(); setResourceAddMode('link'); }}
-                      className={`min-h-10 rounded-lg text-xs font-bold ${resourceAddMode === 'link' ? 'bg-blue-600 text-white shadow-sm' : t.subText}`}
+                      className={`min-h-11 rounded-lg text-xs font-bold ${resourceAddMode === 'link' ? 'bg-blue-600 text-white shadow-sm' : t.subText}`}
                     >
-                      🔗 網址
+                      網址
                     </button>
                   </div>
 
@@ -2664,18 +2665,18 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                           <span className={`block text-xs font-bold truncate ${t.mainText}`}>
                             {imageDraft.file?.name || (editingResourceId && editingResourceKind === 'image' ? '保留目前圖片；點此可替換' : '選擇菜單或參考圖片')}
                           </span>
-                          <span className={`block text-[10px] mt-1 ${t.subText}`}>
+                          <span className={`block text-xs mt-1 ${t.subText}`}>
                             {imageDraft.file ? `${formatFileSize(imageDraft.file.size)}・儲存景點時上傳` : 'JPG／PNG／WebP，最多 5 MB'}
                           </span>
                         </span>
                         <input data-testid="place-resource-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageResourceChange} className="hidden" />
                       </label>
 
-                      <p className={`text-[10px] leading-relaxed ${t.subText}`}>菜單照片可在相簿左右滑動查看。</p>
+                      <p className={`text-xs leading-relaxed ${t.subText}`}>菜單照片可在相簿左右滑動查看。</p>
 
                       <div className="flex gap-2">
                         {editingResourceId && editingResourceKind === 'image' ? <button type="button" onClick={resetResourceDrafts} className={`min-h-11 px-4 rounded-xl border text-xs font-bold ${t.cardBorder} ${t.mainText}`}>取消編輯</button> : null}
-                        <button type="button" data-testid="place-resource-image-add-button" onClick={handleSaveImageResource} className="flex-1 min-h-11 rounded-xl bg-violet-600 text-white text-xs font-bold">
+                        <button type="button" data-testid="place-resource-image-add-button" onClick={handleSaveImageResource} className="flex-1 min-h-11 rounded-xl bg-blue-600 text-white text-xs font-bold">
                           {editingResourceId && editingResourceKind === 'image' ? '更新圖片資料' : '＋ 加入圖片'}
                         </button>
                       </div>
@@ -2711,18 +2712,18 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
                           <span className={`block text-xs font-bold truncate ${t.mainText}`}>
                             {pdfDraft.file?.name || (editingResourceId && editingResourceKind === 'file' ? '保留目前 PDF；點此可替換' : '選擇菜單或參考 PDF')}
                           </span>
-                          <span className={`block text-[10px] mt-1 ${t.subText}`}>
+                          <span className={`block text-xs mt-1 ${t.subText}`}>
                             {pdfDraft.file ? `${formatFileSize(pdfDraft.file.size)}・儲存景點時上傳` : '僅支援 PDF，最多 15 MB'}
                           </span>
                         </span>
                         <input data-testid="place-resource-pdf-input" type="file" accept="application/pdf,.pdf" onChange={handlePdfChange} className="hidden" />
                       </label>
 
-                      <p className={`text-[10px] leading-relaxed ${t.subText}`}>儲存後可從「菜單」或「資料」開啟 PDF。</p>
+                      <p className={`text-xs leading-relaxed ${t.subText}`}>儲存後可從「菜單」或「資料」開啟 PDF。</p>
 
                       <div className="flex gap-2">
                         {editingResourceId && editingResourceKind === 'file' ? <button type="button" onClick={resetResourceDrafts} className={`min-h-11 px-4 rounded-xl border text-xs font-bold ${t.cardBorder} ${t.mainText}`}>取消編輯</button> : null}
-                        <button type="button" data-testid="place-resource-pdf-add-button" onClick={handleSavePdfResource} className="min-h-11 flex-1 rounded-xl bg-red-600 text-xs font-bold text-white hover:bg-red-700">
+                        <button type="button" data-testid="place-resource-pdf-add-button" onClick={handleSavePdfResource} className="min-h-11 flex-1 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700">
                           {editingResourceId && editingResourceKind === 'file' ? '更新 PDF 資料' : '＋ 加入 PDF'}
                         </button>
                       </div>
@@ -2734,7 +2735,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
           </div>
 
           <div>
-            <label className={`block text-[10px] font-bold mb-2 uppercase tracking-wider ${t.subText}`}>快速狀態標籤</label>
+            <label className={`block text-xs font-bold mb-2 uppercase tracking-wider ${t.subText}`}>快速狀態標籤</label>
             <div className="flex flex-wrap gap-2">
               {TAG_OPTIONS.map(tag => {
                 const isActive = tags.includes(tag);
@@ -2749,7 +2750,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
         </div>
         <div className={`flex justify-end gap-3 mt-4 pt-4 border-t shrink-0 pb-[max(0px,env(safe-area-inset-bottom))] ${t.cardBorder}`}>
           <button type="button" onClick={handleClose} disabled={saving} className={`min-h-11 px-5 text-sm font-bold transition-opacity opacity-70 hover:opacity-100 ${t.mainText}`}>取消</button>
-          <button type="button" data-testid="save-place-button" onClick={() => void handleSave()} disabled={saving || invalidMinutes} className="min-h-11 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-8 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 active:scale-95 transition-all">
+          <button type="button" data-testid="save-place-button" onClick={() => void handleSave()} disabled={saving || invalidMinutes} className="min-h-11 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-8 rounded-xl text-sm font-bold shadow-sm active:scale-95 transition-all">
             {saving ? (hasPendingUploads ? `上傳中 ${uploadProgress}%` : '儲存中…') : '儲存變更'}
           </button>
         </div>
@@ -2892,8 +2893,8 @@ export const MemoViewModal = ({ item, onClose, t }) => {
       <div style={{ touchAction: 'auto' }} className={`border rounded-3xl p-6 w-full max-w-sm shadow-2xl flex flex-col max-h-[85vh] ${t.modalBg} ${t.cardBorder} animate-in zoom-in-95 duration-200`} onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-start mb-4 border-b pb-4 shrink-0">
           <div className="flex-1 min-w-0 pr-4">
-            <h3 className={`text-lg font-black leading-tight truncate ${t.mainText}`}>📝 {String(displayName)}</h3>
-            <p className={`text-[10px] mt-1 ${t.subText}`}>筆記與備註</p>
+            <h3 className={`text-lg font-black leading-tight truncate ${t.mainText}`}>{String(displayName)}</h3>
+            <p className={`text-xs mt-1 ${t.subText}`}>筆記與備註</p>
           </div>
           <button onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center bg-slate-500/10 hover:bg-red-500 hover:text-white transition-colors shrink-0 ${t.subText}`}>✕</button>
         </div>
@@ -2901,7 +2902,7 @@ export const MemoViewModal = ({ item, onClose, t }) => {
           <p className={`text-sm whitespace-pre-wrap wrap-break-word leading-relaxed ${t.mainText}`}>{String(item.memo)}</p>
         </div>
         <div className="mt-6 flex justify-end shrink-0">
-           <button onClick={onClose} className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-2.5 rounded-xl text-sm font-bold shadow-md active:scale-95 transition-all">關閉</button>
+           <button onClick={onClose} className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2.5 rounded-xl text-sm font-bold shadow-md active:scale-95 transition-all">關閉</button>
         </div>
       </div>
     </div>
@@ -2930,9 +2931,9 @@ export const PlaceDetailsModal = ({ place, onClose, onAdd, exploreOriginItem, da
             <div className="flex items-center flex-wrap gap-2 mt-3">
               {place.rating ? <span className="bg-orange-500/10 text-orange-600 px-2 py-0.5 rounded-md text-xs font-bold border border-orange-500/20">⭐ {String(place.rating)}</span> : null}
               {place.user_ratings_total ? <span className={`text-sm font-bold ${t.subText}`}>({String(place.user_ratings_total)} 則評論)</span> : null}
-              {place.website ? <a href={safeUrlFormatter(place.website)} target="_blank" rel="noreferrer" className="ml-2 text-sm font-bold text-blue-500 hover:underline">🌐 官方網站</a> : null}
+              {place.website ? <a href={safeUrlFormatter(place.website)} target="_blank" rel="noreferrer" className="ml-2 text-sm font-bold text-(--travel-link) hover:underline">官方網站</a> : null}
             </div>
-            {isFetching ? <p className="text-xs text-blue-500 mt-2 font-bold animate-pulse">讀取照片與評論中…</p> : null}
+            {isFetching ? <p className="text-xs text-(--travel-link) mt-2 font-bold animate-pulse">讀取照片與評論中…</p> : null}
           </div>
           <button type="button" aria-label="關閉景點詳情" onClick={onClose} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-500/10 text-xl transition-colors hover:bg-red-500 hover:text-white ${t.subText}`}>✕</button>
         </div>
@@ -2957,7 +2958,7 @@ export const PlaceDetailsModal = ({ place, onClose, onAdd, exploreOriginItem, da
                       <img src={review.profile_photo_url} alt="avatar" className="w-8 h-8 rounded-full shadow-sm" />
                       <div>
                         <p className={`text-sm font-bold ${t.mainText}`}>{String(review.author_name)}</p>
-                        <p className={`text-[10px] ${t.subText}`}>{String(review.relative_time_description)} • ⭐ {String(review.rating)}</p>
+                        <p className={`text-xs ${t.subText}`}>{String(review.relative_time_description)} • ⭐ {String(review.rating)}</p>
                       </div>
                     </div>
                     <p className={`line-clamp-3 text-sm leading-relaxed opacity-90 wrap-break-word ${t.mainText}`}>{String(review.text)}</p>
@@ -2968,11 +2969,11 @@ export const PlaceDetailsModal = ({ place, onClose, onAdd, exploreOriginItem, da
           ) : null}
           {place.geometry && place.geometry.location ? (
             <div className="flex gap-2">
-              <button onClick={() => window.open(safeUrlFormatter(place.url || ''), '_blank')} className={`flex-1 py-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-colors hover:border-blue-500 hover:text-blue-500 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>
-                🗺️ 地圖資訊
+              <button onClick={() => window.open(safeUrlFormatter(place.url || ''), '_blank')} className={`flex-1 py-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-colors hover:border-blue-500 hover:text-(--travel-link) ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>
+                <Icon name="map" size={17} />地圖資訊
               </button>
-              <button onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${place.geometry.location.lat()},${place.geometry.location.lng()}`, '_blank')} className={`flex-1 py-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-colors hover:border-emerald-500 hover:text-emerald-500 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>
-                🧭 開始導航
+              <button onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${place.geometry.location.lat()},${place.geometry.location.lng()}`, '_blank')} className={`flex-1 py-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-colors hover:border-blue-500 hover:text-(--travel-link) ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>
+                <Icon name="location" size={17} />開始導航
               </button>
             </div>
           ) : null}
@@ -2983,16 +2984,16 @@ export const PlaceDetailsModal = ({ place, onClose, onAdd, exploreOriginItem, da
              <p className={`mb-2 text-sm font-bold ${t.subText}`}>將加入 {String(dayTitle)}</p>
              {exploreOriginItem ? (
                 <div className="flex gap-2">
-                  <button type="button" disabled={isAdding} aria-busy={isAdding} onClick={() => onAdd(place, 'before')} className="min-h-11 flex-1 rounded-xl bg-blue-600 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500 active:scale-95 disabled:cursor-wait disabled:opacity-60">
+                  <button type="button" disabled={isAdding} aria-busy={isAdding} onClick={() => onAdd(place, 'before')} className="min-h-11 flex-1 rounded-xl bg-blue-600 px-3 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 active:scale-95 disabled:cursor-wait disabled:opacity-60">
                     {isAdding ? '加入中…' : `加在「${String(exploreOriginItem.customName || exploreOriginItem.name).substring(0,6)}…」前`}
                   </button>
-                  <button type="button" disabled={isAdding} aria-busy={isAdding} onClick={() => onAdd(place, 'after')} className="min-h-11 flex-1 rounded-xl bg-emerald-700 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/25 transition-colors hover:bg-emerald-800 active:scale-95 disabled:cursor-wait disabled:opacity-60">
+                  <button type="button" disabled={isAdding} aria-busy={isAdding} onClick={() => onAdd(place, 'after')} className="min-h-11 flex-1 rounded-xl bg-blue-600 px-3 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 active:scale-95 disabled:cursor-wait disabled:opacity-60">
                     {isAdding ? '加入中…' : `加在「${String(exploreOriginItem.customName || exploreOriginItem.name).substring(0,6)}…」後`}
                   </button>
                 </div>
               ) : (
-                <button type="button" disabled={isAdding} aria-busy={isAdding} onClick={() => onAdd(place, 'end')} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 text-base font-bold text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500 active:scale-95 disabled:cursor-wait disabled:opacity-60">
-                  <span aria-hidden="true">➕</span> {isAdding ? '加入中…' : `加入 ${dayTitle} 行程`}
+                <button type="button" disabled={isAdding} aria-busy={isAdding} onClick={() => onAdd(place, 'end')} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 text-base font-bold text-white shadow-sm transition-colors hover:bg-blue-700 active:scale-95 disabled:cursor-wait disabled:opacity-60">
+                  <Icon name="plus" size={17} /> {isAdding ? '加入中…' : `加入 ${dayTitle} 行程`}
                 </button>
               )}
               {isAdding ? <p role="status" className={`mt-2 text-sm font-bold ${t.subText}`}>正在儲存景點，請稍候…</p> : null}
@@ -3093,7 +3094,7 @@ const ChecklistItemEditorModal = ({
         <header className={`px-5 md:px-6 pt-3 md:pt-6 pb-4 border-b shrink-0 ${t.headerBg} ${t.cardBorder}`}>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className={`text-[10px] font-black tracking-widest uppercase ${actualScope === 'shared' ? 'text-blue-500' : 'text-purple-500'}`}>
+              <p className={`text-xs font-black tracking-widest uppercase text-(--travel-link)`}>
                 {actualScope === 'shared' ? '共用項目' : `${owner || actor} 的個人項目`}
               </p>
               <h3 id="checklist-item-editor-title" className={`text-xl font-black mt-1 ${t.mainText}`}>
@@ -3115,7 +3116,7 @@ const ChecklistItemEditorModal = ({
           <section>
             <div className="flex items-center justify-between gap-3 mb-2">
               <label htmlFor="checklist-item-text" className={`text-xs font-black ${t.mainText}`}>項目內容</label>
-              <span className={`text-[10px] font-mono ${trimmedText.length > 180 ? 'text-amber-500' : t.subText}`}>{String(text || '').length}/200</span>
+              <span className={`text-xs tabular-nums ${trimmedText.length > 180 ? 'text-amber-500' : t.subText}`}>{String(text || '').length}/200</span>
             </div>
             <textarea
               id="checklist-item-text"
@@ -3162,7 +3163,7 @@ const ChecklistItemEditorModal = ({
             >
               <span>
                 <strong className="block text-sm">更多設定</strong>
-                <span className={`block text-[10px] mt-0.5 ${t.subText}`}>
+                <span className={`block text-xs mt-0.5 ${t.subText}`}>
                   {categoryInfo?.icon} {categoryInfo?.label}
                   {actualScope === 'shared' ? `・${assignee === '所有人' ? '所有人負責' : `${assignee} 負責`}` : ''}
                   {important ? '・重要' : ''}
@@ -3195,7 +3196,7 @@ const ChecklistItemEditorModal = ({
                 >
                   <span>
                     <strong className={`block text-sm ${important ? 'text-amber-600' : t.mainText}`}>⭐ 標記為重要</strong>
-                    <span className={`block text-[10px] mt-0.5 ${t.subText}`}>重要項目會優先排列並加上醒目提示。</span>
+                    <span className={`block text-xs mt-0.5 ${t.subText}`}>重要項目會優先排列並加上醒目提示。</span>
                   </span>
                   <span className={`w-11 h-6 p-0.5 rounded-full transition-colors ${important ? 'bg-amber-500' : 'bg-slate-400/40'}`}>
                     <span className={`block w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${important ? 'translate-x-5' : ''}`} />
@@ -3233,7 +3234,7 @@ const ChecklistItemEditorModal = ({
             type="button"
             onClick={validateAndSave}
             disabled={!canSave}
-            className={`flex-[1.4] min-h-12 rounded-xl text-sm font-black text-white shadow-lg transition-all ${canSave ? `${actualScope === 'shared' ? 'bg-blue-600 hover:bg-blue-500 shadow-blue-500/25' : 'bg-purple-600 hover:bg-purple-500 shadow-purple-500/25'} active:scale-95` : 'bg-slate-400 opacity-60 cursor-not-allowed'}`}
+            className={`flex-[1.4] min-h-12 rounded-xl text-sm font-black text-white shadow-lg transition-all ${canSave ? 'bg-blue-600 hover:bg-blue-700 active:scale-[0.98]' : 'bg-slate-400 opacity-60 cursor-not-allowed'}`}
           >
             {isEditing ? '儲存變更' : '＋ 加入清單'}
           </button>
@@ -3384,7 +3385,7 @@ export const ChecklistModal = ({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl">✅</span>
+                  <Icon name="checkCircle" size={22} className="text-(--travel-link)" />
                   <h2 id="checklist-modal-title" className={`text-xl md:text-2xl font-black ${t.mainText}`}>行前清單</h2>
                 </div>
               </div>
@@ -3392,7 +3393,7 @@ export const ChecklistModal = ({
                 <button
                   type="button"
                   onClick={openCreateEditor}
-                  className={`min-h-11 px-3.5 md:px-4 rounded-xl text-sm font-black text-white shadow-md active:scale-95 transition-all ${scope === 'shared' ? 'bg-blue-600 hover:bg-blue-500 shadow-blue-500/25' : 'bg-purple-600 hover:bg-purple-500 shadow-purple-500/25'}`}
+                  className={`min-h-11 px-3.5 md:px-4 rounded-xl text-sm font-black text-white shadow-md active:scale-95 transition-all bg-blue-600 hover:bg-blue-700`}
                 >
                   ＋ 新增
                 </button>
@@ -3413,13 +3414,13 @@ export const ChecklistModal = ({
                   <span className={`text-xs font-bold ${t.mainText}`}>
                     {scope === 'shared' ? '共用清單進度' : `${viewedMember || '未選擇旅伴'} 的進度`}
                   </span>
-                  <span className={`text-xs font-mono font-black ${progressPercent === 100 && totalCount > 0 ? 'text-emerald-500' : t.subText}`}>
+                  <span className={`text-xs tabular-nums font-black ${progressPercent === 100 && totalCount > 0 ? 'text-(--travel-link)' : t.subText}`}>
                     {completedCount}/{totalCount}・{progressPercent}%
                   </span>
                 </div>
                 <div className="h-2.5 rounded-full overflow-hidden bg-slate-500/15">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ${progressPercent === 100 && totalCount > 0 ? 'bg-emerald-500' : scope === 'shared' ? 'bg-blue-600' : 'bg-purple-600'}`}
+                    className={`h-full rounded-full transition-all duration-500 ${progressPercent === 100 && totalCount > 0 ? 'bg-emerald-500' : 'bg-blue-600'}`}
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
@@ -3455,14 +3456,14 @@ export const ChecklistModal = ({
               <button
                 type="button"
                 onClick={() => { setScope('personal'); setFilter('open'); setCategoryFilter('all'); setShowTemplates(false); }}
-                className={`min-h-11 px-3 rounded-xl text-sm font-black transition-all ${scope === 'personal' ? 'bg-purple-600 text-white shadow-md' : t.subText}`}
+                className={`min-h-11 px-3 rounded-xl text-sm font-black transition-all ${scope === 'personal' ? 'bg-blue-600 text-white shadow-md' : t.subText}`}
               >
                 👤 個人清單
               </button>
             </div>
 
             {scope === 'personal' ? (
-              <div className="rounded-xl border border-purple-500/20 bg-purple-500/10 px-3 py-2 text-[11px] leading-5 text-purple-600 shrink-0">
+              <div className="rounded-xl border border-blue-500/20 bg-(--travel-wash) px-3 py-2 text-xs leading-5 text-(--travel-link) shrink-0">
                 個人清單僅依旅伴分類，不是私密空間；有此旅程存取權的成員仍可查看。
               </div>
             ) : null}
@@ -3478,7 +3479,7 @@ export const ChecklistModal = ({
                     key={`checklist-filter-${option.id}`}
                     type="button"
                     onClick={() => setFilter(option.id)}
-                    className={`min-h-10 px-2 rounded-lg text-[11px] md:text-xs font-bold whitespace-nowrap ${filter === option.id ? 'bg-slate-700 text-white shadow-sm' : t.subText}`}
+                    className={`min-h-10 px-2 rounded-lg text-xs font-bold whitespace-nowrap ${filter === option.id ? 'bg-slate-700 text-white shadow-sm' : t.subText}`}
                   >
                     {option.label}
                   </button>
@@ -3498,7 +3499,7 @@ export const ChecklistModal = ({
                 <button
                   type="button"
                   onClick={() => setShowTemplates(value => !value)}
-                  className={`min-h-11 px-3 rounded-xl border text-xs font-bold whitespace-nowrap transition-colors ${showTemplates ? 'bg-indigo-600 border-indigo-600 text-white' : `${t.cardBg} ${t.cardBorder} ${t.mainText}`}`}
+                  className={`min-h-11 px-3 rounded-xl border text-xs font-bold whitespace-nowrap transition-colors ${showTemplates ? 'bg-blue-600 border-blue-600 text-white' : `${t.cardBg} ${t.cardBorder} ${t.mainText}`}`}
                 >
                   ✨ 範本
                 </button>
@@ -3510,9 +3511,9 @@ export const ChecklistModal = ({
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div>
                     <p className={`text-sm font-black ${t.mainText}`}>{scope === 'shared' ? '共用行前基本範本' : `${viewedMember || '未選擇旅伴'} 的個人行李範本`}</p>
-                    <p className={`text-[10px] mt-1 leading-5 ${t.subText}`}>僅加入尚未存在的項目。</p>
+                    <p className={`text-xs mt-1 leading-5 ${t.subText}`}>僅加入尚未存在的項目。</p>
                   </div>
-                  <button type="button" onClick={handleTemplateInsert} className="min-h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-md active:scale-95">
+                  <button type="button" onClick={handleTemplateInsert} className="min-h-11 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md active:scale-95">
                     加入範本項目
                   </button>
                 </div>
@@ -3534,8 +3535,8 @@ export const ChecklistModal = ({
                   </p>
                   {filter !== 'done' ? (
                     <div className="flex flex-wrap justify-center gap-2 mt-4">
-                      <button type="button" onClick={openCreateEditor} className={`min-h-11 px-4 rounded-xl text-white text-xs font-black shadow-md ${scope === 'shared' ? 'bg-blue-600' : 'bg-purple-600'}`}>＋ 新增項目</button>
-                      <button type="button" onClick={() => setShowTemplates(true)} className="min-h-11 px-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-600 text-xs font-black">✨ 使用範本</button>
+                      <button type="button" onClick={openCreateEditor} className={`min-h-11 px-4 rounded-xl text-white text-xs font-black shadow-md bg-blue-600`}>＋ 新增項目</button>
+                      <button type="button" onClick={() => setShowTemplates(true)} className="min-h-11 px-4 rounded-xl border border-blue-500/30 bg-blue-500/10 text-(--travel-link) text-xs font-black">✨ 使用範本</button>
                     </div>
                   ) : null}
                 </div>
@@ -3561,7 +3562,7 @@ export const ChecklistModal = ({
                         aria-label={item.completed ? '標記為未完成' : '標記為已完成'}
                         className="min-w-11 min-h-11 shrink-0 flex items-center justify-center"
                       >
-                        <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm font-black transition-all ${item.completed ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-slate-400/60 hover:border-emerald-500'}`}>
+                        <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm font-black transition-all ${item.completed ? 'border-emerald-700 bg-blue-600 text-white' : 'border-slate-400/60 hover:border-blue-500'}`}>
                           {item.completed ? '✓' : ''}
                         </span>
                       </button>
@@ -3577,17 +3578,17 @@ export const ChecklistModal = ({
                           {String(item.text)}
                         </p>
                         <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                          <span className={`text-[10px] px-2 py-1 rounded-lg border ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
+                          <span className={`text-xs px-2 py-1 rounded-lg border ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
                             {category.icon} {category.label}
                           </span>
                           {item.scope === 'shared' ? (
-                            <span className="text-[10px] px-2 py-1 rounded-lg border border-blue-500/20 bg-blue-500/10 text-blue-600">
+                            <span className="text-xs px-2 py-1 rounded-lg border border-blue-500/20 bg-blue-500/10 text-(--travel-link)">
                               {item.assignee === '所有人' ? '👥 所有人' : `👤 ${String(item.assignee || '未分配')}`}
                             </span>
                           ) : (
-                            <span className="text-[10px] px-2 py-1 rounded-lg border border-purple-500/20 bg-purple-500/10 text-purple-600">👤 {String(item.owner || '')}</span>
+                            <span className="text-xs px-2 py-1 rounded-lg border border-blue-500/20 bg-(--travel-wash) text-(--travel-link)">👤 {String(item.owner || '')}</span>
                           )}
-                          {item.completed && item.completedBy ? <span className={`text-[10px] ${t.subText}`}>由 {String(item.completedBy)} 完成</span> : null}
+                          {item.completed && item.completedBy ? <span className={`text-xs ${t.subText}`}>由 {String(item.completedBy)} 完成</span> : null}
                         </div>
                       </button>
 
@@ -3604,9 +3605,9 @@ export const ChecklistModal = ({
                           type="button"
                           onClick={() => openEditEditor(item)}
                           aria-label="編輯項目"
-                          className={`min-w-11 min-h-11 rounded-xl flex items-center justify-center hover:text-blue-500 transition-colors ${t.subText}`}
+                          className={`min-w-11 min-h-11 rounded-xl flex items-center justify-center hover:text-(--travel-link) transition-colors ${t.subText}`}
                         >
-                          ✏️
+                          <Icon name="edit" size={18} />
                         </button>
                       </div>
                     </div>
@@ -3620,7 +3621,7 @@ export const ChecklistModal = ({
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
             className={`px-4 md:px-6 pt-3 md:py-4 border-t shrink-0 flex items-center justify-end gap-2 md:gap-3 ${t.headerBg} ${t.cardBorder}`}
           >
-            <p className={`hidden md:block mr-auto text-[10px] leading-5 ${t.subText}`}>完成項目預設收起；切換「全部」或「已完成」即可查看與復原。</p>
+            <p className={`hidden md:block mr-auto text-xs leading-5 ${t.subText}`}>完成項目預設收起；切換「全部」或「已完成」即可查看與復原。</p>
             {completedCount > 0 ? (
               <button
                 type="button"
@@ -3634,7 +3635,7 @@ export const ChecklistModal = ({
                 清除已完成
               </button>
             ) : null}
-            <button type="button" onClick={onClose} className="min-h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-black shadow-md active:scale-95">完成</button>
+            <button type="button" onClick={onClose} className="min-h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-black shadow-md active:scale-95">完成</button>
           </footer>
         </div>
       </div>
@@ -3700,26 +3701,26 @@ export const ExportItineraryModal = ({
       >
         <header className={`sticky top-0 z-10 flex items-start justify-between gap-4 p-5 md:p-6 border-b backdrop-blur-xl ${t.headerBg} ${t.cardBorder}`}>
           <div>
-            <h2 className={`text-xl font-black ${t.mainText}`}>🖨️ 匯出行程</h2>
+            <h2 className={`text-xl font-black ${t.mainText}`}>匯出行程</h2>
           </div>
-          <button onClick={onClose} className={`w-10 h-10 rounded-full bg-slate-500/10 flex items-center justify-center text-lg hover:bg-red-500 hover:text-white transition-colors shrink-0 ${t.subText}`}>✕</button>
+          <button onClick={onClose} className={`w-11 h-11 rounded-full bg-(--travel-wash) flex items-center justify-center text-lg hover:bg-red-500 hover:text-white transition-colors shrink-0 ${t.subText}`}>✕</button>
         </header>
 
         <div className="p-5 md:p-6 space-y-6">
           <section>
-            <label className={`block text-[10px] font-black tracking-wider uppercase mb-2 ${t.subText}`}>匯出範圍</label>
+            <label className={`block text-xs font-black tracking-wider uppercase mb-2 ${t.subText}`}>匯出範圍</label>
             <div className={`grid grid-cols-2 gap-2 p-1 rounded-2xl border ${t.cardBg} ${t.cardBorder}`}>
               <button
                 onClick={() => setMode('full')}
-                className={`rounded-xl px-3 py-3 text-xs font-black transition-all ${mode === 'full' ? 'bg-purple-600 text-white shadow-md' : t.subText}`}
+                className={`rounded-xl px-3 py-3 text-xs font-black transition-all ${mode === 'full' ? 'bg-blue-600 text-white shadow-md' : t.subText}`}
               >
-                📚 完整行程
+                完整行程
               </button>
               <button
                 onClick={() => setMode('day')}
                 className={`rounded-xl px-3 py-3 text-xs font-black transition-all ${mode === 'day' ? 'bg-blue-600 text-white shadow-md' : t.subText}`}
               >
-                📸 單日圖片
+                單日圖片
               </button>
             </div>
           </section>
@@ -3731,33 +3732,33 @@ export const ExportItineraryModal = ({
                   <span className="text-2xl">📄</span>
                   <div>
                     <h3 className={`text-sm font-black ${t.mainText}`}>A4 多頁列印版</h3>
-                    <p className={`text-[11px] mt-1 leading-5 ${t.subText}`}>包含封面、旅程摘要和每一天的時間軸。開啟預覽後，可使用瀏覽器「列印」並選擇另存 PDF。</p>
+                    <p className={`text-xs mt-1 leading-5 ${t.subText}`}>包含封面、旅程摘要和每一天的時間軸。開啟預覽後，可使用瀏覽器「列印」並選擇另存 PDF。</p>
                   </div>
                 </div>
               </section>
 
               <section>
-                <label className={`block text-[10px] font-black tracking-wider uppercase mb-2 ${t.subText}`}>版面密度</label>
+                <label className={`block text-xs font-black tracking-wider uppercase mb-2 ${t.subText}`}>版面密度</label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => setLayout('detailed')}
-                    className={`p-4 rounded-2xl border text-left transition-all ${layout === 'detailed' ? 'border-purple-500 ring-2 ring-purple-500/20 bg-purple-500/10' : `${t.cardBg} ${t.cardBorder}`}`}
+                    className={`p-4 rounded-2xl border text-left transition-all ${layout === 'detailed' ? 'border-blue-500 ring-2 ring-blue-500/20 bg-(--travel-wash)' : `${t.cardBg} ${t.cardBorder}`}`}
                   >
                     <strong className={`block text-sm ${t.mainText}`}>舒適版</strong>
-                    <span className={`text-[10px] leading-4 ${t.subText}`}>留白較多，適合閱讀與分享</span>
+                    <span className={`text-xs leading-4 ${t.subText}`}>留白較多，適合閱讀與分享</span>
                   </button>
                   <button
                     onClick={() => setLayout('compact')}
-                    className={`p-4 rounded-2xl border text-left transition-all ${layout === 'compact' ? 'border-purple-500 ring-2 ring-purple-500/20 bg-purple-500/10' : `${t.cardBg} ${t.cardBorder}`}`}
+                    className={`p-4 rounded-2xl border text-left transition-all ${layout === 'compact' ? 'border-blue-500 ring-2 ring-blue-500/20 bg-(--travel-wash)' : `${t.cardBg} ${t.cardBorder}`}`}
                   >
                     <strong className={`block text-sm ${t.mainText}`}>精簡版</strong>
-                    <span className={`text-[10px] leading-4 ${t.subText}`}>壓縮間距，減少列印頁數</span>
+                    <span className={`text-xs leading-4 ${t.subText}`}>壓縮間距，減少列印頁數</span>
                   </button>
                 </div>
               </section>
 
               <section>
-                <label className={`block text-[10px] font-black tracking-wider uppercase mb-2 ${t.subText}`}>包含內容</label>
+                <label className={`block text-xs font-black tracking-wider uppercase mb-2 ${t.subText}`}>包含內容</label>
                 <div className={`rounded-2xl border divide-y ${t.cardBg} ${t.cardBorder}`}>
                   {[
                     { label: '每日天氣', description: '顯示溫度與降雨機率', checked: includeWeather, setter: setIncludeWeather },
@@ -3767,21 +3768,21 @@ export const ExportItineraryModal = ({
                     <label key={option.label} className={`flex items-center justify-between gap-4 p-4 cursor-pointer ${t.cardBorder}`}>
                       <span>
                         <strong className={`block text-xs ${t.mainText}`}>{option.label}</strong>
-                        <span className={`text-[10px] ${t.subText}`}>{option.description}</span>
+                        <span className={`text-xs ${t.subText}`}>{option.description}</span>
                       </span>
-                      <input type="checkbox" checked={option.checked} onChange={(event) => option.setter(event.target.checked)} className="w-5 h-5 accent-purple-600" />
+                      <input type="checkbox" checked={option.checked} onChange={(event) => option.setter(event.target.checked)} className="w-5 h-5 accent-blue-600" />
                     </label>
                   ))}
                 </div>
               </section>
 
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-[11px] leading-5 text-amber-700">
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-5 text-(--travel-rust)">
                 🔐 為避免外洩，完整行程不會自動包含記帳明細、分帳餘額、票券圖片或附件。
               </div>
             </>
           ) : (
             <section>
-              <label className={`block text-[10px] font-black tracking-wider uppercase mb-2 ${t.subText}`}>選擇日期</label>
+              <label className={`block text-xs font-black tracking-wider uppercase mb-2 ${t.subText}`}>選擇日期</label>
               <select
                 value={selectedDay}
                 onChange={(event) => setSelectedDay(event.target.value)}
@@ -3791,7 +3792,7 @@ export const ExportItineraryModal = ({
               </select>
               <div className={`mt-4 rounded-2xl border p-4 ${t.cardMetaBg} ${t.cardBorder}`}>
                 <p className={`text-xs font-bold ${t.mainText}`}>適合快速傳到聊天室</p>
-                <p className={`text-[10px] mt-1 leading-5 ${t.subText}`}>單日行程輸出為 JPG；長行程建議選擇完整行程，透過瀏覽器列印另存 PDF。</p>
+                <p className={`text-xs mt-1 leading-5 ${t.subText}`}>單日行程輸出為 JPG；長行程建議選擇完整行程，透過瀏覽器列印另存 PDF。</p>
               </div>
             </section>
           )}
@@ -3805,7 +3806,7 @@ export const ExportItineraryModal = ({
           <button
             onClick={submit}
             disabled={mode === 'day' && isExportingImage}
-            className={`px-6 py-2.5 rounded-xl text-sm font-black text-white shadow-lg transition-all ${mode === 'full' ? 'bg-purple-600 hover:bg-purple-500 shadow-purple-500/25' : 'bg-blue-600 hover:bg-blue-500 shadow-blue-500/25'} ${mode === 'day' && isExportingImage ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}
+            className={`px-6 py-2.5 rounded-xl text-sm font-black text-white shadow-lg transition-all bg-blue-600 hover:bg-blue-700 ${mode === 'day' && isExportingImage ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}
           >
             {mode === 'full' ? '開啟列印預覽' : isExportingImage ? '圖片處理中…' : '下載單日圖片'}
           </button>
@@ -3852,21 +3853,21 @@ export const SettlementModal = ({ members, suggestions, onClose, onSave, t }) =>
       <div style={{ WebkitOverflowScrolling: "touch" }} className={`w-full max-w-md rounded-t-3xl sm:rounded-3xl border shadow-2xl max-h-[92dvh] overflow-y-auto ${t.modalBg} ${t.cardBorder}`} onClick={event => event.stopPropagation()}>
         <header className={`sticky top-0 z-10 p-5 border-b backdrop-blur-xl ${t.headerBg} ${t.cardBorder}`}>
           <div className="flex items-start justify-between gap-4">
-            <div><h2 className={`text-xl font-black ${t.mainText}`}>💸 記錄行前結算</h2><p className={`text-[11px] mt-1 ${t.subText}`}>這是實際轉帳紀錄，不會改動原始支出或統計圖表。</p></div>
+            <div><h2 className={`text-xl font-black ${t.mainText}`}>記錄行前結算</h2><p className={`text-xs mt-1 ${t.subText}`}>這是實際轉帳紀錄，不會改動原始支出或統計圖表。</p></div>
             <button type="button" onClick={onClose} className={`w-11 h-11 rounded-full bg-slate-500/10 font-bold ${t.subText}`}>✕</button>
           </div>
         </header>
         <div className="p-5 space-y-5">
-          {safeSuggestions.length > 0 ? <section><p className={`text-[10px] font-bold uppercase mb-2 ${t.subText}`}>系統建議</p><div className="space-y-2">{safeSuggestions.map((suggestion, index) => <button type="button" key={`${suggestion.from}-${suggestion.to}-${index}`} onClick={() => applySuggestion(suggestion)} className={`w-full flex justify-between items-center p-3 rounded-xl border text-left hover:border-indigo-500 ${t.itemBg} ${t.cardBorder}`}><span className={`text-xs ${t.mainText}`}><b className="text-red-500">{suggestion.from}</b> → <b className="text-emerald-500">{suggestion.to}</b></span><b className={`font-mono ${t.mainText}`}>NT${Math.round(Number(suggestion.amount)).toLocaleString()}</b></button>)}</div></section> : null}
+          {safeSuggestions.length > 0 ? <section><p className={`text-xs font-bold uppercase mb-2 ${t.subText}`}>系統建議</p><div className="space-y-2">{safeSuggestions.map((suggestion, index) => <button type="button" key={`${suggestion.from}-${suggestion.to}-${index}`} onClick={() => applySuggestion(suggestion)} className={`w-full flex justify-between items-center p-3 rounded-xl border text-left hover:border-blue-500 ${t.itemBg} ${t.cardBorder}`}><span className={`text-xs ${t.mainText}`}><b className="text-red-500">{suggestion.from}</b> → <b className="text-(--travel-link)">{suggestion.to}</b></span><b className={`tabular-nums ${t.mainText}`}>NT${Math.round(Number(suggestion.amount)).toLocaleString()}</b></button>)}</div></section> : null}
           <div className="grid grid-cols-2 gap-3">
-            <div><label className={`block text-[10px] font-bold mb-1.5 ${t.subText}`}>付款人</label><select value={from} onChange={event => setFrom(event.target.value)} className={`w-full p-3 rounded-xl border ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>{safeMembers.map(member => <option key={`from-${member}`} value={member}>{member}</option>)}</select></div>
-            <div><label className={`block text-[10px] font-bold mb-1.5 ${t.subText}`}>收款人</label><select value={to} onChange={event => setTo(event.target.value)} className={`w-full p-3 rounded-xl border ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>{safeMembers.map(member => <option key={`to-${member}`} value={member}>{member}</option>)}</select></div>
+            <div><label className={`block text-xs font-bold mb-1.5 ${t.subText}`}>付款人</label><select value={from} onChange={event => setFrom(event.target.value)} className={`w-full p-3 rounded-xl border ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>{safeMembers.map(member => <option key={`from-${member}`} value={member}>{member}</option>)}</select></div>
+            <div><label className={`block text-xs font-bold mb-1.5 ${t.subText}`}>收款人</label><select value={to} onChange={event => setTo(event.target.value)} className={`w-full p-3 rounded-xl border ${t.inputBg} ${t.cardBorder} ${t.mainText}`}>{safeMembers.map(member => <option key={`to-${member}`} value={member}>{member}</option>)}</select></div>
           </div>
-          <div><label className={`block text-[10px] font-bold mb-1.5 ${t.subText}`}>實際轉帳金額（TWD）</label><input type="number" min="0" step="1" value={amount} onChange={event => setAmount(event.target.value)} className={`w-full p-3.5 rounded-xl border font-mono font-black text-lg ${t.inputBg} ${t.cardBorder} ${t.mainText}`} placeholder="0" /></div>
-          <div><label className={`block text-[10px] font-bold mb-1.5 ${t.subText}`}>備註</label><input value={note} onChange={event => setNote(event.target.value)} className={`w-full p-3 rounded-xl border ${t.inputBg} ${t.cardBorder} ${t.mainText}`} placeholder="例如：已用 LINE Pay 轉帳" /></div>
-          <div className={`p-3 rounded-xl border text-[10px] leading-5 ${t.cardMetaBg} ${t.cardBorder} ${t.subText}`}>結算紀錄只會抵銷「誰欠誰」的餘額。行前機票、住宿、網卡等原始支出仍會完整保留在總花費、預算進度與圓餅圖中。</div>
+          <div><label className={`block text-xs font-bold mb-1.5 ${t.subText}`}>實際轉帳金額（TWD）</label><input type="number" min="0" step="1" value={amount} onChange={event => setAmount(event.target.value)} className={`w-full p-3.5 rounded-xl border tabular-nums font-black text-lg ${t.inputBg} ${t.cardBorder} ${t.mainText}`} placeholder="0" /></div>
+          <div><label className={`block text-xs font-bold mb-1.5 ${t.subText}`}>備註</label><input value={note} onChange={event => setNote(event.target.value)} className={`w-full p-3 rounded-xl border ${t.inputBg} ${t.cardBorder} ${t.mainText}`} placeholder="例如：已用 LINE Pay 轉帳" /></div>
+          <div className={`p-3 rounded-xl border text-xs leading-5 ${t.cardMetaBg} ${t.cardBorder} ${t.subText}`}>結算紀錄只會抵銷「誰欠誰」的餘額。行前機票、住宿、網卡等原始支出仍會完整保留在總花費、預算進度與圓餅圖中。</div>
         </div>
-        <footer style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }} className={`sticky bottom-0 flex justify-end gap-3 p-5 border-t backdrop-blur-xl ${t.headerBg} ${t.cardBorder}`}><button type="button" onClick={onClose} className={`px-5 py-2.5 font-bold ${t.mainText}`}>取消</button><button type="button" onClick={submit} className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black shadow-lg active:scale-95">確認已轉帳</button></footer>
+        <footer style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }} className={`sticky bottom-0 flex justify-end gap-3 p-5 border-t backdrop-blur-xl ${t.headerBg} ${t.cardBorder}`}><button type="button" onClick={onClose} className={`px-5 py-2.5 font-bold ${t.mainText}`}>取消</button><button type="button" onClick={submit} className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black shadow-lg active:scale-95">確認已轉帳</button></footer>
       </div>
     </div>
   );

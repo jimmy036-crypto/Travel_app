@@ -1,3 +1,4 @@
+import TripCover from '../../components/ui/TripCover.jsx';
 import { useEffect, useRef, useState } from 'react';
 
 const STEPS = [
@@ -115,12 +116,12 @@ export default function FirstRunWelcomeDialog({
     >
       <section
         ref={dialogRef}
-        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-3xl border border-white/20 bg-white text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-slate-100"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl min-w-0 flex-col overflow-hidden travel-panel rounded-3xl border border-[var(--travel-border)] shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-6 sm:px-8 sm:py-8">
-          <div className="mb-6" data-testid={`${testIdPrefix}-progress`}>
-            <p className="mb-2 text-sm font-semibold text-violet-700 dark:text-violet-300">
+          <div className="mb-4" data-testid={`${testIdPrefix}-progress`}>
+            <p className="mb-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
               第 {step + 1} / {STEPS.length} 步
             </p>
             <div
@@ -132,14 +133,15 @@ export default function FirstRunWelcomeDialog({
               aria-valuenow={step + 1}
             >
               <div
-                className="h-full rounded-full bg-violet-600 transition-[width]"
+                className="h-full rounded-full bg-blue-600 transition-[width]"
                 style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
               />
             </div>
           </div>
 
+          <TripCover className="trip-cover--panorama mb-5" />
           <div className="min-w-0 break-words" data-testid={`${testIdPrefix}-step`}>
-            <p className="mb-3 text-sm font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">
+            <p className="mb-3 text-sm font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">
               {translate('首次使用介紹')}
             </p>
             <h2 id={titleId} className="break-words text-2xl font-black sm:text-3xl">
@@ -171,7 +173,7 @@ export default function FirstRunWelcomeDialog({
               type="button"
               data-testid={`${testIdPrefix}-next`}
               onClick={() => setStep((value) => Math.min(STEPS.length - 1, value + 1))}
-              className="min-h-11 rounded-xl bg-violet-600 px-4 py-2 font-bold text-white hover:bg-violet-700"
+              className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 font-bold text-white hover:bg-blue-700"
             >
               {translate('下一步')}
             </button>
@@ -181,7 +183,7 @@ export default function FirstRunWelcomeDialog({
                 type="button"
                 data-testid={`${testIdPrefix}-open-demo`}
                 onClick={() => finishOnce(onOpenDemo)}
-                className="min-h-11 rounded-xl bg-violet-600 px-4 py-2 font-bold text-white hover:bg-violet-700"
+                className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 font-bold text-white hover:bg-blue-700"
               >
                 {translate('東京三日自由行（範例）')}
               </button>
@@ -189,7 +191,7 @@ export default function FirstRunWelcomeDialog({
                 type="button"
                 data-testid={`${testIdPrefix}-create-trip`}
                 onClick={() => finishOnce(onCreateTrip)}
-                className="min-h-11 rounded-xl border border-violet-300 px-4 py-2 font-bold text-violet-800 dark:border-violet-700 dark:text-violet-200"
+                className="min-h-11 rounded-xl border border-blue-300 px-4 py-2 font-bold text-blue-800 dark:border-blue-700 dark:text-blue-200"
               >
                 {translate('建立我的第一個旅程')}
               </button>

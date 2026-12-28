@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { getThemeClasses } from '../helpers.js';
+import TripCover from './ui/TripCover.jsx';
 import { Icon } from './ui/Icon.jsx';
 
 export function TripCard({
@@ -15,10 +15,10 @@ export function TripCard({
   onArchive,
   archiveLabel = '收進回憶',
   offlineSummary,
+  featured = false,
   titleTestId = 'trip-card-title',
 }) {
   const cardColor = String(trip?.themeColor || '#1e293b');
-  const theme = getThemeClasses(cardColor);
   const roomId = String(trip?.roomId || '');
   const title = String(trip?.title || '未命名旅程');
   const role = ['owner', 'editor'].includes(String(trip?.role)) ? String(trip.role) : '';
@@ -27,18 +27,28 @@ export function TripCard({
   const isDeleting = trip?.accessStatus === 'deleting';
   const isUnavailable = trip?.accessStatus === 'unavailable';
   const canOpen = !isDeleting && !isUnavailable && typeof onOpen === 'function';
-  const roleTone = theme.isLight
-    ? 'border-blue-700/25 bg-blue-50/80 text-blue-800'
-    : 'border-blue-200/25 bg-blue-950/55 text-blue-100';
+  const stampPlace = String(trip?.destination || '').trim();
+  const stampDate = /^\d{4}-\d{2}-\d{2}$/.test(trip?.startDate) ? trip.startDate.slice(5).replace('-', '.') : '';
   const cardContent = (
     <>
-      <h2 data-testid={titleTestId} className={`mb-1 line-clamp-2 wrap-anywhere text-xl font-black leading-tight ${theme.mainText}`}>
-        {title}
-      </h2>
+      {featured && canOpen && (
+        <TripCover className="trip-cover--panorama mb-3">
+          {stampDate && <span className="travel-stamp" aria-hidden="true">
+            {stampPlace && stampPlace.length <= 3 ? stampPlace : '旅行'}
+            <small>{stampDate}</small>
+          </span>}
+        </TripCover>
+      )}
+      <div className="lobby-card-title mb-1">
+        <h2 data-testid={titleTestId} className="line-clamp-2 min-w-0 flex-1 wrap-anywhere text-lg font-bold leading-snug">
+          {title}
+        </h2>
+        {canOpen && <Icon name="chevronRight" className="shrink-0 text-[var(--travel-link)]" />}
+      </div>
       {isDeleting || isUnavailable ? (
         <p
           role={isUnavailable ? 'status' : undefined}
-          className={`text-sm font-bold leading-6 ${theme.subText}`}
+          className="text-sm font-bold leading-6 text-[var(--travel-muted-ink)]"
         >
           {isDeleting
             ? '永久刪除要求處理中；系統正凍結存取並在背景清除資料。'
@@ -46,12 +56,12 @@ export function TripCard({
         </p>
       ) : (
         <>
-          {trip?.destination ? <p className={`mb-2 flex items-center gap-2 truncate text-sm font-bold ${theme.subText}`}>
+          {trip?.destination ? <p className="mb-2 flex items-center gap-2 truncate text-sm font-bold text-[var(--travel-muted-ink)]">
             <Icon name="location" size={17} className="shrink-0" />
             <span className="truncate">{trip.destination}</span>
           </p> : null}
           <div className="grid gap-1.5">
-            <p className={`flex items-center gap-2 text-sm font-semibold ${theme.subText}`}>
+            <p className="flex items-center gap-2 text-sm font-semibold text-[var(--travel-muted-ink)]">
               <Icon name="calendar" size={16} className="shrink-0" />
               <span className="min-w-0">
                 {String(trip?.startDate || '').replace(/-/g, '/')}
@@ -59,14 +69,14 @@ export function TripCard({
                 {String(trip?.endDate || '').replace(/-/g, '/')}
               </span>
             </p>
-            {companions ? <p className={`flex items-center gap-2 truncate text-sm font-semibold ${theme.subText}`}>
+            {companions ? <p className="flex items-center gap-2 truncate text-sm font-semibold text-[var(--travel-muted-ink)]">
               <Icon name="users" size={16} className="shrink-0" />
               <span className="truncate">旅伴：{companions}</span>
             </p> : null}
           </div>
           {offlineSummary ? (
-            <div className={`mt-4 border-t pt-3 ${theme.cardBorder}`} data-testid="offline-cache-status">
-              <p className={`flex items-center gap-2 text-sm font-semibold ${theme.subText}`}>
+            <div className="mt-4 border-t pt-3 border-[var(--travel-border)]" data-testid="offline-cache-status">
+              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--travel-muted-ink)]">
                 <Icon name="checkCircle" size={16} className="shrink-0 text-emerald-500" />
                 離線資料已儲存至 {new Date(offlineSummary.cachedAt).toLocaleString(undefined, {
                   month: 'numeric',
@@ -89,10 +99,10 @@ export function TripCard({
       data-access-role={role || undefined}
       data-access-status={isDeleting ? 'deleting' : isUnavailable ? 'unavailable' : 'ready'}
       onClick={canOpen ? onOpen : undefined}
-      style={{ backgroundColor: cardColor }}
-      className={`group rounded-3xl border shadow-[var(--travel-shadow-card)] transition-[box-shadow,transform,border-color] duration-200 focus-within:ring-2 focus-within:ring-blue-500/40 ${canOpen ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-xl' : 'cursor-default'} ${theme.cardBorder}`}
+      style={{ '--trip-color': cardColor }}
+      className={`group lobby-card transition-[box-shadow,transform,border-color] duration-200 focus-within:ring-2 focus-within:ring-blue-500/40 ${canOpen ? 'cursor-pointer motion-safe:hover:-translate-y-0.5 hover:border-blue-400' : 'cursor-default'} border-[var(--travel-border)]`}
     >
-      <div className={`rounded-[inherit] p-4 ${theme.cardBg}`}>
+      <div className="p-3.5">
       {canOpen ? (
         <button
           type="button"
@@ -112,11 +122,11 @@ export function TripCard({
       )}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {trip?.transport ? <span className={`text-xs font-semibold ${theme.subText}`}>{trip.transport}</span> : null}
+          {trip?.transport ? <span className="text-xs font-semibold text-[var(--travel-muted-ink)]">{trip.transport}</span> : null}
           {role ? (
             <span
               data-testid="trip-role-badge"
-              className={`inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-bold ${roleTone}`}
+              className="inline-flex items-center whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold"
             >
               {isOwner ? '你是擁有者' : '共同編輯'}
             </span>
@@ -132,7 +142,7 @@ export function TripCard({
                 event.stopPropagation();
                 onEdit(event);
               }}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-blue-500/15 hover:text-blue-500 ${theme.subText}`}
+              className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-blue-500/15 hover:text-blue-500 text-[var(--travel-muted-ink)]"
             >
               <Icon name="edit" />
               <span className="sr-only">⚙️ 編輯</span>
@@ -148,7 +158,7 @@ export function TripCard({
                 event.stopPropagation();
                 onDelete(event);
               }}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-red-500/15 hover:text-red-500 ${theme.subText}`}
+              className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-red-500/15 hover:text-red-500 text-[var(--travel-muted-ink)]"
             >
               <Icon name="trash" />
             </button>
@@ -163,7 +173,7 @@ export function TripCard({
                 event.stopPropagation();
                 onRetry(event);
               }}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-blue-500/15 hover:text-blue-500 ${theme.subText}`}
+              className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-blue-500/15 hover:text-blue-500 text-[var(--travel-muted-ink)]"
             >
               <Icon name="reset" />
             </button>
@@ -178,7 +188,7 @@ export function TripCard({
                 event.stopPropagation();
                 onHide(event);
               }}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-slate-500/15 ${theme.subText}`}
+              className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-slate-500/15 text-[var(--travel-muted-ink)]"
             >
               <Icon name="eyeOff" />
             </button>
@@ -193,7 +203,7 @@ export function TripCard({
                 event.stopPropagation();
                 onRemove(event);
               }}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-red-500/15 hover:text-red-500 ${theme.subText}`}
+              className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-red-500/15 hover:text-red-500 text-[var(--travel-muted-ink)]"
             >
               <Icon name="trash" />
               <span className="sr-only">從大廳移除</span>
@@ -209,7 +219,7 @@ export function TripCard({
                 event.stopPropagation();
                 onReset(event);
               }}
-              className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-blue-500/15 hover:text-blue-500 ${theme.subText}`}
+              className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-blue-500/15 hover:text-blue-500 text-[var(--travel-muted-ink)]"
             >
               <Icon name="reset" />
               <span className="sr-only">恢復原始內容</span>
@@ -219,12 +229,12 @@ export function TripCard({
       </div>
 
       {onArchive && !isDeleting && !isUnavailable ? (
-        <button type="button" data-testid="archive-trip-action" onClick={(event) => { event.stopPropagation(); onArchive(); }} className={`mt-1 min-h-11 w-full rounded-xl border px-3 text-sm font-bold ${theme.cardBorder} ${theme.subText} hover:bg-blue-500/15`}>
-          {archiveLabel}
+        <button type="button" data-testid="archive-trip-action" onClick={(event) => { event.stopPropagation(); onArchive(); }} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--travel-wash)] px-3 text-sm font-bold text-[var(--travel-link)] hover:brightness-95">
+          <Icon name="book" size={17} />{archiveLabel}
         </button>
       ) : null}
       {isDeleting ? (
-        <div className={`mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm font-bold ${theme.isLight ? 'text-red-700' : 'text-red-200'}`} role="status">
+        <div className="mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm font-bold text-red-700 dark:text-red-200" role="status">
           正在清除雲端資料；若長時間沒有完成，可使用上方按鈕重新送出要求。
         </div>
       ) : null}

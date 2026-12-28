@@ -24,7 +24,8 @@ describe('TripTabBar', () => {
     });
     const mapTab = screen.getByRole('button', { name: '地圖' });
     expect(mapTab).toHaveAttribute('aria-current', 'page');
-    expect(mapTab).toHaveClass('bg-blue-600', 'text-white', 'shadow-sm');
+    expect(mapTab.closest('nav')).toHaveClass('travel-dock', 'grid-cols-4', 'md:hidden');
+    expect(mapTab).not.toHaveClass('text-slate-600');
     expect(mapTab.className).not.toContain('dark:');
     expect(screen.getAllByRole('button')).toHaveLength(4);
     await user.click(screen.getByRole('button', { name: '票券' }));
@@ -33,7 +34,9 @@ describe('TripTabBar', () => {
     rerender(<TripTabBar activeTab="ticket" layout="mobile" onSelect={onSelect} t={t} />);
     const ticketTab = screen.getByRole('button', { name: '票券' });
     expect(screen.getAllByRole('button').filter((button) => button.getAttribute('aria-current') === 'page')).toHaveLength(1);
-    expect(ticketTab).toHaveClass('bg-amber-700', 'text-white');
+    expect(ticketTab).toHaveAttribute('aria-current', 'page');
+    expect(ticketTab.closest('nav')).toHaveClass('travel-dock');
+    expect(ticketTab).not.toHaveClass('text-slate-600');
     expect(mapTab).not.toHaveAttribute('aria-current');
     expect(mapTab).toHaveClass('text-slate-600', 'hover:bg-slate-900/5');
   });
@@ -41,7 +44,7 @@ describe('TripTabBar', () => {
   it('keeps the desktop itinerary tab active while the map is visible', () => {
     render(<TripTabBar activeTab="map" layout="desktop" onSelect={vi.fn()} t={t} />);
     expect(screen.getByRole('button', { name: '行程' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: '行程' })).toHaveClass('bg-blue-600', 'text-white');
+    expect(screen.getByRole('button', { name: '行程' })).toHaveClass('bg-(--travel-wash)', 'text-(--travel-link)');
     expect(screen.getByTestId('ticket-tab-button')).toHaveAttribute('data-layout', 'desktop');
   });
 

@@ -1,0 +1,59 @@
+[data-edition] { background: var(--travel-surface); color: var(--travel-ink); }
+.lobby-scroll {
+  flex: 1;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--travel-border) transparent;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem calc(6.5rem + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+.lobby-scroll > header h1, .lobby-brand-mark { color: var(--travel-link); }
+.lobby-scroll > header [data-testid="lobby-account-status"] { color: var(--travel-muted-ink); }
+.journal-nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 25;
+  display: grid;
+  padding: 0 .45rem max(.42rem, env(safe-area-inset-bottom));
+}
+.lobby-card {
+  border: 1px solid var(--travel-border);
+  border-radius: var(--travel-radius-card);
+  background: var(--travel-surface);
+  color: var(--travel-ink);
+  box-shadow: var(--travel-shadow-card);
+}
+.lobby-card [data-testid="trip-role-badge"] {
+  background: var(--travel-wash);
+  color: var(--travel-link);
+}
+.lobby-card-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.lobby-card-title::before {
+  content: "";
+  flex: none;
+  width: .8rem;
+  height: .8rem;
+  background-color: var(--trip-color);
+  border: 1px solid #0002;
+  border-radius: 50%;
+}
+@media (min-width: 48rem) {
+  .lobby-scroll { padding: 1.75rem 2rem 3rem; }
+  .travel-dock.journal-nav {
+    position: static;
+    background: var(--travel-surface);
+    border: 1px solid var(--travel-border);
+    border-radius: var(--travel-radius-card);
+    overflow: hidden;
+    padding: 0;
+    margin: 0 0 1.5rem;
+  }
+  .travel-dock.journal-nav button { flex-direction: row; gap: .5rem; font-size: .9375rem; }
+  .travel-dock.journal-nav [aria-current="page"]::before { top: auto; bottom: 0; width: 4rem; }
+}
+@media (max-width: 360px) {
+  .lobby-scroll { padding-inline: .75rem; }
+}

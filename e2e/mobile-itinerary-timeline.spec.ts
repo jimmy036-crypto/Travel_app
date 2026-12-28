@@ -523,14 +523,14 @@ test('itinerary details focus and readable text remain visible in light and dark
     {
       color: '#f8fafc',
       background: 'rgb(248, 250, 252)',
-      mainText: 'text-slate-900',
-      subText: 'text-slate-600',
+      mainText: 'rgb(19, 47, 51)',
+      subText: 'rgb(71, 95, 98)',
     },
     {
       color: '#0f172a',
       background: 'rgb(15, 23, 42)',
-      mainText: 'text-slate-100',
-      subText: 'text-slate-300',
+      mainText: 'rgb(240, 250, 247)',
+      subText: 'rgb(181, 206, 203)',
     },
   ]) {
     await writeEmulatorData(`rooms/${ROOM_ID}/meta/themeColor`, theme.color);
@@ -544,11 +544,12 @@ test('itinerary details focus and readable text remain visible in light and dark
     const title = card.getByTestId('place-card-title');
     const stay = card.getByTestId('place-card-stay');
     const transit = page.getByTestId('transit-timeline-row').first().getByRole('button');
-    const mainTextClass = new RegExp(`(?:^|\\s)${theme.mainText}(?:\\s|$)`);
-    const subTextClass = new RegExp(`(?:^|\\s)${theme.subText}(?:\\s|$)`);
-    await expect(title).toHaveClass(mainTextClass);
-    await expect(stay).toHaveClass(subTextClass);
-    await expect(transit).toHaveClass(subTextClass);
+    await expect(title).toContainClass('text-[var(--travel-ink)]');
+    await expect(stay).toContainClass('text-[var(--travel-muted-ink)]');
+    await expect(transit).toContainClass('text-[var(--travel-muted-ink)]');
+    await expect(title).toHaveCSS('color', theme.mainText);
+    await expect(stay).toHaveCSS('color', theme.subText);
+    await expect(transit).toHaveCSS('color', theme.subText);
     for (const readableText of [title, stay, transit]) {
       await expectMinimumContrast(readableText, 4.5);
     }

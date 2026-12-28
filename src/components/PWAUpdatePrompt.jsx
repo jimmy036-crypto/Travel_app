@@ -115,7 +115,7 @@ export default function PWAUpdatePrompt() {
 
   return (
     <div
-      className="fixed inset-x-3 bottom-3 z-[100000] mx-auto max-w-md rounded-2xl border border-blue-400/30 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur-xl"
+      className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4 z-[100000] mx-auto max-w-md rounded-2xl border travel-panel border-[var(--travel-border)] p-4 shadow-xl"
       style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
       role="status"
       aria-live="polite"
@@ -129,7 +129,7 @@ export default function PWAUpdatePrompt() {
 
         <div className="min-w-0 flex-1">
           <p className="font-black">有新的 App 版本</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
+          <p className="mt-0.5 text-xs leading-relaxed text-[var(--travel-muted-ink)]">
             立即更新即可使用最新功能，正在編輯的內容不會被自動中斷。
           </p>
         </div>
@@ -140,7 +140,7 @@ export default function PWAUpdatePrompt() {
           type="button"
           onClick={handleLater}
           disabled={updating}
-          className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-300 transition-colors hover:bg-white/10 disabled:opacity-50"
+          className="min-h-11 rounded-xl px-4 text-sm font-bold text-[var(--travel-muted-ink)] transition-colors hover:bg-[var(--travel-wash)] disabled:opacity-50"
         >
           稍後
         </button>
@@ -149,7 +149,7 @@ export default function PWAUpdatePrompt() {
           type="button"
           onClick={handleUpdate}
           disabled={updating}
-          className="min-h-11 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {updating ? '更新中...' : '立即更新'}
         </button>

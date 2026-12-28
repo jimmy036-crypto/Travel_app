@@ -8,21 +8,21 @@ const VISUAL_THEME = {
     border: 'border-blue-200/80',
     ticket: 'bg-white/48',
     track: 'bg-blue-200/90',
-    progress: 'bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-500',
+    progress: 'bg-blue-600',
     completeNode: 'border-blue-600 bg-blue-600 text-white',
-    currentNode: 'border-cyan-500 bg-white text-blue-700 shadow-[0_0_0_4px_rgba(6,182,212,0.16)]',
+    currentNode: 'border-blue-500 bg-white text-blue-700 shadow-[0_0_0_4px_rgba(6,182,212,0.16)]',
     futureNode: 'border-blue-300 bg-blue-50 text-blue-400',
   },
   dark: {
-    primary: 'text-cyan-300',
+    primary: 'text-blue-300',
     text: 'text-white',
     muted: 'text-slate-300',
     border: 'border-white/15',
     ticket: 'bg-slate-950/25',
     track: 'bg-white/15',
-    progress: 'bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-400',
-    completeNode: 'border-cyan-400 bg-cyan-400 text-slate-950',
-    currentNode: 'border-cyan-300 bg-slate-900 text-cyan-200 shadow-[0_0_0_4px_rgba(34,211,238,0.16)]',
+    progress: 'bg-blue-300',
+    completeNode: 'border-blue-400 bg-blue-400 text-slate-950',
+    currentNode: 'border-blue-300 bg-slate-900 text-blue-200 shadow-[0_0_0_4px_rgba(34,211,238,0.16)]',
     futureNode: 'border-slate-500 bg-slate-900 text-slate-400',
   },
 };
@@ -80,7 +80,7 @@ function BoardingPassVisual({ mode, summary }) {
         <span className={`block truncate text-xs font-extrabold ${theme.primary}`}>
           {summary.destination}
         </span>
-        <span className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] font-bold leading-tight ${theme.muted}`}>
+        <span className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-bold leading-tight ${theme.muted}`}>
           <span>{formatCompactDate(summary.startDate)} → {formatCompactDate(summary.endDate)}</span>
           <span>{summary.durationDays} 天</span>
         </span>
@@ -88,7 +88,7 @@ function BoardingPassVisual({ mode, summary }) {
       <span className={`h-[58%] border-l border-dashed ${theme.border}`} />
       <div className="relative flex flex-col items-center justify-center px-2 text-center">
         <span className={`text-xl font-black leading-none ${theme.text}`}>{countdownValue}</span>
-        <span className={`mt-1 text-[11px] font-extrabold ${theme.primary}`}>{countdownUnit}</span>
+        <span className={`mt-1 text-xs font-extrabold ${theme.primary}`}>{countdownUnit}</span>
       </div>
     </div>
   );
@@ -128,11 +128,11 @@ function JourneyTrackVisual({ mode, summary }) {
             return (
               <span key={day} className="flex min-w-0 flex-col items-center gap-0.5">
                 <span
-                  className={`relative flex h-6 w-6 items-center justify-center rounded-full border-2 text-[9px] font-black ${nodeClass} ${isCurrent ? 'lobby-current-day' : ''}`}
+                  className={`relative flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-black ${nodeClass} ${isCurrent ? 'lobby-current-day' : ''}`}
                 >
                   {isComplete ? '✓' : isCurrent ? <PlaneIcon className="h-3.5 w-3.5" /> : day}
                 </span>
-                <span className={`text-[9px] font-bold leading-none ${isCurrent ? theme.primary : theme.muted}`}>
+                <span className={`text-xs font-bold leading-none ${isCurrent ? theme.primary : theme.muted}`}>
                   {isCurrent ? '今天' : `D${day}`}
                 </span>
               </span>

@@ -39,7 +39,7 @@ export function DesktopDayNavigator({
         aria-label="前一天"
         disabled={currentIndex <= 0}
         onClick={(event) => selectAt(currentIndex - 1, event)}
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-black transition-colors hover:border-blue-400 hover:text-blue-500 disabled:cursor-not-allowed disabled:opacity-40 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-black transition-colors hover:border-(--travel-link) hover:text-(--travel-link) disabled:cursor-not-allowed disabled:opacity-40 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
       >
         <Icon name="chevronLeft" />
       </button>
@@ -59,10 +59,10 @@ export function DesktopDayNavigator({
               data-day-id={dayId}
               aria-current={isCurrent ? 'date' : undefined}
               onClick={(event) => onSelectDay(dayId, event)}
-              className={`min-h-11 shrink-0 rounded-xl border px-4 text-xs font-black transition-[background-color,border-color,color,box-shadow] duration-200 ${
+              className={`min-h-11 shrink-0 rounded-xl px-4 text-sm font-bold transition-colors duration-200 ${
                 isCurrent
-                  ? 'border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                  : `${t.cardBg} ${t.cardBorder} ${t.mainText} hover:border-blue-400`
+                  ? 'bg-(--travel-brand-600) text-white'
+                  : `${t.subText} hover:bg-(--travel-wash)`
               }`}
             >
               {String(title)}
@@ -76,7 +76,7 @@ export function DesktopDayNavigator({
         aria-label="後一天"
         disabled={currentIndex >= safeDays.length - 1}
         onClick={(event) => selectAt(currentIndex + 1, event)}
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-black transition-colors hover:border-blue-400 hover:text-blue-500 disabled:cursor-not-allowed disabled:opacity-40 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-black transition-colors hover:border-(--travel-link) hover:text-(--travel-link) disabled:cursor-not-allowed disabled:opacity-40 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
       >
         <Icon name="chevronRight" />
       </button>

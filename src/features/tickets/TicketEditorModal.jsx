@@ -394,8 +394,8 @@ export function TicketEditorModal({
     }
   };
 
-  const inputClass = `mt-1 w-full min-w-0 rounded-xl border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 ${theme.inputBg} ${theme.cardBorder} ${theme.mainText}`;
-  const sectionClass = `rounded-2xl border p-4 ${theme.cardBorder}`;
+  const inputClass = `mt-1 min-h-11 w-full min-w-0 rounded-xl border px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-blue-500 ${theme.inputBg} ${theme.cardBorder} ${theme.mainText}`;
+  const sectionClass = `rounded-(--travel-radius-card) border bg-(--travel-canvas) p-3 sm:p-4 ${theme.cardBorder}`;
   const errorMessages = Object.values(errors).filter(Boolean);
   const normalizedUploadProgress = uploadProgress === null
     || !Number.isFinite(Number(uploadProgress))
@@ -411,7 +411,7 @@ export function TicketEditorModal({
       panelClassName={`!max-w-2xl min-w-0 overflow-hidden ${theme.mainText} ${theme.modalBg} ${theme.cardBorder} [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-blue-500`}
     >
         <header className={`shrink-0 border-b px-5 py-4 sm:px-6 ${theme.headerBg} ${theme.cardBorder}`}>
-          <h2 id="ticket-editor-title" className={`text-xl font-black ${theme.mainText}`}>
+          <h2 id="ticket-editor-title" className={`text-xl font-bold ${theme.mainText}`}>
             {isEdit ? '編輯票券' : '新增票券'}
           </h2>
         </header>
@@ -419,8 +419,8 @@ export function TicketEditorModal({
         <form className="flex min-h-0 flex-1 flex-col" style={{ colorScheme: t?.isLight ? 'light' : 'dark' }} onSubmit={handleSubmit} noValidate>
           <div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-5 py-4 sm:px-6">
             <div className={sectionClass}>
-              <p className={`text-sm font-black ${theme.mainText}`}>票券形式</p>
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <p className={`text-sm font-bold ${theme.mainText}`}>票券形式</p>
+              <div className="mt-3 grid grid-cols-3 gap-1.5">
                 {[
                   [TICKET_TYPES.ATTACHMENT, '上傳票券', 'ticket-type-attachment'],
                   [TICKET_TYPES.WEB_LINK, '網頁票券', 'ticket-type-web-link'],
@@ -432,7 +432,7 @@ export function TicketEditorModal({
                     data-testid={testId}
                     aria-pressed={form.ticketType === value}
                     onClick={() => setTicketType(value)}
-                    className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-black ${form.ticketType === value ? 'border-blue-500 bg-blue-600 text-white' : `${theme.cardBorder} ${theme.mainText}`}`}
+                    className={`min-h-11 rounded-xl border px-1 py-2 text-sm font-bold ${form.ticketType === value ? 'border-blue-500 bg-blue-600 text-white' : `${theme.cardBorder} ${theme.mainText}`}`}
                   >
                     {label}
                   </button>
@@ -441,7 +441,7 @@ export function TicketEditorModal({
             </div>
 
             <div>
-              <label htmlFor="ticket-editor-title-input" className={`text-sm font-black ${theme.mainText}`}>
+              <label htmlFor="ticket-editor-title-input" className={`text-sm font-bold ${theme.mainText}`}>
                 票券名稱 <span aria-hidden="true">*</span>
               </label>
               <input
@@ -458,7 +458,7 @@ export function TicketEditorModal({
             </div>
 
             <div>
-              <label htmlFor="ticket-editor-day" className={`text-sm font-black ${theme.mainText}`}>
+              <label htmlFor="ticket-editor-day" className={`text-sm font-bold ${theme.mainText}`}>
                 使用日期 <span aria-hidden="true">*</span>
               </label>
               <select
@@ -531,7 +531,7 @@ export function TicketEditorModal({
 
             {form.ticketType === TICKET_TYPES.ATTACHMENT ? (
               <div className={sectionClass}>
-                <label htmlFor="ticket-editor-file" className={`text-sm font-black ${theme.mainText}`}>
+                <label htmlFor="ticket-editor-file" className={`text-sm font-bold ${theme.mainText}`}>
                   {isEdit && originalAttachmentValid ? '更換附件' : '上傳附件'} <span aria-hidden="true">*</span>
                 </label>
                 {isEdit && originalTicket.ticketType === TICKET_TYPES.ATTACHMENT ? (
@@ -570,7 +570,7 @@ export function TicketEditorModal({
 
             {form.ticketType === TICKET_TYPES.WEB_LINK ? (
               <div>
-                <label htmlFor="ticket-editor-url" className={`text-sm font-black ${theme.mainText}`}>
+                <label htmlFor="ticket-editor-url" className={`text-sm font-bold ${theme.mainText}`}>
                   票券網址 <span aria-hidden="true">*</span>
                 </label>
                 <input
@@ -591,7 +591,7 @@ export function TicketEditorModal({
             {form.ticketType === TICKET_TYPES.EXTERNAL_APP ? (
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="ticket-editor-app-name" className={`text-sm font-black ${theme.mainText}`}>
+                  <label htmlFor="ticket-editor-app-name" className={`text-sm font-bold ${theme.mainText}`}>
                     App 名稱 <span aria-hidden="true">*</span>
                   </label>
                   <input
@@ -606,7 +606,7 @@ export function TicketEditorModal({
                   <FieldError id="ticket-app-name-error" message={errors.appName} />
                 </div>
                 <div>
-                  <label htmlFor="ticket-editor-app-url" className={`text-sm font-black ${theme.mainText}`}>
+                  <label htmlFor="ticket-editor-app-url" className={`text-sm font-bold ${theme.mainText}`}>
                     票券開啟連結（選填）
                   </label>
                   <input
@@ -646,7 +646,7 @@ export function TicketEditorModal({
               <div data-testid="ticket-more-settings" className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="ticket-editor-usage-time" className={`text-sm font-black ${theme.mainText}`}>使用時間</label>
+                    <label htmlFor="ticket-editor-usage-time" className={`text-sm font-bold ${theme.mainText}`}>使用時間</label>
                     <input
                       id="ticket-editor-usage-time"
                       data-testid="ticket-usage-time-input"
@@ -657,7 +657,7 @@ export function TicketEditorModal({
                     />
                   </div>
                   <div>
-                    <label htmlFor="ticket-editor-reminder" className={`text-sm font-black ${theme.mainText}`}>提前開啟時間</label>
+                    <label htmlFor="ticket-editor-reminder" className={`text-sm font-bold ${theme.mainText}`}>提前開啟時間</label>
                     <select
                       id="ticket-editor-reminder"
                       data-testid="ticket-reminder-select"
@@ -677,7 +677,7 @@ export function TicketEditorModal({
 
                 {showPresenter ? (
                   <div>
-                    <label htmlFor="ticket-editor-presenter" className={`text-sm font-black ${theme.mainText}`}>主要出示人（選填）</label>
+                    <label htmlFor="ticket-editor-presenter" className={`text-sm font-bold ${theme.mainText}`}>主要出示人（選填）</label>
                     <select
                       id="ticket-editor-presenter"
                       data-testid="ticket-presenter-select"
@@ -695,7 +695,7 @@ export function TicketEditorModal({
                 ) : null}
 
                 <div>
-                  <label htmlFor="ticket-editor-memo" className={`text-sm font-black ${theme.mainText}`}>備註</label>
+                  <label htmlFor="ticket-editor-memo" className={`text-sm font-bold ${theme.mainText}`}>備註</label>
                   <textarea
                     id="ticket-editor-memo"
                     data-testid="ticket-memo-input"
@@ -709,7 +709,7 @@ export function TicketEditorModal({
                 {form.ticketType === TICKET_TYPES.EXTERNAL_APP ? (
                   <div className={`space-y-4 border-t pt-4 ${theme.cardBorder}`}>
                     <div>
-                      <label htmlFor="ticket-editor-fallback-url" className={`text-sm font-black ${theme.mainText}`}>備用網頁連結（選填）</label>
+                      <label htmlFor="ticket-editor-fallback-url" className={`text-sm font-bold ${theme.mainText}`}>備用網頁連結（選填）</label>
                       <input
                         id="ticket-editor-fallback-url"
                         data-testid="ticket-fallback-url-input"
@@ -723,11 +723,11 @@ export function TicketEditorModal({
                       <FieldError id="ticket-fallback-url-error" message={errors.fallbackUrl} />
                     </div>
                     <div>
-                      <label htmlFor="ticket-editor-order" className={`text-sm font-black ${theme.mainText}`}>訂單編號</label>
+                      <label htmlFor="ticket-editor-order" className={`text-sm font-bold ${theme.mainText}`}>訂單編號</label>
                       <input id="ticket-editor-order" data-testid="ticket-order-number-input" value={form.orderNumber} onChange={(event) => updateField('orderNumber', event.target.value)} className={inputClass} />
                     </div>
                     <div>
-                      <label htmlFor="ticket-editor-usage-details" className={`text-sm font-black ${theme.mainText}`}>座位／車次／班次</label>
+                      <label htmlFor="ticket-editor-usage-details" className={`text-sm font-bold ${theme.mainText}`}>座位／車次／班次</label>
                       <textarea id="ticket-editor-usage-details" data-testid="ticket-usage-details-input" value={form.usageDetails} onChange={(event) => updateField('usageDetails', event.target.value)} className={inputClass} rows={2} />
                     </div>
                     <div className="grid gap-2 sm:grid-cols-3">
@@ -748,7 +748,7 @@ export function TicketEditorModal({
                       ))}
                     </div>
                     <div>
-                      <label htmlFor="ticket-editor-instructions" className={`text-sm font-black ${theme.mainText}`}>詳細使用說明</label>
+                      <label htmlFor="ticket-editor-instructions" className={`text-sm font-bold ${theme.mainText}`}>詳細使用說明</label>
                       <textarea id="ticket-editor-instructions" data-testid="ticket-instructions-input" value={form.instructions} onChange={(event) => updateField('instructions', event.target.value)} className={inputClass} rows={4} />
                     </div>
                   </div>

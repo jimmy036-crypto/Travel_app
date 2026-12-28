@@ -337,7 +337,9 @@ describe('TicketWalletSection', () => {
     expect(warning).toHaveClass(warningText);
     expect(fallback).toHaveClass(linkText);
     [source, warning, fallback].forEach((element) => expect(element.className).not.toContain('dark:'));
-    expect(screen.getByTestId('add-ticket-button')).toHaveClass('bg-amber-700', 'hover:bg-amber-800');
+    expect(screen.getByTestId('add-ticket-button')).toHaveClass('bg-blue-600', 'hover:bg-blue-700', 'min-h-11');
+    expect(screen.getByTestId('ticket-card')).toHaveClass('border-t-(--travel-link)');
+    expect(screen.getByRole('button', { name: '編輯' })).toHaveClass('size-11');
   });
 
   it('uses callbacks for edit and delete, and blocks only a deleting ticket', () => {

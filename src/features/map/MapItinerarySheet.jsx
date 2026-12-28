@@ -85,7 +85,7 @@ export function MapItinerarySheet({
                 onClick={() => setSheetState('peek')}
                 className="flex min-h-11 w-20 items-center justify-center"
               >
-                <span className="h-1.5 w-12 rounded-full bg-slate-400/70" aria-hidden="true" />
+                <span className="h-1.5 w-12 rounded-full bg-slate-400" aria-hidden="true" />
               </button>
               {savedParkingPanel ? (
                 <button
@@ -95,7 +95,7 @@ export function MapItinerarySheet({
                     setManagedParkingKey(savedParkingKey);
                     setSheetState('saved-parking');
                   }}
-                  className={`absolute right-3 flex min-h-11 items-center rounded-xl px-2 text-[10px] font-black ${manageParkingText}`}
+                  className={`absolute right-3 flex min-h-11 items-center rounded-xl px-2 text-xs font-bold ${manageParkingText}`}
                 >
                   管理停車
                 </button>
@@ -117,7 +117,7 @@ export function MapItinerarySheet({
           ) : (
             <div
               data-testid="map-itinerary-card-scroller"
-              className="scrollbar-hide flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] touch-pan-x"
+              className="scrollbar-hide flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-auto overscroll-contain px-3 pt-0.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
               aria-label="依行程順序瀏覽景點"
             >
               {entries.map((entry) => (
@@ -152,10 +152,10 @@ export function MapItinerarySheet({
           }}
           className="flex min-h-11 w-full flex-1 items-center gap-2 px-4 pb-[env(safe-area-inset-bottom)]"
         >
-          <span className="h-1.5 w-12 shrink-0 rounded-full bg-slate-400/70" aria-hidden="true" />
+          <span className="h-1.5 w-12 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
           <span
             data-testid="map-sheet-peek-label"
-            className={`min-w-0 flex-1 truncate text-left text-xs font-black ${t.mainText}`}
+            className={`min-w-0 flex-1 truncate text-left text-sm font-semibold ${t.mainText}`}
           >
             {peekLabel}
           </span>

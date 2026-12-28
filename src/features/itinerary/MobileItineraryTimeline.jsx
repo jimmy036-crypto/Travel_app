@@ -18,13 +18,13 @@ export function MobileItineraryDragClone({ item, index, provided }) {
         ...(provided?.draggableProps?.style || {}),
         height: 'auto',
       }}
-      className="grid max-h-18 max-w-60 transform-gpu grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2 overflow-hidden rounded-xl border border-white/80 bg-blue-600 p-2 text-white shadow-lg"
+      className="grid max-h-18 max-w-60 transform-gpu grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2 overflow-hidden rounded-xl border border-white/80 bg-(--travel-brand-600) p-2 text-white shadow-lg"
     >
       <div className="flex w-10 shrink-0 flex-col items-center">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-[10px] font-black">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-xs font-bold">
           {index + 1}
         </span>
-        {item?.time ? <span className="mt-0.5 text-[9px] font-bold">{String(item.time)}</span> : null}
+        {item?.time ? <span className="mt-0.5 text-xs font-bold">{String(item.time)}</span> : null}
       </div>
       <p className="line-clamp-1 min-w-0 text-xs font-black [overflow-wrap:anywhere]">
         {String(item?.customName || item?.name || '未命名景點')}
@@ -56,11 +56,11 @@ export function MobileItineraryTimeline({
       data-testid="itinerary-day-card"
       data-day-id={String(dayId)}
       data-mobile-composition="timeline"
-      className="mx-auto flex w-full max-w-xl flex-col px-3 pb-28 pt-3"
+      className="mx-auto flex w-full max-w-xl flex-col px-[14px] pb-24 pt-[10px] [--time-column:clamp(82px,5.25rem,112px)]"
       aria-label={`${String(dayId)} 行程時間軸`}
     >
       {controls}
-      {search ? <div className="export-hide mb-3">{search}</div> : null}
+      {search ? <div className="export-hide mb-[14px]">{search}</div> : null}
 
       <Droppable
         droppableId={String(dayId)}
@@ -156,16 +156,16 @@ export function MobileTimelineSkeleton({ t }) {
   return (
     <div
       data-testid="mobile-timeline-skeleton"
-      className="mx-auto w-full max-w-xl px-3 pb-24 pt-4"
+      className="mx-auto w-full max-w-xl px-[14px] pb-24 pt-4"
       aria-label="正在載入行程時間軸"
     >
       {Array.from({ length: 3 }).map((_, index) => (
-        <div key={`timeline-skeleton-${index}`} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-2">
-          <div className="relative flex justify-center">
+        <div key={`timeline-skeleton-${index}`} className="grid grid-cols-[5.25rem_minmax(0,1fr)] gap-2">
+          <div className="relative flex justify-end">
             <span className={`mt-2 h-7 w-7 rounded-full motion-safe:animate-pulse ${t.isLight ? 'bg-slate-300/60' : 'bg-slate-700/60'}`} />
-            {index < 2 ? <span className={`absolute top-9 -bottom-12 w-px ${t.isLight ? 'bg-slate-300/60' : 'bg-slate-700/60'}`} /> : null}
+            {index < 2 ? <span className={`absolute top-9 right-3 -bottom-12 w-px ${t.isLight ? 'bg-slate-300/60' : 'bg-slate-700/60'}`} /> : null}
           </div>
-          <div className={`mb-10 h-20 rounded-2xl border p-3 ${t.itemBg} ${t.cardBorder}`}>
+          <div className={`mb-10 h-16 rounded-xl border p-3 ${t.itemBg} ${t.cardBorder}`}>
             <div className={`h-4 w-3/4 rounded motion-safe:animate-pulse ${t.isLight ? 'bg-slate-300/60' : 'bg-slate-700/60'}`} />
             <div className={`mt-3 h-3 w-1/2 rounded motion-safe:animate-pulse ${t.isLight ? 'bg-slate-300/60' : 'bg-slate-700/60'}`} />
           </div>

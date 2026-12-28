@@ -237,7 +237,7 @@ export function MobileTripMapView({
                         : `border-white bg-blue-600 ${dimItinerary ? 'scale-90 opacity-45' : ''}`
                     }`}
                   >
-                    <span className="-rotate-45 text-[11px] font-black leading-none text-white">
+                    <span className="-rotate-45 text-xs font-bold tabular-nums leading-none text-white">
                       {entry.order}
                     </span>
                   </span>
@@ -294,7 +294,7 @@ export function MobileTripMapView({
           data-testid="map-loading-state"
           className="pointer-events-none absolute inset-x-0 top-16 z-10 flex justify-center"
         >
-          <span className={`rounded-full border px-3 py-2 text-[10px] font-black ${t.headerBg} ${t.cardBorder} ${t.mainText}`}>
+          <span className={`rounded-full border px-3 py-2 text-xs font-semibold ${t.headerBg} ${t.cardBorder} ${t.mainText}`}>
             正在載入地圖…
           </span>
         </div>
@@ -305,7 +305,7 @@ export function MobileTripMapView({
           data-testid="map-no-valid-coordinates"
           className="pointer-events-none absolute inset-x-3 top-20 z-10 text-center"
         >
-          <span className={`inline-flex rounded-xl border px-3 py-2 text-[10px] font-black ${t.headerBg} ${t.cardBorder} ${t.mainText}`}>
+          <span className={`inline-flex rounded-xl border px-3 py-2 text-xs font-semibold ${t.headerBg} ${t.cardBorder} ${t.mainText}`}>
             本日景點尚無有效定位
           </span>
         </div>
@@ -316,7 +316,7 @@ export function MobileTripMapView({
           type="button"
           data-testid="map-show-full-day"
           onClick={showFullDay}
-          className={`absolute left-3 top-3 z-20 flex min-h-11 items-center justify-center rounded-2xl border px-4 text-xs font-black shadow-md ${t.headerBg} ${t.cardBorder} ${t.mainText}`}
+          className={`absolute left-3 top-3 z-20 flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-bold shadow-sm ${t.headerBg} ${t.cardBorder} ${t.mainText}`}
         >
           顯示全日
         </button>
@@ -328,7 +328,7 @@ export function MobileTripMapView({
           data-state={routeState.state}
           className="pointer-events-none absolute inset-x-3 top-16 z-10 flex justify-center"
         >
-          <span className={`rounded-full border px-3 py-1.5 text-[9px] font-bold ${t.headerBg} ${t.cardBorder} ${t.mainText}`}>
+          <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${t.headerBg} ${t.cardBorder} ${t.mainText}`}>
             {routeState.message}
           </span>
         </div>

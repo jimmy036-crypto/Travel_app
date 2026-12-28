@@ -10,7 +10,7 @@ import { COLLECTION_LIMIT, editableItems, sourceKey } from './collectionModel.js
 
 const emptyPending = () => ({ name: '', city: '', link: '' });
 const formValue = (collection) => ({ id: collection.id, title: collection.title || '', items: collection.items || {}, pending: emptyPending() });
-export function CollectionEditor({ accountUid, collection, latestCollection, itemId, memories, onSave, onClose, isOnline, t }) {
+export function CollectionEditor({ accountUid, collection, latestCollection, itemId, memories, onSave, onSaved, onClose, isOnline, t }) {
   const draftState = useJournalDraft({ uid: accountUid, kind: 'collection', recordId: collection.revision ? collection.id : 'new', initialValue: formValue(collection), revision: collection.revision || 0, onClose });
   const { draft, setDraft } = draftState;
   const [busy, setBusy] = useState(false);
@@ -83,8 +83,10 @@ export function CollectionEditor({ accountUid, collection, latestCollection, ite
     setBusy(true); setError(''); setInvalidField('');
     try {
       const result = await onSave({ id: draft.id, revision: draftState.baseRevision, title: value.title, items, deleted: false });
-      if (draftState.markSaved(value, result?.collection?.revision)) onClose();
-      else setError('已儲存收藏，但此裝置的草稿尚未清除。');
+      if (draftState.markSaved(value, result?.collection?.revision)) {
+        onSaved?.(value.title);
+        onClose();
+      } else setError('已儲存收藏，但此裝置的草稿尚未清除。');
     } catch (nextError) {
       if (!String(nextError.code).endsWith('aborted') || !beginLatestConflict(nextError.details?.current || latestCollection)) setError(nextError.message || '收藏尚未儲存，請再試一次。');
     } finally { saving.current = false; setBusy(false); }

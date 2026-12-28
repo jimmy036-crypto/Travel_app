@@ -3,11 +3,11 @@ import React, { forwardRef } from 'react';
 // Keep default foreground/background pairs together: the app's custom theme
 // and individual dialog surfaces do not necessarily follow the OS color scheme.
 const VARIANTS = {
-  primary: 'border-transparent bg-blue-600 text-white shadow-md shadow-blue-600/20 hover:bg-blue-700',
-  secondary: 'border-slate-300/70 bg-white/90 text-slate-800 shadow-sm hover:border-blue-400 hover:bg-white',
+  primary: 'border-transparent bg-blue-600 text-white hover:bg-blue-700',
+  secondary: 'border-transparent bg-[var(--travel-wash)] text-[var(--travel-link)] hover:brightness-95',
   themed: 'shadow-sm',
   ghost: 'border-transparent bg-transparent text-current hover:bg-slate-500/10',
-  danger: 'border-red-300 bg-red-50 text-red-800 hover:bg-red-100',
+  danger: 'border-red-300 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-700 dark:bg-red-950 dark:text-red-100 dark:hover:bg-red-900',
 };
 
 const SIZES = {
@@ -34,7 +34,7 @@ export const Button = forwardRef(function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex shrink-0 items-center justify-center gap-2 border font-extrabold transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 ${VARIANTS[variant] || VARIANTS.secondary} ${SIZES[size] || SIZES.md} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-2 border font-bold transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 ${VARIANTS[variant] || VARIANTS.secondary} ${SIZES[size] || SIZES.md} ${className}`}
       {...props}
     >
       {loading ? (

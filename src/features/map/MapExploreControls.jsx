@@ -37,7 +37,7 @@ export function MapExploreControls({
         data-testid="map-explore-trigger"
         aria-label="探索附近地點與停車"
         onClick={onOpen}
-        className={`flex min-h-11 items-center justify-center rounded-2xl border px-3 text-xs font-black shadow-md ${t.headerBg} ${t.cardBorder} ${t.mainText}`}
+        className={`flex min-h-11 items-center justify-center rounded-xl border px-3 text-sm font-bold shadow-sm ${t.headerBg} ${t.cardBorder} ${t.mainText}`}
       >
         探索附近
       </button>
@@ -56,11 +56,11 @@ export function MapExploreControls({
       data-testid="map-explore-controls"
       data-expanded="true"
       aria-label="地圖附近搜尋"
-      className={`rounded-2xl border p-2 shadow-lg ${t.headerBg} ${t.cardBorder}`}
+      className={`rounded-(--travel-radius-card) border p-2 shadow-md ${t.headerBg} ${t.cardBorder}`}
     >
       <div className="flex min-w-0 items-center justify-between gap-2 px-1">
         <div className="min-w-0">
-          <p className={`truncate text-xs font-black ${t.mainText}`}>
+          <p className={`truncate text-sm font-bold ${t.mainText}`}>
             {anchored ? safeAnchorName : '附近搜尋'}
           </p>
         </div>
@@ -79,7 +79,7 @@ export function MapExploreControls({
           type="button"
           aria-pressed={!anchored}
           onClick={() => onScopeChange?.('map')}
-          className={`min-h-11 rounded-lg px-2 text-[11px] font-black ${!anchored ? 'bg-blue-700 text-white shadow-sm' : t.mainText}`}
+          className={`min-h-11 rounded-lg px-2 text-xs font-bold ${!anchored ? 'bg-blue-700 text-white shadow-sm' : t.mainText}`}
         >
           目前區域
         </button>
@@ -88,7 +88,7 @@ export function MapExploreControls({
           aria-pressed={anchored}
           disabled={!anchorAvailable}
           onClick={() => onScopeChange?.('place')}
-          className={`min-h-11 rounded-lg px-2 text-[11px] font-black disabled:cursor-not-allowed disabled:opacity-45 ${anchored ? 'bg-blue-700 text-white shadow-sm' : t.mainText}`}
+          className={`min-h-11 rounded-lg px-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 ${anchored ? 'bg-blue-700 text-white shadow-sm' : t.mainText}`}
         >
           這站附近
         </button>
@@ -110,12 +110,12 @@ export function MapExploreControls({
           onChange={(event) => onQueryChange?.(event.target.value)}
           placeholder={anchored ? `搜尋「${safeAnchorName}」附近` : '搜尋目前地圖區域'}
           aria-label={searchLabel}
-          className={`min-h-11 min-w-0 flex-1 rounded-xl border bg-transparent px-3 text-base font-bold outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:text-xs ${t.cardBorder} ${t.mainText}`}
+          className={`min-h-11 min-w-0 flex-1 rounded-xl border bg-(--travel-canvas) px-3 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:text-sm ${t.cardBorder} ${t.mainText}`}
         />
         <button
           type="submit"
           disabled={searching}
-          className="min-h-11 rounded-xl bg-orange-700 px-3 text-xs font-black text-white transition-colors hover:bg-orange-800 disabled:cursor-wait disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-blue-600 px-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
         >
           {searching ? '搜尋中…' : searchStatus === 'error' ? '重試' : '搜尋'}
         </button>
@@ -123,7 +123,7 @@ export function MapExploreControls({
           <button
             type="button"
             onClick={onClear}
-            className={`min-h-11 rounded-xl px-2 text-[11px] font-black ${t.mainText}`}
+            className={`min-h-11 rounded-xl px-2 text-xs font-bold ${t.mainText}`}
           >
             清除
           </button>
@@ -136,7 +136,7 @@ export function MapExploreControls({
             key={category.id}
             type="button"
             onClick={() => onSelectCategory?.(category.query)}
-            className={`min-h-11 shrink-0 rounded-xl border px-3 text-[11px] font-black ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+            className={`min-h-11 shrink-0 rounded-xl border px-3 text-xs font-bold ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
           >
             {category.label}
           </button>
@@ -147,7 +147,7 @@ export function MapExploreControls({
           disabled={!anchored}
           aria-label={anchored ? `為${safeAnchorName}尋找停車場` : '請先切換到這站附近'}
           onClick={onOpenParking}
-          className={`min-h-11 shrink-0 rounded-xl border border-blue-600/35 bg-blue-600/10 px-3 text-[11px] font-black disabled:cursor-not-allowed disabled:opacity-45 ${parkingText}`}
+          className={`min-h-11 shrink-0 rounded-xl border border-blue-600/35 bg-blue-600/10 px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 ${parkingText}`}
         >
           這站停車
         </button>
@@ -165,7 +165,7 @@ export function MapExploreControls({
       ) : null}
 
       {showDrivingParkingHint && anchored ? (
-        <p data-testid="parking-driving-hint" className={`mt-1 px-1 text-[10px] font-bold ${t.subText}`}>
+        <p data-testid="parking-driving-hint" className={`mt-1 px-1 text-xs font-medium ${t.subText}`}>
           開車前往這站？可先比較附近停車場，再決定是否儲存。
         </p>
       ) : null}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 
+import { DEFAULT_APPEARANCE, DEFAULT_TRIP_COLOR } from '../config/appearance.js';
 import { ResponsiveBottomSheet } from './ResponsiveBottomSheet.jsx';
 
 export function AppearanceDialog({
@@ -61,6 +62,14 @@ export function AppearanceDialog({
           <output className={`font-mono text-sm font-black ${t.mainText}`}>
             {String(color).toUpperCase()}
           </output>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="海風配色">
+          {[[isTrip ? DEFAULT_TRIP_COLOR : DEFAULT_APPEARANCE, '海沫'], ['#fff5e4', '沙灘'], ['#102324', '夜海']].map(([value, name]) => (
+            <button key={value} type="button" aria-pressed={color === value} onClick={() => onColorChange(value)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--travel-border)] px-3 text-sm font-bold aria-pressed:border-[var(--travel-link)] aria-pressed:bg-[var(--travel-wash)]">
+              <span className="size-4 rounded-full border border-black/20" style={{ backgroundColor: value }} />{name}
+            </button>
+          ))}
         </div>
       </div>
 

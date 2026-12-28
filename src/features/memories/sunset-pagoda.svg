@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice">
+  <rect width="300" height="200" fill="#f5d6af"/>
+  <circle cx="205" cy="69" r="39" fill="#e16b46"/>
+  <path d="M0 90 58 58l61 43 51-23 39 20 31-7 60-37v146H0" fill="#c6a78d"/>
+  <path d="M0 130q60-38 126-13t174-10v93H0" fill="#746e5f"/>
+  <g fill="#502f2d">
+    <path d="M91 183V68h42v115M110 52l2-46 3 46z"/>
+    <path id="tt-roof" d="M65 67q39-8 47-28 9 20 47 28l-16 6H81Z"/>
+    <use href="#tt-roof" transform="translate(0 29)"/><use href="#tt-roof" transform="translate(0 58)"/><use href="#tt-roof" transform="translate(0 87)"/>
+  </g>
+  <path stroke="#d69561" stroke-width="7" stroke-dasharray="4 5" d="M94 78h37M94 107h37M94 136h37M94 164h37"/>
+  <path d="M0 95q48 7 60 49 69 1 100 39 64-54 85-44 13-33 55-49v110H0Z" fill="#994e30"/>
+  <path d="M0 190q54-50 121-7 110 14 179-33v50H0Z" fill="#424638"/>
+  <g fill="#f1ae62"><circle cx="233" cy="146" r="4"/><circle cx="224" cy="158" r="3"/><circle cx="249" cy="157" r="5"/><circle cx="18" cy="120" r="6"/></g>
+</svg>

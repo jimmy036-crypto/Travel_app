@@ -71,7 +71,7 @@ describe('first-run eligibility', () => {
   });
 
   it('ignores default appearance and detects a custom preference', () => {
-    localStorage.setItem('google-travel-custom-bg', '#d8b4e2');
+    localStorage.setItem('google-travel-custom-bg', '#f4f9f7');
     expect(freshSnapshot().hasMeaningfulAppearancePreference).toBe(false);
     localStorage.setItem('google-travel-custom-bg', '#123456');
     expect(freshSnapshot().hasMeaningfulAppearancePreference).toBe(true);

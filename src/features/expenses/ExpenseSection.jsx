@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import { ExpenseCategoryIcon } from './ExpenseCategoryIcon.jsx';
+import { Button } from '../../components/ui/Button.jsx';
 import { Icon } from '../../components/ui/Icon.jsx';
 import { CATEGORIES } from '../../constants';
 import { getDayDisplay } from '../../helpers';
@@ -6,9 +8,12 @@ import { calculateCategoryStats, calculateMemberCategoryStats } from './expenseC
 import { EXPENSE_CURRENCIES, getSuggestedExpenseCurrency } from './expenseDefaults.js';
 import { SettlementPanel } from './SettlementPanel.jsx';
 
-const categoryTextClass = (category, t) => category.id === 'entertainment'
-  ? (t.isLight ? 'text-rose-700' : 'text-rose-400')
-  : (category.text || category.color.replace('bg-', 'text-'));
+const categoryTextClass = (category, t) => {
+  if (category.id === 'entertainment') return t.isLight ? 'text-rose-700' : 'text-rose-400';
+  // The app uses a single teal ramp for navigation. Keep lodging distinct from transport here.
+  if (category.id === 'stay') return t.isLight ? 'text-violet-700' : 'text-violet-400';
+  return category.text || category.color.replace('bg-', 'text-');
+};
 
 const ExpensePieCard = ({ title, subtitle, total, stats, t }) => {
   const safeTotal = Number(total) || 0;
@@ -21,7 +26,7 @@ const ExpensePieCard = ({ title, subtitle, total, stats, t }) => {
           <h3 className={`text-sm font-bold flex items-center gap-2 ${t.mainText}`}>{title}</h3>
           {subtitle ? <p className={`text-sm mt-1 ${t.subText}`}>{subtitle}</p> : null}
         </div>
-        <span className={`text-xs font-mono font-bold whitespace-nowrap ${t.subText}`}>
+        <span className={`text-sm tabular-nums font-bold [overflow-wrap:anywhere] ${t.subText}`}>
           NT$ {Math.round(safeTotal).toLocaleString()}
         </span>
       </div>
@@ -29,7 +34,7 @@ const ExpensePieCard = ({ title, subtitle, total, stats, t }) => {
       {safeTotal > 0 && safeStats.length > 0 ? (
         <div className="flex flex-col items-center">
           <div className="relative w-44 h-44 mb-7">
-            <svg viewBox="0 0 40 40" className="w-full h-full -rotate-90 drop-shadow-xl" role="img" aria-label={`${title}分類圓餅圖`}>
+            <svg viewBox="0 0 40 40" className="w-full h-full -rotate-90" role="img" aria-label={`${title}分類圓餅圖`}>
               <circle
                 cx="20"
                 cy="20"
@@ -67,23 +72,23 @@ const ExpensePieCard = ({ title, subtitle, total, stats, t }) => {
 
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className={`text-xs font-bold ${t.subText}`}>總計</span>
-              <span className={`text-base font-black font-mono ${t.mainText}`}>
+              <span className={`max-w-28 break-words text-center text-sm font-bold tabular-nums ${t.mainText}`}>
                 NT${Math.round(safeTotal).toLocaleString()}
               </span>
             </div>
           </div>
 
-          <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2">
             {safeStats.map(category => {
               const percent = ((Number(category.amount) / safeTotal) * 100).toFixed(1);
               return (
                 <div key={`legend-${title}-${category.id}`} className={`p-2.5 rounded-xl border ${t.itemBg} ${t.cardBorder} flex items-center gap-3`}>
-                  <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-inner ${category.color} text-white`}>
-                    {category.icon}
+                  <span className={`shrink-0 ${categoryTextClass(category, t)}`}>
+                    <ExpenseCategoryIcon category={category.id} />
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm font-bold break-words [overflow-wrap:anywhere] ${t.subText}`}>{category.label} {percent}%</p>
-                    <p className={`text-xs font-mono font-black break-all ${categoryTextClass(category, t)}`}>
+                    <p className={`text-sm tabular-nums font-bold break-all ${categoryTextClass(category, t)}`}>
                       NT${Math.round(Number(category.amount) || 0).toLocaleString()}
                     </p>
                   </div>
@@ -107,6 +112,7 @@ export const ExpenseSection = ({
   isActive,
   expenses = [],
   membersList = [],
+  activeMember = '',
   meta = {},
   expenseStats,
   settlementModel,
@@ -165,55 +171,43 @@ export const ExpenseSection = ({
       data-testid="expense-panel"
       className={`scrollbar-hide flex-1 flex-col overflow-y-auto overscroll-y-contain backdrop-blur-xl ${t.sidebarBg} ${isActive ? 'flex' : 'hidden'}`}
     >
-      <div className={`flex shrink-0 flex-col border-b p-4 shadow-sm sm:p-6 ${t.headerBg} ${t.cardBorder}`}>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="min-w-0 max-w-full">
-            <p className={`text-xs font-bold uppercase tracking-widest ${t.subText}`}>全團花費總計</p>
-            <h2
-              data-testid="expense-total"
-              className={`mt-1 text-3xl font-black tabular-nums [overflow-wrap:anywhere] ${t.mainText}`}
-            >
-              NT$ {(expenseStats?.totalExpense || 0).toLocaleString()}
-            </h2>
-          </div>
-          <button
-            type="button"
-            data-testid="add-expense-button"
-            onClick={onCreateExpense}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-emerald-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 sm:px-5"
-          >
-            <Icon name="plus" size={17} />新增記帳
-          </button>
+      <div className={`flex shrink-0 flex-col border-b p-4 sm:p-6 ${t.headerBg} ${t.cardBorder}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className={`text-2xl font-bold ${t.mainText}`}>旅程記帳</h2>
+          <Button variant="primary" data-testid="add-expense-button" onClick={onCreateExpense} leadingIcon={<Icon name="plus" size={17} />}>
+            新增記帳
+          </Button>
         </div>
 
-        <div role="group" aria-label="記帳檢視" className={`mt-4 flex rounded-xl border p-1 ${t.cardBg} ${t.cardBorder}`}>
-          <button
-            type="button"
-            data-testid="expense-list-view-button"
-            onClick={() => setExpenseView('list')}
-            aria-pressed={expenseView === 'list'}
-            className={`min-h-11 flex-1 py-2 text-xs md:text-sm font-bold rounded-lg transition-all focus-visible:outline-2 focus-visible:outline-blue-500 ${expenseView === 'list' ? `bg-slate-500 text-white shadow-md` : `hover:opacity-70 ${t.subText}`}`}
-          >
-            📜 歷史明細
-          </button>
-          <button
-            type="button"
-            data-testid="expense-settlement-view-button"
-            onClick={() => setExpenseView('settle')}
-            aria-pressed={expenseView === 'settle'}
-            className={`min-h-11 flex-1 py-2 text-xs md:text-sm font-bold rounded-lg transition-all focus-visible:outline-2 focus-visible:outline-blue-500 ${expenseView === 'settle' ? `bg-slate-500 text-white shadow-md` : `hover:opacity-70 ${t.subText}`}`}
-          >
-            ⚖️ 結算表
-          </button>
-          <button
-            type="button"
-            data-testid="expense-chart-view-button"
-            onClick={() => setExpenseView('chart')}
-            aria-pressed={expenseView === 'chart'}
-            className={`min-h-11 flex-1 py-2 text-xs md:text-sm font-bold rounded-lg transition-all focus-visible:outline-2 focus-visible:outline-blue-500 ${expenseView === 'chart' ? `bg-slate-500 text-white shadow-md` : `hover:opacity-70 ${t.subText}`}`}
-          >
-            📊 圓餅圖
-          </button>
+        <div className="mt-3 rounded-(--travel-radius-card) bg-(--travel-canvas) p-4 tabular-nums [overflow-wrap:anywhere]">
+          <p className={`text-sm font-medium ${t.subText}`}>全團花費總計</p>
+          <p data-testid="expense-total" className={`mt-1 text-3xl font-bold tracking-tight ${t.mainText}`}>
+            NT$ {(expenseStats?.totalExpense || 0).toLocaleString()}
+          </p>
+          {activeMember && membersList.includes(activeMember) ? (
+            <p className="mt-1 text-sm font-bold text-(--travel-link)" data-testid="expense-my-share">
+              我的花費 NT$ {Math.round(expenseStats?.personalSpent?.[activeMember] || 0).toLocaleString()}
+            </p>
+          ) : null}
+        </div>
+
+        <div role="group" aria-label="記帳檢視" className="mt-3 flex gap-1 rounded-2xl bg-(--travel-canvas) p-1">
+          {[
+            ['list', '歷史明細', 'expense-list-view-button'],
+            ['settle', '結算表', 'expense-settlement-view-button'],
+            ['chart', '圓餅圖', 'expense-chart-view-button'],
+          ].map(([key, label, testId]) => (
+            <button
+              key={key}
+              type="button"
+              data-testid={testId}
+              onClick={() => setExpenseView(key)}
+              aria-pressed={expenseView === key}
+              className="min-h-11 flex-1 rounded-xl text-sm font-medium text-(--travel-muted-ink) aria-pressed:bg-(--travel-surface) aria-pressed:font-bold aria-pressed:text-(--travel-link) aria-pressed:shadow-sm"
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         <div className="mt-3 space-y-3">
@@ -240,18 +234,18 @@ export const ExpenseSection = ({
                 data-member={String(m)}
                 className={`rounded-xl border p-3 ${t.expenseBlockBg} ${t.cardBorder}`}
               >
-                <div className="flex justify-between items-center gap-2 mb-2">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <span className={`min-w-0 break-words [overflow-wrap:anywhere] text-xs font-bold ${t.mainText}`}>{String(m)}</span>
                   <div className="flex items-center gap-2">
                     <span
                       data-testid="member-spent"
                       data-member={String(m)}
-                      className={`text-sm font-bold ${pOver ? 'text-red-500' : 'text-emerald-500'}`}
+                      className={`text-sm font-bold tabular-nums ${pOver ? (t.isLight ? 'text-red-700' : 'text-red-300') : 'text-(--travel-link)'}`}
                     >
                       已花 NT${Math.round(pSpent).toLocaleString()}
                     </span>
                     <span className={`text-xs opacity-40 ${t.mainText}`}>/</span>
-                    <input type="number" value={String(pBudget)} onChange={e => onUpdateBudget(m, e.target.value)} aria-label={`${String(m)} 個人預算（新台幣）`} className={`min-h-11 w-24 rounded-lg bg-transparent px-2 text-right text-sm font-bold outline-none border border-dashed focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500 ${t.mainText}`} title="點擊修改預算" />
+                    <input type="number" value={String(pBudget)} onChange={e => onUpdateBudget(m, e.target.value)} aria-label={`${String(m)} 個人預算（新台幣）`} className={`min-h-11 w-24 rounded-xl bg-(--travel-surface) px-2 text-right text-base tabular-nums font-bold outline-none border border-dashed focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500 ${t.mainText}`} title="點擊修改預算" />
                   </div>
                 </div>
                 <div className={`flex w-full h-1.5 rounded-full overflow-hidden border ${t.cardBg} ${t.cardBorder}`}>
@@ -273,7 +267,7 @@ export const ExpenseSection = ({
               value={selectedDefaultCurrency}
               onChange={(event) => onUpdateDefaultCurrency?.(event.target.value === 'AUTO' ? '' : event.target.value)}
               style={{ colorScheme: t.isLight ? 'light' : 'dark' }}
-              className={`min-h-11 w-full rounded-lg border px-3 text-sm ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
+              className={`min-h-11 w-full rounded-xl border px-3 text-base ${t.inputBg} ${t.cardBorder} ${t.mainText}`}
             >
               <option value="AUTO">依目的地（{getSuggestedExpenseCurrency({ destination: meta.destination })}）</option>
               {EXPENSE_CURRENCIES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
@@ -284,7 +278,7 @@ export const ExpenseSection = ({
 
       </div>
 
-      <div className="p-4 pb-24">
+      <div className="p-4 pb-24 sm:p-6 sm:pb-24">
         {expenseView === 'chart' ? (
           <div className="space-y-6 animate-in fade-in">
             <div className={`rounded-2xl border p-2 ${t.cardBg} ${t.cardBorder}`}>
@@ -296,9 +290,9 @@ export const ExpenseSection = ({
                   type="button"
                   aria-pressed={safeExpenseChartOwner === 'ALL'}
                   onClick={() => setExpenseChartOwner('ALL')}
-                  className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                  className={`min-h-11 shrink-0 px-4 py-2 rounded-xl text-sm font-bold border transition-all ${
                     safeExpenseChartOwner === 'ALL'
-                      ? 'bg-slate-600 border-slate-600 text-white shadow-md'
+                      ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                       : `${t.itemBg} ${t.cardBorder} ${t.mainText} hover:border-slate-400`
                   }`}
                 >
@@ -310,7 +304,7 @@ export const ExpenseSection = ({
                     type="button"
                     aria-pressed={safeExpenseChartOwner === String(member)}
                     onClick={() => setExpenseChartOwner(String(member))}
-                    className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                    className={`min-h-11 shrink-0 px-4 py-2 rounded-xl text-sm font-bold border transition-all ${
                       safeExpenseChartOwner === String(member)
                         ? 'bg-blue-600 border-blue-600 text-white shadow-md'
                         : `${t.itemBg} ${t.cardBorder} ${t.mainText} hover:border-blue-400`
@@ -331,22 +325,22 @@ export const ExpenseSection = ({
             />
           </div>
         ) : expenseView === 'list' ? (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {(/** @type {any[]} */ (groupedExpenses)).map(({ day, items }) => {
               if (!Array.isArray(items) || items.length === 0) return null;
               const { title, dateStr } = day === preTripId ? { title: "行前支出", dateStr: "出發前共同採購與預付款" } : getDayDisplay(day, meta.startDate);
               const isOpen = expandedExpenseDays[day] ?? (!collapseManyExpenses || day === latestExpenseDay);
               const visibleCount = visibleExpenseCounts[day] || 10;
               return (
-                <details key={String(day)} data-testid={`expense-day-${day}`} open={isOpen} className={`rounded-3xl p-5 border shadow-sm ${t.expenseBlockBg} ${t.cardBorder}`}>
+                <details key={String(day)} data-testid={`expense-day-${day}`} open={isOpen}>
                   <summary
                     onClick={(event) => { event.preventDefault(); setExpandedExpenseDays((previous) => ({ ...previous, [day]: !isOpen })); }}
                     className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 focus-visible:outline-2 focus-visible:outline-blue-500 ${t.mainText}`}
                   >
-                    <span className="min-w-0 break-words font-bold">{String(title)} · {items.length} 筆 <span className={`text-sm font-normal ${t.subText}`}>{String(dateStr)}</span></span>
-                    <span className={`shrink-0 text-sm font-mono font-bold ${t.mainText}`}>NT${items.reduce((a,b)=>a+(Number(b.cost)||0),0).toLocaleString()}</span>
+                    <span className="min-w-0 break-words font-bold">{String(title)} · {items.length} 筆 <span className={`block text-xs font-normal ${t.subText}`}>{String(dateStr)}</span></span>
+                    <span className={`max-w-1/2 text-right text-sm tabular-nums font-bold [overflow-wrap:anywhere] ${t.mainText}`}>NT${items.reduce((a,b)=>a+(Number(b.cost)||0),0).toLocaleString()}</span>
                   </summary>
-                  {isOpen ? <div className="mt-3 space-y-2.5">
+                  {isOpen ? <div className="mt-1 divide-y divide-(--travel-border)">
                     {(/** @type {any[]} */ (items)).slice(-visibleCount).map(e => {
                       const cat = CATEGORIES.find(c => c.id === e.category) || CATEGORIES.find(c => c.id === 'other');
                       const payerNames = e.payments && typeof e.payments === 'object'
@@ -359,13 +353,15 @@ export const ExpenseSection = ({
                           data-testid="expense-record"
                           data-expense-id={String(e.id)}
                           onClick={() => onEditExpense(e)}
-                          className={`w-full flex justify-between items-center gap-3 p-3 rounded-2xl border transition-all text-left ${t.itemBg} ${t.cardBorder} hover:border-emerald-500/50 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]`}
+                          className="flex w-full items-center justify-between gap-2 py-3 text-left [overflow-wrap:anywhere] transition-colors hover:bg-(--travel-canvas)"
                           aria-label={`編輯帳目 ${String(e.item)}`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className={`w-10 h-10 ${cat.color} text-white rounded-full flex items-center justify-center text-sm shadow-inner shrink-0`}>{cat.icon}</span>
+                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--travel-wash) text-(--travel-link)">
+                              <ExpenseCategoryIcon category={cat.id} />
+                            </span>
                             <div className="min-w-0">
-                              <div className="flex items-center gap-2 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
                                 <p
                                   data-testid="expense-record-title"
                                   className={`text-sm font-bold break-words [overflow-wrap:anywhere] ${t.mainText}`}
@@ -373,26 +369,26 @@ export const ExpenseSection = ({
                                   {String(e.item)}
                                 </p>
                                 {Number(e.updatedAt) > Number(e.createdAt || e.updatedAt) ? (
-                                  <span className="shrink-0 text-[9px] px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-500 font-bold">已編輯</span>
+                                  <span className="shrink-0 text-xs px-1.5 py-0.5 rounded-md bg-(--travel-wash) text-(--travel-link) font-bold">已編輯</span>
                                 ) : null}
                               </div>
-                              <p className={`text-sm font-bold mt-0.5 ${t.subText}`}>
-                                {cat.label} • <span className="text-blue-500">{payerNames.join('、')}</span> 先付 • {Object.values(e.split || {}).filter(amount => Number(amount) > 0).length || membersList.length} 人分攤
+                              <p className={`text-xs font-medium leading-5 mt-0.5 ${t.subText}`}>
+                                {cat.label} • {payerNames.join('、')} 先付 • {Object.values(e.split || {}).filter(amount => Number(amount) > 0).length || membersList.length} 人分攤
                               </p>
-                              {e.note ? <p className={`text-sm mt-1 break-words ${t.subText}`}>📝 {String(e.note)}</p> : null}
+                              {e.note ? <p className={`text-sm mt-1 break-words ${t.subText}`}>{String(e.note)}</p> : null}
                             </div>
                           </div>
-                          <div className="flex items-center gap-3 shrink-0">
+                          <div className="flex max-w-[45%] shrink-0 items-center gap-1 text-right text-(--travel-link)">
                             <div className="flex flex-col items-end">
                               <span
                                 data-testid="expense-record-cost"
-                                className={`font-mono font-bold ${t.mainText}`}
+                                className="tabular-nums font-bold"
                               >
                                 NT${(Number(e.cost)||0).toLocaleString()}
                               </span>
-                              {e.currency && e.currency !== 'TWD' ? <span className={`text-[9px] font-mono opacity-60 ${t.subText}`}>{e.currency} {(Number(e.localCost) || 0).toLocaleString()}</span> : null}
+                              {e.currency && e.currency !== 'TWD' ? <span className={`text-xs tabular-nums ${t.subText}`}>{e.currency} {(Number(e.localCost) || 0).toLocaleString()}</span> : null}
                             </div>
-                            <span className={`text-[11px] font-bold ${t.subText}`}>✏️ <span className="hidden sm:inline">編輯</span></span>
+                            <Icon name="chevronRight" size={16} className="shrink-0" />
                           </div>
                         </button>
                       );

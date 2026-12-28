@@ -164,19 +164,19 @@ export const getThemeClasses = (hex) => {
   const isLight = getBrightness(hex) > 150;
   return {
     isLight,
-    mainText: isLight ? 'text-slate-900' : 'text-slate-100',
-    subText: isLight ? 'text-slate-600' : 'text-slate-300',
-    cardBg: isLight ? 'bg-white/60' : 'bg-black/40',
-    cardBorder: isLight ? 'border-black/10' : 'border-white/10',
-    cardHover: isLight ? 'hover:bg-white/80 hover:border-blue-400' : 'hover:bg-black/60 hover:border-blue-500',
-    cardMetaBg: isLight ? 'bg-black/5' : 'bg-white/5',
-    inputBg: isLight ? 'bg-white/80' : 'bg-black/50',
-    modalBg: isLight ? 'bg-white/95' : 'bg-black/90',
-    sidebarBg: isLight ? 'bg-white/50' : 'bg-black/50',
-    headerBg: isLight ? 'bg-white/70' : 'bg-black/70',
-    itemBg: isLight ? 'bg-white/80' : 'bg-black/40',
-    itemHover: isLight ? 'hover:border-black/30' : 'hover:border-white/30',
-    expenseBlockBg: isLight ? 'bg-black/5' : 'bg-black/20',
+    mainText: 'text-[var(--travel-ink)]',
+    subText: 'text-[var(--travel-muted-ink)]',
+    cardBg: 'bg-[var(--travel-surface)]',
+    cardBorder: 'border-[var(--travel-border)]',
+    cardHover: 'hover:bg-[var(--travel-wash)] hover:border-blue-400',
+    cardMetaBg: 'bg-[var(--travel-canvas)]',
+    inputBg: 'bg-[var(--travel-canvas)]',
+    modalBg: 'bg-[var(--travel-surface)]',
+    sidebarBg: 'bg-[var(--travel-canvas)]',
+    headerBg: 'bg-[var(--travel-surface)]',
+    itemBg: 'bg-[var(--travel-surface)]',
+    itemHover: 'hover:border-blue-400',
+    expenseBlockBg: 'bg-[var(--travel-canvas)]',
   };
 };
 
