@@ -4276,7 +4276,7 @@ const TripDetail = ({
                                       data-testid="place-card"
                                       data-place-id={String(item.id)}
                                       data-mobile-layout="compact"
-                                      className={`relative flex touch-pan-y flex-col overflow-hidden rounded-xl border p-2.5 transition-[box-shadow,border-color,transform] md:rounded-2xl md:px-3 md:py-2 ${snap.isDragging ? 'bg-blue-600 border-white shadow-2xl text-white' : `${t.itemBg} ${t.cardBorder} ${t.itemHover} cursor-pointer`}`}
+                                      className={`relative flex touch-pan-y flex-col overflow-hidden rounded-xl border p-2.5 transition-[box-shadow,border-color,transform] md:rounded-2xl md:p-3 ${snap.isDragging ? 'bg-blue-600 border-white shadow-2xl text-white' : `${t.itemBg} ${t.cardBorder} ${t.itemHover} cursor-pointer`}`}
                                       onClick={(event) => {
                                         if (!snap.isDragging) {
                                           if (!isMobileViewport && activeTab === 'map') event.stopPropagation();
@@ -4289,12 +4289,15 @@ const TripDetail = ({
                                           {...prov.dragHandleProps}
                                           data-testid="place-drag-handle"
                                           data-place-id={String(item.id)}
-                                          aria-label={`拖曳排序 ${String(displayName)}`}
+                                          aria-label={['拖曳排序', item.time, displayName].filter(Boolean).join(' ')}
                                           onClick={(event) => event.stopPropagation()}
                                           className="flex min-h-11 w-11 touch-none select-none flex-col items-center shrink-0 cursor-grab [-webkit-touch-callout:none] active:cursor-grabbing hover:opacity-80 md:w-auto"
                                         >
-                                           <div className={`flex h-6 w-6 items-center justify-center rounded-full p-1 text-xs font-bold md:h-7 md:w-7 md:p-1.5 ${snap.isDragging ? 'bg-white/20 text-white' : 'bg-(--travel-brand-600) text-white'}`}>
-                                              {index + 1}
+                                           <div className="flex items-center gap-1">
+                                             <span className={`flex h-6 w-6 items-center justify-center rounded-full p-1 text-xs font-bold md:h-7 md:w-7 md:p-1.5 ${snap.isDragging ? 'bg-white/20 text-white' : 'bg-(--travel-brand-600) text-white'}`}>
+                                               {index + 1}
+                                             </span>
+                                             <span aria-hidden="true" className="export-hide text-sm leading-none">≡</span>
                                            </div>
                                            {item.time ? (
                                              <span
@@ -4304,7 +4307,6 @@ const TripDetail = ({
                                                {String(item.time)}
                                              </span>
                                            ) : null}
-                                           <span className="export-hide text-xs leading-4 text-(--travel-muted-ink)">≡</span>
                                         </div>
 
                                         <div className="flex-1 min-w-0">

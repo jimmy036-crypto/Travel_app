@@ -154,11 +154,10 @@ input, select, textarea {
 
 .travel-panel { background: var(--travel-surface); color: var(--travel-ink); }
 @media (prefers-reduced-motion: no-preference) {
-  .travel-panel { animation: travel-open .19s ease-out; }
+  .travel-backdrop { animation: travel-dim .19s ease-out; }
 }
-@keyframes travel-open {
-  from { transform: translateY(12px); }
-  to { transform: translateY(0); }
+@keyframes travel-dim {
+  from { background-color: transparent; }
 }
 
 /* 確保地圖容器有高度 */

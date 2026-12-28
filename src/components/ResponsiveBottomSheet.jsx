@@ -94,7 +94,7 @@ export const ResponsiveBottomSheet = ({
       data-testid={testId}
       data-mode={dataMode}
       style={{ zIndex: 9999, touchAction: 'pan-x pan-y pinch-zoom' }}
-      className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden w-full max-w-[100vw]"
+      className="travel-backdrop fixed inset-0 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden w-full max-w-[100vw]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

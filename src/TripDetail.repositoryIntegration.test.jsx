@@ -393,7 +393,7 @@ describe('TripDetail repository injection', () => {
 
     const firstCard = screen.getAllByTestId('place-card')[0];
     expect(firstCard).toHaveAttribute('data-mobile-layout', 'compact');
-    expect(firstCard).toHaveClass('p-2.5', 'md:px-3', 'md:py-2');
+    expect(firstCard).toHaveClass('p-2.5', 'md:p-3');
     const mobileActions = firstCard.querySelector('[data-testid="place-card-actions"]');
     expect(mobileActions).toHaveAttribute('data-layout', 'mobile-compact');
     expect(mobileActions).toHaveClass('md:hidden');

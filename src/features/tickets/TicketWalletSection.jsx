@@ -137,20 +137,22 @@ function TicketCard({
       data-ticket-id={ticket.id}
       className={`min-w-0 overflow-hidden rounded-(--travel-radius-card) border border-t-[5px] border-t-(--travel-link) p-4 [overflow-wrap:anywhere] ${t?.itemBg || 'bg-white dark:bg-slate-900'} ${t?.cardBorder || 'border-slate-200 dark:border-white/10'}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <span className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold ${sourceTone}`}>
-          <Icon name="ticket" size={16} />{sourceLabel(ticket)}
-        </span>
-        <div data-testid="ticket-tools" className="flex gap-1">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-[1_1_7.5rem]">
+          <span className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold ${sourceTone}`}>
+            <Icon name="ticket" size={16} />{sourceLabel(ticket)}
+          </span>
+          <h3 className={`mt-1 text-lg font-bold leading-snug ${t?.mainText || 'text-slate-950 dark:text-white'}`}>
+            {ticket.title || '未命名票券'}
+          </h3>
+        </div>
+        <div data-testid="ticket-tools" className="flex shrink-0 gap-2">
           <button type="button" data-testid="ticket-edit-button" aria-label="編輯" onClick={(event) => { event.currentTarget.focus(); onEdit(ticket); }} className={`grid size-11 place-items-center rounded-xl hover:bg-(--travel-wash) ${toolTone}`}><Icon name="edit" size={18} /></button>
           <button type="button" data-testid="ticket-delete-button" aria-label={deleting ? '刪除中…' : '刪除'} onClick={() => onDelete(ticket.id)} disabled={deleting} className={`grid min-h-11 min-w-11 place-items-center rounded-xl text-xs hover:bg-red-500/10 disabled:opacity-50 ${deleteTone}`}>
             {deleting ? '刪除中…' : <Icon name="trash" size={18} />}
           </button>
         </div>
       </div>
-      <h3 className={`mt-1 text-xl font-bold leading-snug ${t?.mainText || 'text-slate-950 dark:text-white'}`}>
-        {ticket.title || '未命名票券'}
-      </h3>
       <dl className={`mt-2 min-w-0 space-y-1.5 text-sm leading-relaxed ${t?.subText || 'text-slate-600 dark:text-slate-300'}`}>
         <div><dt className="sr-only">使用日期</dt><dd className="font-medium tabular-nums">{usageDate}</dd></div>
         <div><dt className="sr-only">使用成員</dt><dd title={ticket.assignedMembers.join('、')}>{audience}</dd></div>
