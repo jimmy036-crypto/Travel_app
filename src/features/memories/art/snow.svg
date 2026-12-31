@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#5a91b9"/><stop offset=".67" stop-color="#f2e4ca"/></linearGradient>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".44" numOctaves="2" stitchTiles="stitch"/></filter>
+<path id="cloud" d="M0 0q18-9 45-7 21-20 50-11 45-44 93 3 24-6 36 4 28 1 45 8z"/>
+<path id="fir" d="M-3 0v-18l-27 3 18-31-11 4 16-29-9 3L0-115l16 47-8-4 15 30-11-4 18 31-27-3V0z"/>
+<g id="car">
+<path d="M-28 8L28-8M0 0v32l-24 22v22" stroke="#243146" stroke-width="10" fill="none"/>
+<path d="M-66 65h130l17 42-4 65-22 14H-55l-24-23v-57z" fill="#aa2b27"/>
+<path d="M-64 65h90l17 38-2 60-17 22h-79l-24-22v-57z" fill="#ee492b"/>
+<path fill="#132c42" d="M-60 75h30v52h-39v-20zm40 0h40l13 33v19h-53zm56 0h22l12 33v19H48v-19z"/>
+<path fill="#8cb1c1" d="M-60 75h30l-36 35zm40 0h40l-40 39z"/>
+<path fill="#ffcc74" d="M-79 139H42v10H-79z"/>
+<rect x="-70" y="54" width="138" height="14" rx="7" fill="#28354b"/>
+<rect x="-54" y="184" width="111" height="9" rx="4" fill="#243146"/>
+</g>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V520H0z"/>
+<circle fill="#ffdc83" cx="224" cy="163" r="77"/>
+<g fill="#fff5df"><use href="#cloud" x="56" y="120"/><use href="#cloud" x="558" y="71"/></g>
+<path fill="#cddde5" d="M0 153l184 106 92-100 95 94 173-83 55 16 96-73 105 101v306H0z"/>
+<path fill="#54789c" d="M0 260l119-106 83 85 46-28 87 110 163-66 137-123 165 133v168H0z"/>
+<path fill="#fff5dd" d="M0 260l119-106 83 85-79-36-16 32-1-36zm487 7l148-135 100 81-62-25 22 35-61-42-21 10-28 44-9-24z"/>
+<path fill="#285273" d="M0 230l154 49 118 80 109-26 121 12 161-56 137-96v327H0z"/>
+<path fill="#e8f2f0" d="M0 272l312 110 143-5 190-63 155-96v302H0z"/>
+<path fill="#95b3d1" d="M0 315l441 96 359-137v246H0z"/>
+<path fill="#fbf8e7" d="M800 323Q715 333 523 425L0 350v170h800z"/>
+<g fill="#214464"><use href="#fir" transform="translate(112 398) scale(1.6)"/><use href="#fir" x="187" y="395"/><use href="#fir" transform="translate(693 443) scale(2.2)"/><use href="#fir" transform="translate(742 487) scale(1.65)"/></g>
+<path stroke="#26364e" stroke-width="6" d="M0 237L800 3M0 265L800 31"/>
+<path fill="#133147" d="M54 212l109-30 3 9-51 14 10 7 21 142h-24l-15-141-45 10z"/>
+<use href="#car" transform="translate(222 172) scale(.45)"/>
+<use href="#car" transform="translate(452 105)"/>
+<path fill="#45658a" d="M0 397Q156 398 279 453T800 414v106H0z"/>
+<g fill="#102d44"><use href="#fir" transform="translate(34 499) scale(3.7)"/><use href="#fir" transform="translate(790 457) scale(2.5)"/></g>
+<path d="M0 0H800V520H0z" opacity=".19" filter="url(#paper)"/>
+</svg>

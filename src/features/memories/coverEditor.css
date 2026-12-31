@@ -1,0 +1,69 @@
+.journal-dialog.cover-editor { max-width: 34rem; }
+.cover-bar, .cover-actions, .cover-controls {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+}
+.cover-bar {
+  flex: none; padding: .7rem .9rem; border-bottom: 1px solid var(--je-rule);
+}
+.cover-bar h2 { font-size: 1.1rem; }
+.cover-bar h2:focus { outline: none; }
+.cover-scroll {
+  overflow-y: auto; overscroll-behavior: contain; min-height: 0;
+  padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
+}
+.cover-stage { display: grid; justify-items: center; background: var(--travel-canvas); border-radius: 1rem; }
+.cover-window {
+  position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 1rem; overflow: hidden;
+  user-select: none; touch-action: none; cursor: grab; isolation: isolate; background: var(--je-soft);
+}
+.cover-window[data-square="true"] { aspect-ratio: 1; width: min(100%, 56.25%); }
+.cover-window:active { cursor: grabbing; }
+.cover-window img { width: 100%; height: 100%; max-height: none; object-fit: cover; pointer-events: none; }
+.cover-window:has(.journal-notice) { overflow-y: auto; touch-action: auto; }
+.cover-window:has(.journal-notice) .cover-caption { display: none; }
+.cover-caption {
+  position: absolute; inset: auto 0 0; padding: 2.5rem .8rem .75rem; overflow: hidden; text-overflow: ellipsis;
+  font: 700 1.2rem/1.4 var(--travel-serif); color: white; white-space: nowrap; pointer-events: none;
+  background: linear-gradient(transparent, #06191def);
+}
+.cover-controls, .cover-actions, .cover-tabs, .cover-original { font-size: .85rem; font-weight: 700; }
+.cover-controls { margin-top: .4rem; color: var(--je-ink); }
+.cover-editor .cover-controls input[type="range"] { flex: 1; width: 0; padding: 0; border: none; cursor: pointer; accent-color: var(--je-green); }
+.cover-controls span { min-width: 3rem; text-align: center; font-variant-numeric: tabular-nums; }
+.cover-controls button, .cover-actions button, .cover-tabs button, .cover-original {
+  display: inline-flex; min-width: 44px; min-height: 44px; justify-content: center; align-items: center;
+  color: var(--je-green); gap: .25rem; border-radius: .75rem;
+}
+.cover-controls button { background: var(--je-soft); }
+.cover-actions { color: var(--je-muted); font-weight: 500; }
+.cover-actions button { font-weight: 700; padding-inline: .35rem; }
+.cover-tabs {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); background: var(--travel-canvas);
+  padding: .25rem; border-radius: .9rem; margin: .5rem 0 1rem;
+}
+.cover-tabs button { line-height: 1.3; }
+.cover-tabs button[aria-pressed="true"] { background: var(--je-green); color: var(--je-paper); }
+.cover-tabs button:last-of-type { color: var(--je-rust); }
+.cover-editor :disabled { cursor: default; }
+.cover-prints, .cover-options .journal-photo-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem .6rem; }
+.cover-prints button { position: relative; display: grid; gap: .3rem; min-width: 0; font-size: .8rem; font-weight: 650; border-radius: .75rem; }
+.cover-prints small {
+  position: absolute; top: .35rem; left: .35rem; font-size: .7rem; background: #fff0cc;
+  color: #723719; border-radius: .4rem; padding: .1rem .35rem;
+}
+.cover-prints img, .cover-options .journal-photo-button img {
+  width: 100%; max-height: none; aspect-ratio: 1.16; object-fit: cover; border-radius: .75rem;
+}
+.cover-options [aria-pressed="true"] img {
+  outline: 3px solid var(--je-green); outline-offset: -3px; border: 5px solid var(--je-paper);
+}
+.cover-options .journal-photo-frame { min-width: 0; }
+.cover-options figcaption { font-size: .8rem; overflow-wrap: anywhere; }
+.cover-options .journal-photo-frame:has(.journal-notice) { grid-column: 1/-1; }
+.cover-hint { padding: 1rem; background: var(--travel-canvas); color: var(--je-muted); font-size: .9rem; border-radius: .75rem; margin-bottom: .6rem; }
+@media (max-width: 23rem) {
+  .cover-prints, .cover-options .journal-photo-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cover-tabs svg { display: none; }
+  .cover-bar { padding-inline: .5rem; gap: .2rem; }
+  .cover-bar button { padding-inline: .6rem; }
+}

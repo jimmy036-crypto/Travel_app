@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#69bbb9"/><stop offset=".67" stop-color="#ffefbd"/></linearGradient>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".44" numOctaves="2" stitchTiles="stitch"/></filter>
+<path id="cloud" d="M0 0q18-9 45-7 21-20 50-11 45-44 93 3 24-6 36 4 28 1 45 8z"/>
+<g id="aerostat">
+<path d="M-14 189l4 27h20l4-27" fill="none" stroke="#40302b" stroke-width="3"/>
+<path fill="#7e442c" d="M-13 213h26l-2 16h-22z"/>
+<path fill="#ffaf29" d="M-14 194C-44 155-91 124-91 80-91-29 91-29 91 80c0 44-47 75-77 114z"/>
+<path fill="currentColor" d="M-14 194C-44 155-91 124-91 80Q-91 14-13 0c-93 29-42 156 3 194zM14 194C44 155 91 124 91 80Q91 14 13 0c93 29 42 156-3 194zM0 0C-35 0-11 175-4 194h8C11 175 35 0 0 0"/>
+<path fill="#fff3b7" d="M-9 194C-65 79-43 13-5 0-37 20-46 88-6 194zM9 194C65 79 43 13 5 0 37 20 46 88 6 194zM-87 103q84 38 174 0l-4 12q-86 35-166 0z"/>
+<path fill="#4c2335" opacity=".21" d="M7 0C80 39 54 105-27 174l13 20h28c30-39 77-70 77-114Q91 13 7 0"/>
+<path d="M-16 189h32v8h-32z" fill="#77322d"/>
+</g>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V520H0z"/>
+<circle fill="#ffe49a" cx="273" cy="181" r="72"/>
+<g fill="#fff6d5"><use href="#cloud" x="7" y="132"/><use href="#cloud" x="571" y="106"/><use href="#cloud" transform="translate(148 207) scale(.8)"/></g>
+<path fill="#88b6a5" d="M0 203l164 32 86-35 93 38 107-10 104 24 137-70 109-26v191H0z"/>
+<path fill="#3e8b76" d="M0 204l98 4 160 72 128-19 90 17 207-70 117 7v131H0z"/>
+<path fill="#256958" d="M0 253l75-7 189 58 211-15 60 16 141-57 124-14v119H0z"/>
+<path fill="#ebd46e" d="M0 300l385 16 415-22v226H0z"/>
+<path fill="#92b553" d="M0 314l283 9-283 67zm800-9l-205 12 205 43zM100 520l221-163 187-6 79 169z"/>
+<path fill="#5d9147" d="M0 361l174-22 71 31L0 496zm800 12l-332-40 169 187h163z"/>
+<path fill="#f4a052" d="M0 419l53-14 137 115H0zm323 101l54-120 156-2 72 122z"/>
+<path fill="#ffebba" d="M96 520q170-143 308-164t53-41q145 21-19 49T186 520z"/>
+<path fill="#216248" d="M0 360l112-18 90-6-107 12-95 27zm800-29l-235 35 235-22zm0 73L590 386l210 36z"/>
+<path fill="#c8db72" d="M4 375l171-28 4 4zm-7 30 204-51 9 4zm302 13 41-11-63 113h-47zm53-12 19-1-35 115h-32zm165-49 33 7 179 156h-31zm46 3 18 3 190 131-19 4z"/>
+<path fill="#fff4b1" d="M342 440l18-34 173-9zm39 55 8-46 122-13z"/>
+<path fill="#1a5c49" d="M74 364q13-31 24-4 10-14 20 0zm115 23q9-12 14-9 11-26 18 0l-7 5zm441-16q10-28 14-8 13-31 24 0l17 10z"/>
+<use href="#aerostat" transform="translate(239 139) scale(.43)" color="#228e94"/>
+<use href="#aerostat" transform="translate(662 161) scale(.28)" color="#c14426"/>
+<use href="#aerostat" transform="translate(444 76)" color="#df3a25"/>
+<path fill="#174739" d="M0 416q39-33 57-5 55-24 61 26 53-9 65 44l188 39H0zm800-24q-27-19-39 10-38-19-68 28-38-4-58 39l-133 51h298z"/>
+<path d="M0 0H800V520H0z" opacity=".19" filter="url(#paper)"/>
+</svg>

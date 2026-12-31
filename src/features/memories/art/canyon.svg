@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e88664"/><stop offset=".67" stop-color="#ffd67d"/></linearGradient>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".44" numOctaves="2" stitchTiles="stitch"/></filter>
+<path id="birds" d="M0 0q10-2 17 8 4-13 21-15-14 7-19 23Q12 6 0 0m50 24q11-1 15 5 7-7 18-5-11 2-18 11-6-8-15-11"/>
+<path id="cactus" d="M-12 0v-79q-44 0-44-35v-30q9-17 18 0v28q0 18 26 15v-99a12 12 0 0 1 24 0v75q25 0 25-22v-28q8-17 17 0v32q0 40-42 40V0z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V520H0z"/>
+<circle cx="419" cy="187" r="107" fill="#fff3bd"/>
+<path fill="#ffc98b" d="M0 92l246 9-98 9H0zm380 64l187-8 97 6zm-236 38l157-8 80 9z"/>
+<use href="#birds" x="294" y="94" fill="#69364a"/>
+<path fill="#e3844e" d="M0 273l208-16 83-62 11-29h49l4 34 13-9 4 37 43 26 96 16 119-68 120-6 50 33v174H0z"/>
+<path fill="#cc5d36" d="M224 310l41-42 18-84 42-5 10 51 34 40 58 17 88-33 28-107 16-3 9-53 69 5 4 88 48 75 111 13v131H0v-96z"/>
+<path fill="#983b32" d="M565 99l27 9 4 93 20 19-35-14-2-46-13-2zM284 184l20 25-1 20 17 24-55 15z"/>
+<path fill="#ae4934" d="M0 145l132-33 21 103 64 56 140 19 41 18 245 20 157-32v170H0z"/>
+<path fill="#ffac4e" d="M33 297q296 10 295 33t-68 29q-38 7 65 14 80 3 217-5t254 46l-152 22q-8-48-206-37-253 4-252-29 3-24 91-31 77-18-244-42"/>
+<path fill="#783343" d="M0 9l138 22 9 33 30 1 13 147 24 15 30 62L0 265zm800 67L724 65l-30 140-30 15-15 33-94 57 245 29z"/>
+<path fill="#ed7135" d="M138 31l9 33 30 1 13 147 24 15 30 62-68-44-19-57 8 7-9-70-19-12zM724 65l18 117 9-7-54 64 8 20-130 44 74-50 15-33 30-15z"/>
+<path fill="#d15830" d="M0 135l102 6-22 4H0zm160 55 39 29-36-7zm640 10-70 22 67-6zM0 225l115 13 40 19-155-9z"/>
+<path fill="#ffe697" d="M305 189l18-9-42 5-16 54 19-36zm232 11 6-53 16-3 9-53 19 2-14 13-7 51-14 2zM196 298l118 21-55-3zm119 53-34 4-21 8 54-2zm-56 31 81-1 34 5z"/>
+<path fill="#492339" d="M0 289l128 64 119 53 167 27 217-97 169-14v198H0z"/>
+<path fill="#ac5338" d="M0 294l126 61 75 43-41-5-88-64zm600 54 73-26 127-1v27l-43-9-85-3z"/>
+<path fill="#6c3540" d="M318 520l56-51 128-40 134 10 45 81z"/>
+<g fill="#291d33"><path d="M0 378l254 95 274-53 272-58v158H0z"/><use href="#cactus" x="114" y="431"/><use href="#cactus" transform="translate(652 438) scale(.58)"/></g>
+<path d="M0 0H800V520H0z" opacity=".19" filter="url(#paper)"/>
+</svg>

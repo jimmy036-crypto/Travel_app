@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import test from 'node:test';
 import { createTravelMemoryArchiveService } from './travelMemoryArchive.js';
 
@@ -42,6 +43,14 @@ class Bucket {
     return {
       name,
       getMetadata: async () => [structuredClone(lookup())],
+      save: async (bytes, options) => {
+        assert.equal(options.preconditionOpts.ifGenerationMatch, 0);
+        assert.equal(this.objects.has(name), false);
+        const object = { name, ...options.metadata, size: String(bytes.length),
+          timeCreated: new Date(1000).toISOString(), generation: String(++this.sequence) };
+        this.objects.set(name, object);
+        await this.afterSave?.(object);
+      },
       copy: async (destination, config) => {
         await this.beforeCopy?.(name, destination.name);
         const source = lookup();
@@ -428,4 +437,134 @@ test('delayed cleanup cannot delete a replacement generation after another worke
   assert.equal(database.value(`${archivePath}/summary/saved`), 1);
   assert.equal(bucket.objects.get(photo.storagePath).generation, replacementGeneration);
   assert.equal([...bucket.objects.keys()].filter((path) => path.startsWith('travelMemories/')).length, 1);
+});
+
+// One pixel encoded with HTMLCanvasElement.toDataURL('image/jpeg').
+const jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJVAA//Z';
+const coverPath = 'personalTravel/alice/covers/source';
+const coverPayload = { roomId: 'source', kind: 'upload', revision: 0, jpeg, x: 15.5, y: 92, zoom: 1.5 };
+
+test('cover writes require an existing personal memory, Google identity and well-formed input', async () => {
+  const { service, database, bucket } = fixture(0);
+  const save = (changes, user = auth()) => service.saveMemoryCover({ ...coverPayload, ...changes }, user);
+  const oversize = Buffer.from(jpeg, 'base64');
+  oversize.writeUInt16BE(4097, oversize.indexOf(Buffer.from([0xff, 0xc0])) + 5);
+  const exif = Buffer.from(jpeg, 'base64');
+  exif.writeUInt16BE(0xffe1, 2);
+  await rejectCode(save({}, null), 'unauthenticated');
+  await rejectCode(save({}, { uid: 'alice', token: {} }), 'permission-denied');
+  await rejectCode(save({ uid: 'alice' }, auth('bob')), 'failed-precondition');
+  await rejectCode(save({ roomId: 'missing' }), 'failed-precondition');
+  await rejectCode(save({ revision: 1 }), 'aborted');
+  for (const patch of [
+    { roomId: '../source' }, { kind: 'invalid' }, { x: -1 }, { y: 101 }, { zoom: 0.9 }, { x: true },
+    { zoom: 3.01 }, { y: Infinity }, { revision: -1 }, { kind: 'art', artId: '404' },
+    { kind: 'archive', photoId: '../outside' }, { jpeg: 'A'.repeat(700000) }, { jpeg: null },
+    { jpeg: 'data:image/jpeg;base64,' + jpeg }, { jpeg: 'bm90LWFuLWltYWdl' }, { jpeg: jpeg.slice(0, -4) },
+    { jpeg: oversize.toString('base64') }, { jpeg: exif.toString('base64') },
+    { jpeg: undefined, photo: { storagePath: 'travelMemories/alice/source/cover.v1/injected' } },
+  ]) await rejectCode(save(patch), 'invalid-argument');
+  await rejectCode(save({ kind: 'archive', photoId: 'missing' }), 'failed-precondition');
+  database.assign('personalTravel/alice/deletedMemories/source', { revision: 2 });
+  await rejectCode(save({}), 'failed-precondition');
+  assert.equal(database.value(coverPath), null);
+  assert.equal(bucket.objects.size, 0);
+});
+
+test('art, archive and automatic covers use an independent revision without mutating the original archive', async () => {
+  const { service, database, bucket, request } = fixture(2);
+  const save = (payload) => service.saveMemoryCover({ roomId: 'source', ...payload }, auth());
+  await request();
+  await service.processTravelMemoryPreservation('alice', 'source');
+  const [photoId, photo] = Object.entries(database.value(archivePath).photos)[1];
+  const originals = structuredClone(database.value(archivePath));
+  delete database.state.rooms.source;
+  delete database.state.roomAccess.source;
+  const { cover: art } = await save({ kind: 'art', revision: 0, artId: 'torii' });
+  assert.equal(art.artId, 'torii');
+  assert.equal(art.revision, 1);
+  await rejectCode(save({ kind: 'auto', revision: 0 }), 'aborted');
+  const { cover } = await save({ kind: 'archive', revision: 1, photoId, photo: { storagePath: 'forged' }, x: 0, y: 100, zoom: 3 });
+  assert.deepEqual(cover, { kind: 'archive', revision: 2, photoId, photo, x: 0, y: 100, zoom: 3 });
+  const { cover: reset } = await save({ kind: 'auto', revision: 2 });
+  await service.cleanupReplacedMemoryCover('alice', 'source', cover, reset);
+  assert.deepEqual(reset, { kind: 'auto', revision: 3 });
+  assert.deepEqual(database.value(archivePath), originals);
+  assert.equal(database.value('personalTravel/alice/memories/source/revision'), 1);
+  assert.equal(bucket.objects.size, 4);
+  photo.storagePath = 'travelMemories/bob/source/preserve-1/' + photoId;
+  await rejectCode(save({ kind: 'archive', revision: 3, photoId }), 'failed-precondition');
+});
+
+test('uploaded JPEGs are private and recropping reuses the same upload until explicitly replaced', async () => {
+  const { service, database, bucket } = fixture(0);
+  const { cover } = await service.saveMemoryCover(coverPayload, auth());
+  const file = bucket.objects.get(cover.photo.storagePath);
+  assert.deepEqual(file.metadata, { uid: 'alice', operationId: 'cover.v1', photoId: cover.photoId });
+  assert.equal(file.contentType, 'image/jpeg');
+  assert.equal(file.cacheControl, 'private, no-store, max-age=0');
+  assert.deepEqual(database.value(coverPath), cover);
+  assert.equal(cover.x, 15.5);
+  const { cover: adjusted } = await service.saveMemoryCover({ ...coverPayload, jpeg: undefined, revision: 1, zoom: 2 }, auth());
+  assert.equal(adjusted.photoId, cover.photoId);
+  await service.cleanupReplacedMemoryCover('alice', 'source', cover, adjusted);
+  await service.cleanupFinalizedMemoryObject(file);
+  assert.equal(bucket.objects.size, 1);
+
+  const { cover: replacement } = await service.saveMemoryCover({ ...coverPayload, revision: 2 }, auth());
+  assert.notEqual(replacement.photoId, adjusted.photoId);
+  await service.cleanupReplacedMemoryCover('bob', 'source', adjusted, replacement);
+  assert.equal(bucket.objects.size, 2);
+  await service.cleanupReplacedMemoryCover('alice', 'source', adjusted, replacement);
+  await service.cleanupReplacedMemoryCover('alice', 'source', adjusted, replacement);
+  await service.cleanupFinalizedMemoryObject(file);
+  assert.deepEqual([...bucket.objects.keys()], [replacement.photo.storagePath]);
+  const { cover: reset } = await service.saveMemoryCover({ roomId: 'source', kind: 'auto', revision: 3 }, auth());
+  await service.cleanupReplacedMemoryCover('alice', 'source', replacement, reset);
+  assert.equal(bucket.objects.size, 0);
+});
+
+test('failed or racing cover uploads leave neither stray storage nor an invalid current pointer', async () => {
+  for (const failure of ['transport', 'metadata', 'conflict', 'deletion', 'transaction']) {
+    const { database, bucket, service } = fixture(0);
+    bucket.afterSave = async (file) => {
+      if (failure === 'transport') throw new Error('upload response lost');
+      if (failure === 'metadata') file.metadata.firebaseStorageDownloadTokens = 'public';
+      if (failure === 'conflict') database.assign(coverPath, { revision: 1, kind: 'auto' });
+      if (failure === 'deletion') await service.deleteTravelMemory({ roomId: 'source', revision: 1 }, auth());
+      if (failure === 'transaction') database.beforeTransaction = () => { throw new Error('offline'); };
+    };
+    await assert.rejects(service.saveMemoryCover(coverPayload, auth()));
+    assert.equal(bucket.objects.size, 0);
+    assert.deepEqual(database.value(coverPath), failure === 'conflict' ? { revision: 1, kind: 'auto' } : null);
+  }
+});
+
+test('a lost acknowledgement does not remove a committed cover; deleting a memory removes it', async () => {
+  const { database, bucket, service } = fixture(0);
+  database.afterTransaction = () => { throw new Error('response lost'); };
+  await assert.rejects(service.saveMemoryCover(coverPayload, auth()));
+  const cover = database.value(coverPath);
+  assert.ok(bucket.objects.has(cover.photo.storagePath));
+  database.afterTransaction = null;
+  await service.deleteTravelMemory({ roomId: 'source', revision: 1 }, auth());
+  assert.equal(database.value(coverPath), null);
+  await service.cleanupReplacedMemoryCover('alice', 'source', cover, null);
+  assert.equal(bucket.objects.size, 0);
+});
+
+test('an early finalize event retries, then preserves a committed cover or removes an abandoned upload', async () => {
+  const { database, bucket, service, advance } = fixture(0);
+  bucket.afterSave = async (file) => {
+    assert.deepEqual(await service.cleanupFinalizedMemoryObject(file), { retryRequired: true });
+    assert.ok(bucket.objects.has(file.name));
+  };
+  const { cover } = await service.saveMemoryCover(coverPayload, auth());
+  const file = bucket.objects.get(cover.photo.storagePath);
+  await service.cleanupFinalizedMemoryObject(file);
+  assert.equal(bucket.objects.size, 1);
+  database.assign(coverPath, null);
+  advance();
+  await service.cleanupFinalizedMemoryObject(file);
+  assert.equal(bucket.objects.size, 0);
 });

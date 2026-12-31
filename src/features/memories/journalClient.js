@@ -21,6 +21,7 @@ export function createJournalClient(instance = functions) {
       }
       return result;
     },
+    saveCover: (payload) => invoke('saveMemoryCover', payload),
     saveCollection: (payload) => invoke('saveTravelCollection', payload),
     cloneTrip: (payload) => invoke('cloneMemoryTrip', payload),
     preserveMemory: (payload) => invoke('requestTravelMemoryPreservation', payload),

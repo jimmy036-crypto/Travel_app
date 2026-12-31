@@ -13,6 +13,9 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 
 const {
   cleanupDeletedTripStorageObject,
+  cleanupFinalizedMemoryObject,
+  cleanupReplacedMemoryCover,
+  saveMemoryCover,
   deleteTrip,
   getOrCreateTripInvite,
   processTripDeletion,
@@ -42,6 +45,16 @@ test('deploys the Storage cleanup trigger alongside the default bucket', () => {
 
 test('keeps the Realtime Database deletion worker in the default Functions region', () => {
   assert.deepEqual(processTripDeletion.__endpoint.region, ['us-central1']);
+});
+
+test('registers the personal cover callable alongside both retryable cleanup triggers', () => {
+  assert.ok(saveMemoryCover.__endpoint.callableTrigger);
+  assert.equal(saveMemoryCover.__endpoint.timeoutSeconds, 60);
+  const replacements = cleanupReplacedMemoryCover.__endpoint.eventTrigger;
+  assert.equal(replacements.eventFilterPathPatterns.ref, 'personalTravel/{uid}/covers/{roomId}');
+  assert.equal(replacements.retry, true);
+  assert.equal(cleanupFinalizedMemoryObject.__endpoint.eventTrigger.retry, true);
+  assert.equal(cleanupFinalizedMemoryObject.__endpoint.eventTrigger.eventFilters.bucket, storageBucket);
 });
 
 test('scopes optional TDX secrets to the parking callable deployment', () => {
