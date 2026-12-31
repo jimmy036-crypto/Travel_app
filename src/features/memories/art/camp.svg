@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#14214a"/><stop offset=".67" stop-color="#38a2a2"/></linearGradient>
+<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".44" numOctaves="2" stitchTiles="stitch"/></filter>
+<path id="fir" d="M-3 0v-18l-27 3 18-31-11 4 16-29-9 3L0-115l16 47-8-4 15 30-11-4 18 31-27-3V0z"/>
+<radialGradient id="firelight"><stop stop-color="#ffbc40"/><stop offset="1" stop-color="#ff9900" stop-opacity="0"/></radialGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V520H0z"/>
+<path fill="#fff7c7" d="M512 63a44 44 0 1 0 58 58 41 41 0 0 1-58-58"/>
+<g fill="#fff8dd">
+<path d="M151 76l4 12 13 3-13 4-4 12-3-12-12-4 12-3zM361 113l3 8 8 2-8 3-3 9-2-9-9-3 9-2zM640 55l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
+<circle cx="280" cy="61" r="3"/><circle cx="251" cy="146" r="2"/><circle cx="373" cy="51" r="2"/><circle cx="221" cy="124" r="3"/><circle cx="687" cy="151" r="3"/><circle cx="454" cy="158" r="2"/><circle cx="476" cy="62" r="2"/><circle cx="392" cy="83" r="2"/><circle cx="568" cy="171" r="2"/><circle cx="188" cy="36" r="2"/><path d="M170 167l151-87-114 71z"/>
+</g>
+<path fill="#235077" d="M0 242l136-48 68 62 96-84 75 53 65-30 69 46 92-37 199 21v122H0z"/>
+<path fill="#4d96a0" d="M234 230l66-58 75 53-57-16-16 13-12-21zM376 225l64-30 41 27-49-6-6 9z"/>
+<path fill="#123d52" d="M0 140l177 106 116 25 186 14 107-41 67-51 147-6v176H0z"/>
+<path fill="#44a6ab" d="M0 307h800v143H0z"/>
+<path fill="#a3d9c0" d="M453 311h169l-95 6zm39 14h99l-46 5zm43 8h148l-136 4z"/>
+<path fill="#164247" d="M0 227l237 103 319 16 244 29v145H0z"/>
+<g fill="#0f3138"><use href="#fir" transform="translate(49 367) scale(3.6)"/><use href="#fir" transform="translate(143 361) scale(2)"/><use href="#fir" transform="translate(204 364) scale(1.58)"/><use href="#fir" transform="translate(257 359) scale(1.13)"/><use href="#fir" transform="translate(697 360) scale(2.45)"/><use href="#fir" transform="translate(614 331) scale(1.23)"/><use href="#fir" transform="translate(762 404) scale(3.65)"/></g>
+<ellipse fill="url(#firelight)" cx="457" cy="380" rx="248" ry="63"/>
+<path fill="#de562b" d="M266 361l83-118 130-17 83 152-217 4z"/>
+<path fill="#ffa435" d="M266 361l83-118 130-17-84 148z"/>
+<path fill="#ffe492" d="M395 374l84-148 83 152z"/>
+<path fill="#662734" d="M429 375l50-119 46 120z"/>
+<path d="M349 243L207 373m272-147 135 168" stroke="#ffe6a0" stroke-width="2"/>
+<path d="M0 378q155 18 254 68t546-39v113H0z" fill="#0b2331"/>
+<g fill="#ffd052"><circle cx="253" cy="281" r="3"/><circle cx="291" cy="257" r="3"/><circle cx="228" cy="307" r="4"/><circle cx="583" cy="302" r="4"/><circle cx="605" cy="279" r="2"/></g>
+<path d="M0 0H800V520H0z" opacity=".19" filter="url(#paper)"/>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop offset="0%" stop-color="#455573"/><stop offset="33%" stop-color="#a7adb4"/><stop offset="67%" stop-color="#f9d4ba"/><stop offset="100%" stop-color="#e1e3cc"/></linearGradient>
+    <pattern id="grain" width="13" height="11" patternUnits="userSpaceOnUse">
+      <path d="M1 4h2m5-3h1m-3 8h1m4-3h1" stroke="#fff3bf" opacity=".36"/>
+      <path d="M4 2h1m-4 7h1m6-4h1m2 4h1" stroke="#183536" opacity=".25"/>
+    </pattern>
+    <linearGradient id="pool" x2="0" y2="1"><stop stop-color="#badacd"/><stop offset="1" stop-color="#377782"/></linearGradient>
+    <linearGradient id="steam" x2="0" y2="1"><stop stop-color="#fffae3" stop-opacity="0"/><stop offset=".56" stop-color="#fff8e2" stop-opacity=".88"/><stop offset="1" stop-color="#ecdccb" stop-opacity="0"/></linearGradient>
+    <g id="fir">
+      <path fill="#234658" d="M0-194-38-131l18-4-33 66 20-12-43 69 55-9-41 40h119L33-14l37 6-39-73 19 10-33-64 20 4z"/>
+      <path fill="#dfebdf" d="M0-194-38-131l30-16 12 11 12-17 21 22zM-19-133-50-82l35-22 20 8 14-19L44-84l-26-50-17 22ZM-60-32l33-36 16 11 34-12 25 17-18-30-31 12-32-11Z"/>
+    </g>
+    <g id="stone">
+      <path fill="#253b46" d="M-49 25-61-3l21-34 46-13 45 18 15 29-9 27Z"/>
+      <path fill="#517178" d="M-46 2-15-28 4-36l32 12L19 2-11 19Z"/>
+      <path fill="#dfe9dd" d="M-70-7q5-39 51-48 46-21 82 30l3 14-42-6-29-4-33 15z"/>
+    </g>
+    <path id="mist" fill="url(#steam)" d="M0 0q57-36 17-115-29-57 20-119-10 62 15 108 38 65-8 126Z"/>
+    <g id="snow">
+      <circle r="4"/><circle cx="42" cy="-51" r="2"/><circle cx="96" cy="-13" r="3"/><circle cx="21" cy="62" r="3"/><circle cx="81" cy="24" r="5"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h800v520H0z"/>
+  <circle cx="297" cy="111" r="60" fill="#fbd8a3"/>
+  <path d="M0 215 171 90l54 55 52-18 94 63 139-133 119 68 59-8 112 24v203H0Z" fill="#8597a1"/>
+  <path d="M84 154 171 90l54 55-57-21-15 16-4-15zm298 28L510 57l119 68-75-17 16 20-53-17-35 33 9-29-47 42 11-28z" fill="#f5e7d4"/>
+  <path d="M0 175q163-42 288 32t300-42q76-34 212-45v204H0z" fill="#426476"/>
+  <use href="#fir" x="629" y="260"/>
+  <use href="#fir" transform="translate(720 250) scale(1.55)"/>
+  <path d="M0 296h800v224H0Z" fill="url(#pool)"/>
+  <g transform="translate(315 202)">
+    <path d="M-65 8h263v87H-65Z" fill="#744236"/>
+    <path d="M-41 20h210v48H-41Z" fill="#ed8a45"/>
+    <path d="M-36 24h199v38H-36Z" fill="#ffe198"/>
+    <path d="M-20 16v52m32-52v52m32-52v52m32-52v52m32-52v52m32-52v52M-50 43h218" stroke="#a85a37" stroke-width="7"/>
+    <path d="M-81 21 9-60h121l91 81Z" fill="#443e44"/>
+    <path d="M-88 2q21-34 92-78 113-5 148 1l66 74-70-17-45 7-75-5-62 13z" fill="#f1efdb"/>
+  </g>
+  <use href="#fir" x="217" y="276"/><use href="#fir" transform="translate(85 303) scale(1.56)"/>
+  <path d="M0 303q180-37 800-32v32H0Z" fill="#f6e6cf"/>
+  <g transform="translate(0 306) scale(.58)">
+    <use href="#stone" x="239"/><use href="#stone" x="342"/><use href="#stone" x="432"/><use href="#stone" x="551"/><use href="#stone" x="652"/><use href="#stone" x="752"/><use href="#stone" x="870"/><use href="#stone" x="987"/><use href="#stone" x="1090"/>
+  </g>
+  <path d="M170 331h271m-77 15h177m-236 31h223m-171 21h264m-362 19h259" fill="none" stroke="#fee0a4" stroke-width="8" opacity=".74"/>
+  <use href="#mist" transform="translate(235 400) scale(1.5 1.27)"/>
+  <use href="#mist" transform="translate(428 403) scale(-1.2 1.08)"/>
+  <use href="#mist" transform="translate(487 432) scale(1.6 1.47)"/>
+  <use href="#stone" x="179" y="371"/><use href="#stone" x="625" y="356"/>
+  <use href="#stone" transform="translate(740 405) scale(1.64)"/><use href="#stone" transform="translate(84 394) scale(1.57)"/>
+  <path fill="#172e3c" d="M0 399 120 410 209 463 317 483 464 469 692 415 800 388v132H0Z"/>
+  <path d="M0 368q129 27 193 76 109-19 193 0 184 17 306-52l108-11v79q-149-29-311 40-110-29-219 8Q138 417 0 447Z" fill="#c1d7d4"/>
+  <g fill="#fffdf0"><use href="#snow" x="44" y="128"/><use href="#snow" x="186" y="53"/><use href="#snow" x="350" y="87"/><use href="#snow" x="618" y="80"/><use href="#snow" x="707" y="213"/><use href="#snow" x="96" y="226"/></g>
+  <path fill="url(#grain)" d="M0 0h800v520H0z"/>
+</svg>

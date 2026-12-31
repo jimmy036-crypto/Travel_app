@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop offset="0%" stop-color="#69acb3"/><stop offset="33%" stop-color="#e1ded4"/><stop offset="67%" stop-color="#fde3bc"/><stop offset="100%" stop-color="#f8d1a2"/></linearGradient>
+    <pattern id="grain" width="13" height="11" patternUnits="userSpaceOnUse">
+      <path d="M1 4h2m5-3h1m-3 8h1m4-3h1" stroke="#fff3bf" opacity=".36"/>
+      <path d="M4 2h1m-4 7h1m6-4h1m2 4h1" stroke="#183536" opacity=".25"/>
+    </pattern>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#81b8af"/><stop offset="1" stop-color="#185155"/></linearGradient>
+    <g id="spray">
+      <path fill="#c75d63" d="M-83 15q-17-19 9-29-4-22 19-19 4-28 37-16 9-27 33-7 35-14 37 19 23-10 34 17 23 2 12 27 4 22-27 24Q64 57 39 40 14 65-5 44q-31 24-48 0-26 6-30-29Z"/>
+      <path fill="#fa9891" d="M-91-1q-20-14 7-23-7-19 15-25 5-17 30-8 5-25 25-14 24-18 43 6 36-1 32 16 24-2 22 21 19 12-5 26Q60 19 44 4 12 43-6 16q-18 18-40 1-35 15-45-18"/>
+      <path fill="#ffcbb4" d="M-82-22q-28-9 7-24 9-22 26-14 10-20 28-13 12-18 27-1 39-15 41 16 26 0 18 21-22-11-38 4-16-19-41 4-15-12-28 0-17-6-40 7"/>
+      <path d="M19-6h8m9-11h5M-34-39h9m-19 19h5M59 9h9M-9 27h5" stroke="#ffdbc2" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g id="flower">
+      <path fill="#ffe1d2" d="M0-5c-15-18 17-18 6 2 16-12 23 14 2 10 17 18-11 25-10 4-14 16-28-7-8-10-21-5 0-24 10-6"/>
+      <circle r="4" fill="#ef7264"/>
+    </g>
+    <g id="bloom">
+      <use href="#flower"/><use href="#flower" x="29" y="14"/><use href="#flower" x="-18" y="24"/>
+    </g>
+    <g id="bridge">
+      <path fill="#653a32" d="M117 333Q400 159 683 333v27Q400 188 117 360Z"/>
+      <path fill="none" d="M111 305Q400 126 689 305M115 334Q400 159 685 334" stroke="#bf402e" stroke-width="11"/>
+      <path d="M165 272v48m46-69v47m46-65v49m47-63v47m48-54v47m48-54v49m48-42v47m48-40v47m47-33v49m46-31v47m46-26v48" stroke="#a3382a" stroke-width="9"/>
+      <path fill="none" d="M112 299Q400 120 688 299" stroke="#ffa259" stroke-width="5"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h800v520H0z"/>
+  <circle cx="469" cy="120" r="54" fill="#fff3ce"/>
+  <path d="M247 157h91q55-17 103-8 15-5 31 0 64-5 80 7zm127 20h272l-94-5-55-10-76 10Z" fill="#ffedd3"/>
+  <path fill="#75a59a" d="M0 186 148 211l85-47 40 10 120 57 93-37 37 3 77-44 200 38v151H0Z"/>
+  <path fill="#4f8076" d="M0 244q113-86 225-16 50-18 92 26 48-3 112 25 34-42 92-22 11-34 55-33 110-85 224-29v134H0Z"/>
+  <path d="M0 294h800v226H0z" fill="url(#water)"/>
+  <path fill="#ffd5ae" d="M271 297h211l-44 8h52l-67 13 90 3-134 8 82 14-34 13-107 3 54-15-58-8 90-17-65-1 27-15z"/>
+  <use href="#bridge" opacity=".3" transform="translate(0 560) scale(1 -.67)"/>
+  <use href="#bridge"/>
+  <path d="M0 245q105-7 258 72l65 23-32 28-77 2L0 484Zm800 2q-113 25-214 77l-22 26q95 27 236 44" fill="#2a5b51"/>
+  <path d="M0 393 54 189 88 5H0ZM50 308 114 135 273 37 130 156 73 342ZM800 110 676 84 550 139 676 68 800 80Z" fill="#553a39"/>
+  <use href="#spray" x="34" y="56"/><use href="#spray" x="188" y="44"/><use href="#spray" x="317" y="20"/><use href="#spray" x="100" y="143"/>
+  <use href="#spray" transform="translate(212 103) scale(.64)"/><use href="#spray" transform="translate(279 73) scale(.56)"/>
+  <use href="#spray" x="750" y="81"/><use href="#spray" x="620" y="29"/><use href="#spray" transform="translate(623 104) scale(.58)"/>
+  <use href="#spray" x="766" y="171"/>
+  <use href="#bloom" x="146" y="128"/><use href="#bloom" x="269" y="59"/><use href="#bloom" x="680" y="66"/>
+  <use href="#spray" transform="translate(4 271) scale(1.4)"/><use href="#spray" transform="translate(789 279) scale(1.2)"/>
+  <path d="M96 448h144m80-60h118m42 25h120m-251 52h43m169-73h106m-393 37h57" stroke="#ade1c4" stroke-width="4"/>
+  <path d="M0 444 119 416 211 461 280 520H0zm800-74-83 34-65 56-106 60h254z" fill="#134a48"/>
+  <path d="M339 107q16 6 0 18-8-3 0-18M597 180q-14 11 2 21 10-11-2-21M236 168q-16-5-17 8 20 1 17-8M291 209q18-1 16-13-18-3-16 13M536 248q-12 8-4 13 11 2 4-13" fill="#f98c8a"/>
+  <path fill="url(#grain)" d="M0 0h800v520H0z"/>
+</svg>

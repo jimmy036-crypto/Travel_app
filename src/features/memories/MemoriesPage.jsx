@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Button } from '../../components/ui/Button.jsx';
 import { Icon } from '../../components/ui/Icon.jsx';
 import { parseDateOnlyLocal } from '../../helpers.js';
+import { cropStyle } from './coverPhoto.js';
+import { matchCoverArt, artById } from './coverArt.js';
 import { groupMemories } from './journalModel.js';
 import { PreservationStatus } from './PreservationStatus.jsx';
 import { MemoryPostcard } from './MemoryPostcard.jsx';
@@ -28,7 +30,7 @@ function RecordTrip({ trips, onRecord, isOnline, compact = false }) {
   </div>;
 }
 
-function JournalEntry({ memory, lead, featured, cover, summary, error, onView }) {
+function JournalEntry({ memory, lead, featured, cover, art, preference, summary, error, onView }) {
   const start = String(memory.startDate || '');
   const end = String(memory.endDate || '');
   const through = start.slice(0, 4) === end.slice(0, 4) ? end.slice(5) : end;
@@ -40,7 +42,9 @@ function JournalEntry({ memory, lead, featured, cover, summary, error, onView })
 
   return <article className="magazine-entry" data-lead={lead} data-featured={featured} data-artwork={artwork}
     data-testid="memory-card" data-room-id={memory.roomId}>
-    {cover && <div className="magazine-image">{cover}</div>}
+    <div className="magazine-image" data-print={cover ? undefined : art.id}>
+      {cover || <img src={art.url} alt="" style={cropStyle(preference)} loading={featured ? 'eager' : 'lazy'} />}
+    </div>
     {artwork === 'ticket' && <div className="magazine-stub" aria-hidden="true">{departure
       ? <><small>{departure.getMonth() + 1} 月</small><strong>{String(departure.getDate()).padStart(2, '0')}</strong></>
       : <Icon name="ticket" size={23} />}</div>}
@@ -57,8 +61,8 @@ function JournalEntry({ memory, lead, featured, cover, summary, error, onView })
   </article>;
 }
 
-export function MemoriesPage({ memories = {}, eligibleTrips = [], tripListStatus, onRecordTrip, onOpenTrips, isOnline = true, onView, onReview, archiveSummaries = {}, archiveErrors = {}, query = '', onQueryChange = () => {}, renderCover }) {
-  const groups = groupMemories(memories, query);
+export function MemoriesPage({ memories = {}, eligibleTrips = [], tripListStatus, onRecordTrip, onOpenTrips, isOnline = true, onView, onReview, archiveSummaries = {}, archiveErrors = {}, query = '', onQueryChange = () => {}, renderCover,
+  groups = groupMemories(memories, query), covers, suggestions = matchCoverArt(groups, covers) }) {
   const emptyJournal = !query && !groups.length;
   const review = onReview && <button type="button" className="magazine-review-link" data-journal-focus="review" onClick={onReview}>
     <Icon name="calendar" size={17} />年度回顧
@@ -84,6 +88,7 @@ export function MemoriesPage({ memories = {}, eligibleTrips = [], tripListStatus
     {groups.map(({ year, memories: entries }, groupIndex) => <section key={year} className="magazine-edition" aria-label={`${year} 年回憶`}>
       <h3 className="magazine-year">{year}<span>{entries.length} 趟旅程</span></h3>
       {entries.map((memory, index) => <JournalEntry key={memory.roomId} memory={memory} lead={index === 0} featured={groupIndex === 0 && index === 0}
+        preference={covers?.[memory.roomId]} art={artById[covers?.[memory.roomId]?.artId] || suggestions.get(memory.roomId)}
         cover={renderCover?.(memory)} summary={archiveSummaries[memory.roomId]} error={archiveErrors[memory.roomId]} onView={onView} />)}
     </section>)}
   </section>;

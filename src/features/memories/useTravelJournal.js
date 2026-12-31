@@ -30,11 +30,13 @@ export function useTravelJournal(accountUid, isOnline) {
   }, [accountUid, client, isOnline]);
   const data = accountUid && state.uid === accountUid ? state.data : EMPTY;
   return {
+    covers: data.covers || EMPTY,
     memories: data.memories || EMPTY, deletedMemories: data.deletedMemories || EMPTY, collections: data.collections || EMPTY,
     loading: Boolean(accountUid && db && (state.uid !== accountUid || state.version !== version)),
     error: accountUid && state.uid === accountUid ? state.error : '',
     retry: () => setVersion((value) => value + 1),
     saveMemory: (payload) => run('saveMemory', payload),
+    saveCover: (payload) => run('saveCover', payload),
     saveCollection: (payload) => run('saveCollection', payload),
     cloneTrip: (payload) => run('cloneTrip', payload),
     preserveMemory: (payload) => run('preserveMemory', payload),

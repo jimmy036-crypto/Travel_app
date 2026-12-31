@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { initializeApp } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -69,6 +70,7 @@ export const saveTravelCollection = callable('saveTravelCollection', travelJourn
 export const cloneMemoryTrip = callable('cloneMemoryTrip', travelJournalService.cloneMemoryTrip);
 export const requestTravelMemoryPreservation = callable('requestTravelMemoryPreservation', memoryArchiveService.requestTravelMemoryPreservation, { timeoutSeconds: 540, maxInstances: 2 });
 export const deleteTravelMemory = callable('deleteTravelMemory', memoryArchiveService.deleteTravelMemory);
+export const saveMemoryCover = callable('saveMemoryCover', memoryArchiveService.saveMemoryCover, { timeoutSeconds: 60 });
 export const searchParking = callable(
   'searchParking',
   parkingService.searchParking,
@@ -124,7 +126,20 @@ export const resumeTravelMemoryDeletion = onValueWritten(
 
 export const cleanupFinalizedMemoryObject = onObjectFinalized(
   { region: 'us-east1', retry: true, maxInstances: 2, concurrency: 4 },
-  async (event) => { await memoryArchiveService.cleanupFinalizedMemoryObject(event.data); },
+  async (event) => {
+    const clean = () => memoryArchiveService.cleanupFinalizedMemoryObject(event.data);
+    if (!(await clean()).retryRequired) return;
+    // Finalization may arrive just before the callable commits. Recheck before requesting redelivery.
+    await delay(1000);
+    if ((await clean()).retryRequired) throw new Error('Cover upload is still being committed.');
+  },
+);
+
+export const cleanupReplacedMemoryCover = onValueWritten(
+  { ref: '/personalTravel/{uid}/covers/{roomId}', retry: true, maxInstances: 2 },
+  async ({ params, data }) => {
+    await memoryArchiveService.cleanupReplacedMemoryCover(params.uid, params.roomId, data.before.val(), data.after.val());
+  },
 );
 
 export const cleanupDeletedTripStorageObject = onObjectFinalized(

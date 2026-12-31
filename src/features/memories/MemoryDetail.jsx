@@ -42,7 +42,7 @@ function ArchivedDay({ day, places, memory }) {
   </section>;
 }
 
-export function MemoryDetail({ accountUid, memory, archive, canReadSource = false, isOnline, busy, error, savedMessage, onPreserve, onClose, onEdit, onRestore, onClone, onDelete, onOpenTrip }) {
+export function MemoryDetail({ accountUid, memory, archive, canReadSource = false, isOnline, busy, error, savedMessage, onPreserve, onClose, onChangeCover, onEdit, onRestore, onClone, onDelete, onOpenTrip }) {
   const days = sortDayIds(Object.keys(archive.itinerary || {}));
   const manual = Object.entries(memory.visits || {}).filter(([, visit]) => visit.source === 'manual');
   const summary = archive.summary;
@@ -54,9 +54,13 @@ export function MemoryDetail({ accountUid, memory, archive, canReadSource = fals
     panelClassName="journal-dialog magazine-reader" testId="memory-detail">
     <div className="journal-form reader-pages">
       <header className="reader-header">
-        <button type="button" className="reader-back" onClick={onClose} aria-label="關閉回憶">
-          <Icon name="arrowLeft" size={18} />返回
-        </button>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <button type="button" className="reader-back" onClick={onClose} aria-label="關閉回憶">
+            <Icon name="arrowLeft" size={18} />返回
+          </button>
+          {onChangeCover && <Button size="sm" onClick={onChangeCover} disabled={busy}
+            leadingIcon={<Icon name="palette" size={17} />}>更換封面</Button>}
+        </div>
         <h2 id="memory-detail-title" tabIndex={-1}>{memory.title}</h2>
         <p className="magazine-dateline">{[memory.destination, dates].filter(Boolean).join(' · ')}</p>
       </header>

@@ -79,12 +79,9 @@
 @media (max-width: 36rem) {
   .magazine-entry[data-featured="true"] + .magazine-entry:last-child { grid-column: 1 / -1; }
 }
-.magazine-entry[data-artwork="quote"] { background: #79452d url('./sunset-pagoda.svg') center/cover; }
-.magazine-entry[data-artwork="ticket"] { background: #294d68 url('./evening-city.svg') center/cover; }
-.magazine-entry[data-artwork="ticket"]:nth-of-type(3n + 2) { background: #216268 url('./shore.svg') center/cover; }
-.magazine-entry[data-artwork="ticket"]:nth-of-type(3n + 3) { background: #79452d url('./sunset-pagoda.svg') center/cover; }
-.magazine-entry[data-featured="true"]:not([data-artwork="photo"]) { background: #194d4e url('./coastal-railway.webp') center/cover; }
 .magazine-image { position: absolute; inset: 0; z-index: -1; }
+/* The lighthouse print has a transparent sky. Keep the same color in the picker, preview and journal. */
+.magazine-image > img, .cover-window > img, .cover-prints img { background-color: #216268; }
 .magazine-image .journal-cover-photo img, .magazine-image > img {
   width: 100%; height: 100%; max-height: none; object-fit: cover;
 }

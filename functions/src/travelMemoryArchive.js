@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { CollaborationError, createOperationId, isActiveMember, requireGoogleIdentity, validateMemberUid, validateRoomId } from './domain.js';
 import { cloneItinerary } from './travelJournal.js';
+import { COVER_NAMESPACE, createCoverService } from './memoryCover.js';
 
 const fail = (code, message) => { throw new CollaborationError(code, message); };
 const operationKey = (value) => {
@@ -54,6 +55,8 @@ export function createTravelMemoryArchiveService({ database, bucket, clock = Dat
     try { await bucket.file(name, { generation }).delete({ ifGenerationMatch: generation }); }
     catch (error) { if (![404, 412].includes(Number(error.code))) throw error; }
   };
+  const { saveMemoryCover, cleanupReplacedMemoryCover, cleanupFinalizedCover } =
+    createCoverService({ database, bucket, read, transact, safeDelete, clock });
   const ownedMetadata = (metadata, uid, operationId, photoId, source) => metadata.metadata?.uid === uid
     && metadata.metadata?.operationId === operationId && metadata.metadata?.photoId === photoId
     && Object.keys(metadata.metadata || {}).length === 3 && metadata.contentType === source.contentType
@@ -221,6 +224,7 @@ export function createTravelMemoryArchiveService({ database, bucket, clock = Dat
       if (!previous) fail('failed-precondition', '個人回憶不存在。');
       if (previous.revision !== revision) fail('aborted', '回憶已在其他畫面更新，請重新載入。');
       const memories = { ...account.memories }; delete memories[roomId];
+      const covers = { ...account.covers }; delete covers[roomId];
       const collections = Object.fromEntries(Object.entries(account.collections || {}).map(([id, collection]) => {
         let changed = false;
         const items = Object.fromEntries(Object.entries(collection.items || {}).map(([itemId, item]) => {
@@ -231,7 +235,7 @@ export function createTravelMemoryArchiveService({ database, bucket, clock = Dat
         }));
         return [id, changed ? { ...collection, items, revision: collection.revision + 1 } : collection];
       }));
-      return { ...account, memories, collections, deletedMemories: { ...account.deletedMemories, [roomId]: { revision: revision + 1, deletedAt: Number(clock()) } } };
+      return { ...account, memories, covers, collections, deletedMemories: { ...account.deletedMemories, [roomId]: { revision: revision + 1, deletedAt: Number(clock()) } } };
     });
     if (!result.committed) fail('aborted', '回憶已更新，請重新載入。');
     const next = await transact(archiveRef(uid, roomId), (archive) => {
@@ -275,12 +279,17 @@ export function createTravelMemoryArchiveService({ database, bucket, clock = Dat
     const parts = String(object?.name || '').split('/');
     if (parts.length !== 5 || parts[0] !== 'travelMemories' || !object?.generation) return { ignored: true };
     const [, uid, roomId, operationId, photoId] = parts;
-    try { validateMemberUid(uid); validateRoomId(roomId); operationKey(operationId); } catch { return { ignored: true }; }
+    try {
+      validateMemberUid(uid); validateRoomId(roomId);
+      if (operationId !== COVER_NAMESPACE) operationKey(operationId);
+    } catch { return { ignored: true }; }
+    if (operationId === COVER_NAMESPACE) return cleanupFinalizedCover(object, uid, roomId, photoId);
     const archive = await read(`travelMemoryArchives/${uid}/${roomId}`);
     if (!archive || closed(archive) || archive.operation?.id !== operationId || !archive.operation?.sources?.[photoId]) {
       await safeDelete(object.name, String(object.generation));
     }
     return { completed: true };
   };
-  return { requestTravelMemoryPreservation, processTravelMemoryPreservation, deleteTravelMemory, processTravelMemoryDeletion, cleanupFinalizedMemoryObject };
+  return { requestTravelMemoryPreservation, processTravelMemoryPreservation, deleteTravelMemory, processTravelMemoryDeletion,
+    saveMemoryCover, cleanupReplacedMemoryCover, cleanupFinalizedMemoryObject };
 }
