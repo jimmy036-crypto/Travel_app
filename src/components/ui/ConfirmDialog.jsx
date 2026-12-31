@@ -45,14 +45,14 @@ export const ConfirmDialog = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-950 dark:text-white"
+        className="w-full max-w-md rounded-3xl border travel-panel border-[var(--travel-border)] p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="confirm-dialog-title" className="text-xl font-black">
           {String(title || '')}
         </h2>
         {description ? (
-          <p className="mt-2 text-sm font-semibold leading-6 text-slate-500 dark:text-slate-300">
+          <p className="mt-2 text-sm font-semibold leading-6 text-[var(--travel-muted-ink)]">
             {String(description)}
           </p>
         ) : null}
@@ -73,7 +73,7 @@ export const ConfirmDialog = ({
             className={`min-h-11 rounded-xl px-5 text-sm font-black text-white shadow-lg ${
               danger
                 ? 'bg-red-600 shadow-red-500/25 hover:bg-red-500'
-                : 'bg-blue-600 shadow-blue-500/25 hover:bg-blue-500'
+                : 'bg-blue-600 shadow-blue-500/25 hover:bg-blue-700'
             }`}
           >
             {String(confirmLabel)}

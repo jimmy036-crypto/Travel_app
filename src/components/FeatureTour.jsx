@@ -473,7 +473,7 @@ export const FeatureTour = ({ t, onClose }) => {
           data-instructional={isInstructionalStep ? 'true' : undefined}
           className="contents"
         >
-        <p className={`text-[10px] font-black uppercase tracking-[0.18em] ${t.subText}`}>
+        <p className={`text-xs font-black uppercase tracking-[0.18em] ${t.subText}`}>
           {stepIndex + 1} / {tourSteps.length}
         </p>
         <h2 id="feature-tour-title" className={`mt-2 text-xl font-black ${t.mainText}`}>

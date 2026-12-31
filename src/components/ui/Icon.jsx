@@ -1,6 +1,15 @@
 import React from 'react';
 
 const ICON_PATHS = {
+  walk: <><circle cx="14" cy="4" r="2" /><path d="m6 12 2-4 5-1 3 4 4 1M13 7l-3 7 5 3 1 5m-6-8-1 4-4 4" /></>,
+  car: <path d="m5 10 2-6h10l2 6M4 10h16l1 3v5H3v-5l1-3Zm1 8v2m14-2v2M7 14h1m8 0h1" />,
+  train: <><rect x="5" y="3" width="14" height="15" rx="4" /><path d="M5 11h14M9 18l-3 3m9-3 3 3M9 15h.1M15 15h.1M12 3v8" /></>,
+  food: <path d="M3 11h18a9 8 0 0 1-18 0ZM9 20h6m-3-9 8-8m-4 8 7-6M5 8c1-1-1-2 0-4m4 4c1-1-1-2 0-4" />,
+  building: <path d="m2 9 10-6 10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M3 21h18" />,
+  bag: <><rect x="4" y="7" width="16" height="13" rx="3" /><path d="M9 7V4h6v3M9 10v7m6-7v7" /></>,
+  heart: <path d="M12 20 3 11a5.2 5.2 0 0 1 8-7l1 1 1-1a5.2 5.2 0 0 1 8 7Z" />,
+  close: <path d="m5 5 14 14M19 5 5 19" />,
+  more: <g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></g>,
   book: <><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Z" /><path d="M12 6v14" /></>,
   bookmark: <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z" />,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" /></>,

@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { ExpenseCategoryIcon } from './ExpenseCategoryIcon.jsx';
+import { Icon } from '../../components/ui/Icon.jsx';
 import { CATEGORIES } from '../../constants';
 
 export function ExpenseCategoryPicker({ value, onChange, t }) {
@@ -24,8 +26,8 @@ export function ExpenseCategoryPicker({ value, onChange, t }) {
       <div className="mb-2 flex items-center justify-between gap-2">
         <span id="expense-category-label" className={`text-xs font-bold ${t.subText}`}>分類</span>
         <div className="flex gap-2">
-          <button type="button" aria-label="向左捲動分類" onClick={() => scroll(-1)} className={`h-11 w-11 rounded-lg border focus-visible:outline-2 focus-visible:outline-blue-500 ${t.cardBorder} ${t.mainText}`}>‹</button>
-          <button type="button" aria-label="向右捲動分類" onClick={() => scroll(1)} className={`h-11 w-11 rounded-lg border focus-visible:outline-2 focus-visible:outline-blue-500 ${t.cardBorder} ${t.mainText}`}>›</button>
+          <button type="button" aria-label="向左捲動分類" onClick={() => scroll(-1)} className={`grid size-11 place-items-center rounded-xl border focus-visible:outline-2 focus-visible:outline-blue-500 ${t.cardBorder} ${t.mainText}`}><Icon name="chevronLeft" size={17} /></button>
+          <button type="button" aria-label="向右捲動分類" onClick={() => scroll(1)} className={`grid size-11 place-items-center rounded-xl border focus-visible:outline-2 focus-visible:outline-blue-500 ${t.cardBorder} ${t.mainText}`}><Icon name="chevronRight" size={17} /></button>
         </div>
       </div>
       <div ref={listRef} role="group" aria-labelledby="expense-category-label" data-testid="expense-category-list" className="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-2">
@@ -37,9 +39,9 @@ export function ExpenseCategoryPicker({ value, onChange, t }) {
             data-category={option.id}
             aria-pressed={value === option.id}
             onClick={() => onChange(option.id)}
-            className={`min-h-11 shrink-0 select-none px-4 py-2 rounded-xl border flex items-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 ${value === option.id ? `${option.color} border-transparent text-white shadow-md` : `${t.cardBg} ${t.cardBorder} ${t.subText}`}`}
+            className={`min-h-11 shrink-0 select-none px-4 py-2 rounded-xl border flex items-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 ${value === option.id ? 'bg-blue-600 border-transparent text-white' : `${t.cardBg} ${t.cardBorder} ${t.subText}`}`}
           >
-            <span aria-hidden="true">{option.icon}</span><span className="text-xs font-bold">{option.label}</span>
+            <ExpenseCategoryIcon category={option.id} size={17} /><span className="text-sm font-bold">{option.label}</span>
           </button>
         ))}
       </div>

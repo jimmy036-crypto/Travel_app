@@ -1,12 +1,5 @@
 import React from 'react';
 
-const TOAST_STYLES = {
-  success: 'border-emerald-500/30 bg-emerald-950/95 text-emerald-50',
-  info: 'border-blue-500/30 bg-slate-950/95 text-blue-50',
-  warning: 'border-amber-500/35 bg-amber-950/95 text-amber-50',
-  error: 'border-red-500/35 bg-red-950/95 text-red-50',
-};
-
 const TOAST_ACCENTS = {
   success: 'bg-emerald-400',
   info: 'bg-blue-400',
@@ -19,11 +12,10 @@ export const ToastViewport = ({ toasts, onDismiss }) => (
     data-testid="toast-viewport"
     aria-live="polite"
     aria-relevant="additions removals"
-    className="pointer-events-none fixed inset-x-3 bottom-3 z-[10090] flex flex-col-reverse gap-2 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 sm:flex-col"
+    className="pointer-events-none fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[10090] flex flex-col-reverse gap-2 sm:inset-x-auto sm:right-4 md:bottom-4 sm:w-96 sm:flex-col"
   >
     {toasts.map((toast) => {
       const type = String(toast.type || 'info');
-      const style = TOAST_STYLES[type] || TOAST_STYLES.info;
       const accent = TOAST_ACCENTS[type] || TOAST_ACCENTS.info;
 
       return (
@@ -31,7 +23,7 @@ export const ToastViewport = ({ toasts, onDismiss }) => (
           key={toast.id}
           data-testid="toast"
           data-toast-type={type}
-          className={`pointer-events-auto relative overflow-hidden rounded-2xl border p-4 pr-11 shadow-2xl backdrop-blur-xl ${style}`}
+          className="travel-panel pointer-events-auto relative overflow-hidden rounded-2xl border border-[var(--travel-border)] p-4 pr-14 shadow-lg"
           role={type === 'error' ? 'alert' : 'status'}
         >
           <span className={`absolute left-0 top-0 h-full w-1 ${accent}`} aria-hidden="true" />
@@ -40,7 +32,7 @@ export const ToastViewport = ({ toasts, onDismiss }) => (
             data-testid="toast-dismiss"
             aria-label="關閉通知"
             onClick={() => onDismiss(toast.id)}
-            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl text-lg font-black opacity-75 transition-opacity hover:opacity-100"
+            className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-xl text-lg font-black opacity-75 transition-opacity hover:opacity-100"
           >
             x
           </button>
@@ -58,7 +50,7 @@ export const ToastViewport = ({ toasts, onDismiss }) => (
                 toast.action.onClick?.();
                 onDismiss(toast.id);
               }}
-              className="mt-3 min-h-10 rounded-xl border border-white/20 px-3 text-xs font-black transition-colors hover:bg-white/10"
+              className="mt-3 min-h-11 rounded-xl bg-[var(--travel-wash)] px-3 text-sm font-bold text-[var(--travel-link)]"
             >
               {String(toast.action.label)}
             </button>

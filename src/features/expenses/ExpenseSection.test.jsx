@@ -69,6 +69,18 @@ describe('ExpenseSection', () => {
     expect(screen.getByText('尚無記帳紀錄')).toBeInTheDocument();
   });
 
+  it('僅為已選取的有效旅伴顯示個人分攤，不把整團花費當作自己的花費', () => {
+    const expenseStats = { ...defaultProps.expenseStats, totalExpense: 900, personalSpent: { Alice: 250, Bob: 650 } };
+    const { rerender } = render(<ExpenseSection {...defaultProps} expenseStats={expenseStats} activeMember="Alice" />);
+    expect(screen.getByTestId('expense-total')).toHaveTextContent('NT$ 900');
+    expect(screen.getByTestId('expense-my-share')).toHaveTextContent('我的花費 NT$ 250');
+    expect(screen.getByTestId('add-expense-button')).toHaveClass('bg-blue-600', 'hover:bg-blue-700', 'min-h-11');
+    rerender(<ExpenseSection {...defaultProps} expenseStats={expenseStats} activeMember="Bob" />);
+    expect(screen.getByTestId('expense-my-share')).toHaveTextContent('我的花費 NT$ 650');
+    rerender(<ExpenseSection {...defaultProps} expenseStats={expenseStats} activeMember="其他人" />);
+    expect(screen.queryByTestId('expense-my-share')).not.toBeInTheDocument();
+  });
+
   it('顯示費用列表', () => {
     const expensesProps = {
       ...defaultProps,

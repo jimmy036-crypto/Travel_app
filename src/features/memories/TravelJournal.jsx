@@ -114,7 +114,7 @@ export default function TravelJournal({ accountUid, view, route = {}, navigate, 
           : journal.error ? <div role="alert" className="journal-error">{journal.error}<Button onClick={journal.retry}>重新載入回憶</Button></div>
             : <>
               {error && !currentMemory ? <p role="alert" className="journal-error mb-4">{error}</p> : null}
-              {notice?.view === view && !route.memory && !notice.roomId ? <p role="status" className="journal-notice mb-4">{notice.message}{notice.showHome && <Button onClick={() => changeRoute({ view: 'trips', memory: '' })}>回到首頁</Button>}<Button onClick={() => setNotice(null)}>關閉提示</Button></p> : null}
+              {notice?.view === view && !route.memory && !notice.roomId ? <p role="status" className="journal-notice journal-receipt mb-4">{notice.message}{notice.showHome && <Button onClick={() => changeRoute({ view: 'trips', memory: '' })}>回到首頁</Button>}<Button onClick={() => setNotice(null)}>關閉提示</Button></p> : null}
               {listingMemories ?
                 <MemoriesPage
                   {...common} eligibleTrips={eligibleTrips} tripListStatus={tripListStatus} onRecordTrip={onRecordTrip}

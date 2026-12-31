@@ -60,7 +60,7 @@ export function MemoryDetail({ accountUid, memory, archive, canReadSource = fals
         <h2 id="memory-detail-title" tabIndex={-1}>{memory.title}</h2>
         <p className="magazine-dateline">{[memory.destination, dates].filter(Boolean).join(' · ')}</p>
       </header>
-      {savedMessage && <p role="status" className="journal-notice">{savedMessage}</p>}
+      {savedMessage && <p role="status" className="journal-notice journal-receipt">{savedMessage}</p>}
       <section className="reader-story" aria-label="旅行感想">
         {memory.note && <p>{memory.note}</p>}
         <button type="button" className="journal-text-action" onClick={() => onEdit(memory.roomId, 'note')}>

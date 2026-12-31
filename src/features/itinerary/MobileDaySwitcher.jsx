@@ -14,12 +14,13 @@ export function MobileDaySwitcher({
     <nav
       data-testid="mobile-day-switcher"
       aria-label="選擇行程日期"
-      className={wrapperClassName ?? `shrink-0 border-b px-3 py-2.5 ${t.headerBg} ${t.cardBorder}`}
+      className={wrapperClassName ?? `shrink-0 border-b px-[14px] py-[7px] ${t.headerBg} ${t.cardBorder}`}
     >
-      <div className="scrollbar-hide flex gap-2 overflow-x-auto overscroll-x-contain">
+      <div className="scrollbar-hide mx-auto flex max-w-xl gap-[5px] overflow-x-auto overscroll-x-contain">
         {(Array.isArray(days) ? days : []).map((dayId) => {
           const { title, dateStr } = getDayDisplay(dayId, startDate);
           const isCurrent = currentDay === dayId;
+          const [date, weekday] = dateStr.split(' ');
 
           return (
             <button
@@ -27,17 +28,22 @@ export function MobileDaySwitcher({
               type="button"
               data-testid="itinerary-day-switch-button"
               data-day-id={String(dayId)}
+              aria-label={dateStr ? `${title} ${dateStr}` : title}
               aria-pressed={isCurrent}
               aria-current={isCurrent ? 'date' : undefined}
               onClick={(event) => onSelectDay(dayId, event)}
-              className={`min-h-11 shrink-0 rounded-xl border px-4 text-xs font-black transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-[0.98] ${
+              className={`flex min-h-[44px] grow shrink-0 items-center justify-center gap-[5px] rounded-xl px-[8px] text-sm font-semibold tabular-nums transition-[background-color,color,transform] duration-200 active:scale-[0.98] ${
                 isCurrent
-                  ? 'border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                  : `${t.cardBg} ${t.cardBorder} ${t.mainText} hover:border-blue-400`
+                  ? 'bg-(--travel-brand-600) text-white'
+                  : `${t.subText} hover:bg-(--travel-wash)`
               }`}
             >
-              <span>{String(title)}</span>
-              {dateStr ? <span className="ml-1 opacity-75">{String(dateStr).split(' ')[0]}</span> : null}
+              {date ? (
+                <>
+                  <strong className="text-base">{date}</strong>
+                  {weekday ? <span className="text-xs">{weekday}</span> : null}
+                </>
+              ) : title}
             </button>
           );
         })}

@@ -14,17 +14,18 @@ function TextAction({ children, onClick, icon, className = '', ...props }) {
   </button>;
 }
 
-function Results({ items, onSelect, names, label, selected }) {
+function Results({ items, onSelect, names, label, selected, recent = false }) {
   return <ul className="atlas-results" aria-label={label}>{items.map((item) => {
     const city = item.kind === 'city';
     const cityName = [item.label, names?.has(item.label) ? item.country : '', item.tripCount + ' 趟旅行'].filter(Boolean).join(' · ');
     const description = city
-      ? [item.country, item.tripCount + ' 趟旅行', item.places.length + ' 筆到訪']
+      ? [item.country, item.tripCount + ' 趟旅行']
       : [item.city || '待整理', item.tripTitle, item.latest];
     return <li key={item.kind + item.key}><button className="atlas-result" type="button" onClick={() => onSelect(item)} aria-current={item.key === selected ? true : undefined} data-journal-focus={item.kind + ':' + item.key} aria-label={city ? cityName : resultName(item)}>
-      <span className={`atlas-symbol ${city ? 'atlas-symbol-city' : ''}`}><Icon name={city ? 'map' : 'location'} size={20} /></span>
+      {recent ? <span className="atlas-thumbnail" aria-hidden="true" />
+        : <span className={`atlas-symbol ${city ? 'atlas-symbol-city' : ''}`}><Icon name={city ? 'map' : 'location'} size={20} /></span>}
       <span className="atlas-result-name"><strong>{item.label}</strong><small>{description.filter(Boolean).join(' · ')}</small></span>
-      <Icon name="chevronRight" size={16} />
+      <span className="atlas-count">{city && <>{item.places.length} 筆</>}<Icon name="chevronRight" size={16} /></span>
     </button></li>;
   })}</ul>;
 }
@@ -141,25 +142,31 @@ export function FootprintsPage({ memories = {}, route = {}, onRoute, onBack, onE
 
   return <section className={sectionClass} aria-label="足跡索引">
     <div className="atlas-title atlas-source-heading"><div><h2 id="footprints-title">我的足跡</h2>
-      {!empty && <p className="atlas-summary">{atlas.cities.length} 座城市 <span aria-hidden="true">·</span> {atlas.places.length} 筆到訪</p>}</div></div>
+      {!empty && !overview && <p className="atlas-summary">{atlas.cities.length} 座城市 · {atlas.places.length} 筆到訪</p>}</div></div>
     {empty ? <div className="atlas-empty"><Icon name="map" size={30} /><h3>第一個足跡，從一趟旅行開始</h3>
       <p>在回憶裡確認去過的城市或地點，就能在這裡找到。</p><TextAction className="atlas-primary" onClick={onOpenMemories}>前往旅行回憶</TextAction></div> : <>
+      {overview && <div className="atlas-overview">
+        <p><span>{atlas.cities.length} 座城市</span> <span><strong>{atlas.places.length}</strong> 筆到訪</span></p>
+        {atlas.cities.length > 0 && <TextAction data-journal-focus="all-atlas-cities" onClick={() => changeMode('cities')}>全部城市<Icon name="chevronRight" size={15} /></TextAction>}
+      </div>}
       <div className="atlas-source-heading"><SearchBox query={query} onChange={updateSearch} /></div>
       {(searching || mode) && <div className="atlas-actions atlas-filters atlas-source-heading">
         <TextAction icon="arrowLeft" onClick={() => onRoute({ ...cleanSelection, atlas: '', page: '', query: '' })}>返回清單</TextAction>
         {searching && <>{[['', '全部'], ['cities', '城市'], ['places', '地點']].map(([value, label]) => <TextAction key={value} aria-pressed={mode === value} onClick={() => changeMode(value)}>{label}</TextAction>)}</>}
       </div>}
       <div className={layoutClass}>
-        {!detail && (overview || mode === 'map') && <div className="atlas-map-slot"><MapPanel items={atlas.cities} kind="city" compact={overview} selectItem={selectItem} isOnline={isOnline} heading="城市地圖" onExpand={() => changeMode('map')} /></div>}
         <div className="atlas-body" data-journal-scroll="atlas-index">{overview ? <>
-          {atlas.cities.length > 0 && <><div className="atlas-subhead"><h3>最近到訪城市</h3><TextAction data-journal-focus="all-atlas-cities" onClick={() => changeMode('cities')}>全部城市<Icon name="chevronRight" size={14} /></TextAction></div>
-            <Results items={atlas.cities.slice(0, 3)} names={names} onSelect={selectItem} label="最近三座到訪城市" /></>}
-          <div className="atlas-directories"><TextAction data-journal-focus="all-atlas-places" onClick={() => changeMode('places')} icon="location">全部地點 <span>{atlas.places.length}</span></TextAction>
-            {atlas.unassigned.length > 0 && <TextAction data-journal-focus="unsorted-atlas" onClick={() => changeMode('unsorted')} icon="clipboard" aria-label="待整理">待整理 <span>{atlas.unassigned.length}</span></TextAction>}</div>
+          <div className="atlas-subhead">
+            {atlas.cities.length > 0 && <h3>最近到訪</h3>}
+            <TextAction data-journal-focus="all-atlas-places" onClick={() => changeMode('places')} icon="location">全部地點</TextAction>
+          </div>
+          {atlas.cities.length > 0 && <Results recent items={atlas.cities.slice(0, 3)} names={names} onSelect={selectItem} label="最近三座到訪城市" />}
+          {atlas.unassigned.length > 0 && <TextAction data-journal-focus="unsorted-atlas" onClick={() => changeMode('unsorted')} icon="clipboard" aria-label="待整理">待整理 <span>{atlas.unassigned.length}</span></TextAction>}
         </> : <><div className="atlas-subhead"><h3>{heading}</h3><span aria-live="polite">{page.total} 筆</span></div>
           {mode === 'unsorted' && <p className="atlas-note">選取地點後，可以補上所屬城市。</p>}
           {page.items.length ? <ResultGroups items={page.items} names={names} onSelect={selectItem} label={heading} selected={selectedPlace?.key} /> : <p className="atlas-notice">沒有符合的足跡。</p>}
           <AtlasPagination {...page} onPage={changePage} /></>}</div>{detail}
+        {!detail && (overview || mode === 'map') && <div className="atlas-map-slot"><MapPanel items={atlas.cities} kind="city" compact={overview} selectItem={selectItem} isOnline={isOnline} heading="城市地圖" onExpand={() => changeMode('map')} /></div>}
       </div></>}
   </section>;
 }

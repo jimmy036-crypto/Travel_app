@@ -23,17 +23,17 @@ export function SavedParkingCard({
   const navigationUrl = safeNavigationUrl(plan);
   const placementClasses = placement === 'sheet'
     ? 'relative w-full'
-    : 'absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] left-2 z-20 max-w-[calc(100%-1rem)] md:bottom-4 md:left-4 md:max-w-sm';
+    : 'absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] left-2 z-20 max-w-[calc(100%-1rem)] md:bottom-4 md:left-4 md:max-w-sm max-h-[55%] overflow-y-auto overscroll-contain';
   return (
-    <aside data-testid="saved-parking-card" className={`${placementClasses} rounded-2xl border p-3 shadow-xl ${t.headerBg} ${t.cardBorder}`}>
-      <p className={`text-[10px] font-black ${accentText}`}>已選停車場</p>
-      <strong className={`text-xs ${t.mainText}`}>{title}</strong>
-      <p className={`text-[10px] ${t.subText}`}>步行約 {plan.walkingMinutes ?? '—'} 分鐘 · 儲存時費率：{tariff}</p>
-      <p className={`text-[9px] ${t.subText}`}>資料記錄時間：{capturedAt || '未知'}；可能已過期，請確認最新狀態。</p>
+    <aside data-testid="saved-parking-card" className={`${placementClasses} rounded-(--travel-radius-card) border p-3 shadow-sm [overflow-wrap:anywhere] ${t.headerBg} ${t.cardBorder}`}>
+      <p className={`text-xs font-bold ${accentText}`}>已選停車場</p>
+      <strong className={`mt-1 block text-base ${t.mainText}`}>{title}</strong>
+      <p className={`mt-1 text-sm ${t.subText}`}>步行約 {plan.walkingMinutes ?? '—'} 分鐘 · 儲存時費率：{tariff}</p>
+      <p className={`mt-1 text-xs ${t.subText}`}>資料記錄時間：{capturedAt || '未知'}；可能已過期，請確認最新狀態。</p>
       <div className="mt-2 flex flex-wrap gap-1">
-        <button type="button" onClick={onReplace} className="min-h-11 rounded-xl bg-blue-700 px-3 text-[10px] font-black text-white transition-colors hover:bg-blue-800">更新或更換</button>
-        {navigationUrl ? <a href={navigationUrl} target="_blank" rel="noreferrer" className={`flex min-h-11 items-center rounded-xl border px-2 text-[10px] font-black ${t.cardBorder} ${t.mainText}`}>導航到停車場</a> : null}
-        <button type="button" disabled={!canEdit} onClick={onRemove} className={`min-h-11 rounded-xl border px-2 text-[10px] font-black disabled:cursor-not-allowed disabled:opacity-50 ${dangerTone}`}>移除</button>
+        <button type="button" onClick={onReplace} className="min-h-11 rounded-xl bg-blue-700 px-3 text-xs font-bold text-white transition-colors hover:bg-blue-800">更新或更換</button>
+        {navigationUrl ? <a href={navigationUrl} target="_blank" rel="noreferrer" className={`flex min-h-11 items-center rounded-xl border px-2 text-xs font-bold ${t.cardBorder} ${t.mainText}`}>導航到停車場</a> : null}
+        <button type="button" disabled={!canEdit} onClick={onRemove} className={`min-h-11 rounded-xl border px-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${dangerTone}`}>移除</button>
       </div>
     </aside>
   );

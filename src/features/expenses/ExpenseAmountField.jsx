@@ -88,7 +88,7 @@ export function ExpenseAmountField({ t, value, onChange, onBlur, onKeyDown, ...i
       />
       {open ? (
         <div role="group" aria-label="金額計算鍵盤" className={`col-span-full mt-2 grid w-full grid-cols-4 gap-2 rounded-xl border p-2 ${t.cardMetaBg} ${t.cardBorder}`}>
-          <output aria-label="目前算式" className={`sticky top-0 col-span-full overflow-x-auto rounded-lg p-2 text-right font-mono text-base ${t.isLight ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}`}>
+          <output aria-label="目前算式" className={`sticky top-0 col-span-full overflow-x-auto rounded-xl bg-(--travel-surface) p-2 text-right text-base font-semibold tabular-nums ${t.mainText}`}>
             {value || '0'}
           </output>
           {KEYS.map((key) => (
@@ -98,7 +98,7 @@ export function ExpenseAmountField({ t, value, onChange, onBlur, onKeyDown, ...i
               aria-label={LABELS[key] || key}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pressKey(key)}
-              className={`min-h-11 min-w-11 rounded-lg border text-lg font-bold touch-manipulation focus-visible:outline-2 focus-visible:outline-blue-500 active:bg-blue-500/20 ${key === '=' ? 'bg-blue-600 text-white border-blue-600' : `${t.cardBg} ${t.cardBorder} ${t.mainText}`}`}
+              className={`min-h-11 min-w-11 rounded-xl border text-lg font-semibold tabular-nums touch-manipulation focus-visible:outline-2 focus-visible:outline-blue-500 active:bg-blue-500/20 ${key === '=' ? 'bg-blue-600 text-white border-blue-600' : `${t.cardBg} ${t.cardBorder} ${t.mainText}`}`}
             >
               {key === 'clear' ? 'C' : key === 'delete' ? '⌫' : key}
             </button>

@@ -78,6 +78,9 @@ import { useMobileViewport } from './hooks/useMobileViewport.js';
 import { MobileDaySwitcher } from './features/itinerary/MobileDaySwitcher.jsx';
 import { ArrivalTimeDialog, ScheduleButton } from './features/itinerary/ArrivalTimeDialog.jsx';
 import { DesktopDayNavigator } from './features/itinerary/DesktopDayNavigator.jsx';
+import TripCover from './components/ui/TripCover.jsx';
+import { useTravelThemeTone } from './hooks/useTravelThemeTone.js';
+import { TransitLeg } from './features/itinerary/TransitTimelineRow.jsx';
 import { MobileTripHeader } from './features/itinerary/MobileTripHeader.jsx';
 import { MobileMapTopBar } from './features/map/MobileMapTopBar.jsx';
 import { MobileCompactUtilityBar } from './components/MobileCompactUtilityBar.jsx';
@@ -215,7 +218,7 @@ function DayThemeButton({ dayId, theme, onEdit, mobile, t }) {
         type="button"
         aria-label={theme ? `編輯 ${dayId} 的主題：${theme}` : `新增 ${dayId} 的主題`}
         onClick={() => onEdit(dayId)}
-        className={`flex max-w-full items-center gap-1.5 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${mobile ? 'min-h-11' : 'min-h-7'} ${t.mainText}`}
+        className={`flex max-w-full items-center gap-1.5 rounded-lg text-left ${mobile ? 'min-h-11' : 'min-h-7'} ${t.mainText}`}
       >
         <span className="min-w-0">
           {mobile && <span data-testid="mobile-day-theme-label" className={`block text-xs font-bold ${t.subText}`}>本日主題</span>}
@@ -226,7 +229,7 @@ function DayThemeButton({ dayId, theme, onEdit, mobile, t }) {
             {theme || '新增主題'}
           </span>
         </span>
-        <Icon name={theme ? 'edit' : 'plus'} size={16} className={`export-hide shrink-0 ${t.isLight ? 'text-blue-700' : 'text-blue-300'}`} />
+        <Icon name={theme ? 'edit' : 'plus'} size={16} className="export-hide shrink-0 text-(--travel-link)" />
       </button>
     </h2>
   );
@@ -299,7 +302,7 @@ const PlacePhotoLightbox = ({ photo, onClose }) => {
           )}
         </div>
 
-        <div className="border-t border-white/10 bg-slate-950/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[10px] text-slate-400 sm:pb-3">
+        <div className="border-t border-white/10 bg-slate-950/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-xs text-slate-400 sm:pb-3">
           點擊黑色背景或右上角即可關閉
         </div>
       </div>
@@ -399,7 +402,7 @@ const PlaceResourcesModal = ({ item, mode = 'menu', onClose, onOpenResource }) =
         <div className="flex min-h-16 items-center gap-3 border-b border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:px-5 md:pt-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-black">{title}・{String(item.customName || item.name || '景點')}</p>
-            <p className="mt-0.5 text-[10px] text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-400">
               {imageResources.length > 0 ? `${imageResources.length} 張圖片` : ''}
               {imageResources.length > 0 && externalResources.length > 0 ? '・' : ''}
               {externalResources.length > 0 ? `${externalResources.length} 個連結／文件` : ''}
@@ -445,7 +448,7 @@ const PlaceResourcesModal = ({ item, mode = 'menu', onClose, onOpenResource }) =
 
                 <div className="absolute bottom-3 right-3 flex items-center overflow-hidden rounded-xl border border-white/15 bg-black/65 shadow-lg">
                   <button type="button" onClick={() => updateZoom((value) => Math.max(1, Number((value - 0.5).toFixed(1))))} disabled={zoom <= 1} className="flex h-10 w-10 items-center justify-center text-lg font-bold disabled:opacity-35" aria-label="縮小">−</button>
-                  <button type="button" onClick={() => updateZoom(1)} className="h-10 min-w-14 border-x border-white/10 px-2 text-[10px] font-bold">{Math.round(zoom * 100)}%</button>
+                  <button type="button" onClick={() => updateZoom(1)} className="h-10 min-w-14 border-x border-white/10 px-2 text-xs font-bold">{Math.round(zoom * 100)}%</button>
                   <button type="button" onClick={() => updateZoom((value) => Math.min(3, Number((value + 0.5).toFixed(1))))} disabled={zoom >= 3} className="flex h-10 w-10 items-center justify-center text-lg font-bold disabled:opacity-35" aria-label="放大">＋</button>
                 </div>
               </div>
@@ -453,7 +456,7 @@ const PlaceResourcesModal = ({ item, mode = 'menu', onClose, onOpenResource }) =
               <div className="border-t border-white/10 px-4 py-3">
                 <div className="flex items-center justify-between gap-3">
                   <p className="min-w-0 flex-1 truncate text-xs font-bold">{String(currentImage.title || `${title}圖片`)}</p>
-                  <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-slate-300">{safeActiveIndex + 1}/{imageResources.length}</span>
+                  <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-slate-300">{safeActiveIndex + 1}/{imageResources.length}</span>
                 </div>
                 {imageResources.length > 1 ? (
                   <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -476,7 +479,7 @@ const PlaceResourcesModal = ({ item, mode = 'menu', onClose, onOpenResource }) =
 
           {externalResources.length > 0 ? (
             <div className="space-y-2 p-4 md:p-5">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 {mode === 'menu' ? '其他菜單來源' : '可開啟資料'}
               </p>
               {externalResources.map((resource) => {
@@ -491,7 +494,7 @@ const PlaceResourcesModal = ({ item, mode = 'menu', onClose, onOpenResource }) =
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-xl">{meta.icon}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold">{String(resource.title || meta.label)}</span>
-                      <span className="mt-0.5 block truncate text-[10px] text-slate-400">點擊後開啟{isPdfPlaceResource(resource) ? ' PDF' : '網頁'}</span>
+                      <span className="mt-0.5 block truncate text-xs text-slate-400">點擊後開啟{isPdfPlaceResource(resource) ? ' PDF' : '網頁'}</span>
                     </span>
                     <span className="text-slate-400">↗</span>
                   </button>
@@ -501,7 +504,7 @@ const PlaceResourcesModal = ({ item, mode = 'menu', onClose, onOpenResource }) =
           ) : null}
         </div>
 
-        <div className="border-t border-white/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[10px] text-slate-400 md:pb-3">
+        <div className="border-t border-white/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-xs text-slate-400 md:pb-3">
           圖片可左右滑動並放大；PDF、訂位與文章會使用外部瀏覽器開啟
         </div>
       </div>
@@ -609,8 +612,8 @@ const PlaceItemDetailModal = ({
         <div className={`flex min-h-16 items-center gap-3 border-b px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-xl md:px-5 md:pt-3 ${t.cardBg} ${t.cardBorder}`}>
           <div className="min-w-0 flex-1">
             <h2 data-testid="place-detail-title" className={`truncate text-base font-black ${t.mainText}`}>{displayName}</h2>
-            <div className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-bold ${t.subText}`}>
-              {item.time ? <span>🕒 {String(item.time)}</span> : null}
+            <div className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold ${t.subText}`}>
+              {item.time ? <span className="inline-flex items-center gap-1 tabular-nums"><Icon name="clock" size={15} />{String(item.time)}</span> : null}
               {item.stayTime !== undefined ? <span>・{formatStayTime(item.stayTime)}</span> : null}
               {originalName ? <span className="truncate opacity-70">・{originalName}</span> : null}
             </div>
@@ -631,33 +634,33 @@ const PlaceItemDetailModal = ({
               type="button"
               data-testid="place-detail-navigate-button"
               onClick={() => onNavigate?.(item)}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 text-[11px] font-black text-emerald-600 active:scale-95"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-(--travel-wash) px-3 text-sm font-bold text-(--travel-link) active:scale-95"
             >
-              🧭 導航
+              <Icon name="location" size={18} /> 導航
             </button>
             <button
               type="button"
               data-testid="place-detail-nearby-button"
               onClick={() => onSearchNearby?.(item)}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-[11px] font-black active:scale-95 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold active:scale-95 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
             >
-              🔍 周邊
+              <Icon name="map" size={18} /> 周邊
             </button>
             <button
               type="button"
               data-testid="place-detail-copy-button"
               onClick={() => onCopy?.(item)}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-[11px] font-black active:scale-95 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold active:scale-95 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
             >
-              📋 複製
+              <Icon name="clipboard" size={18} /> 複製
             </button>
             <button
               type="button"
               data-testid="place-detail-delete-button"
               onClick={() => onDelete?.(item)}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-500/25 bg-red-500/10 px-3 text-[11px] font-black text-red-500 active:scale-95"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-500/25 bg-red-500/10 px-3 text-sm font-bold text-red-700 active:scale-95 dark:text-red-200"
             >
-              🗑️ 刪除
+              <Icon name="trash" size={18} /> 刪除
             </button>
           </section>
           <section className="p-4 md:p-5">
@@ -677,21 +680,21 @@ const PlaceItemDetailModal = ({
                   alt={`${displayName} 封面照片`}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
-                <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-black text-white backdrop-blur-sm">封面照片</span>
-                <span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">點擊放大</span>
+                <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">封面照片</span>
+                <span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">點擊放大</span>
               </button>
             ) : (
-              <div className={`flex aspect-16/7 w-full flex-col items-center justify-center rounded-2xl border border-dashed ${t.cardBg} ${t.cardBorder}`}>
-                <span className="text-3xl">🖼️</span>
-                <p className={`mt-2 text-xs font-black ${t.mainText}`}>尚未設定封面照片</p>
-                <p className={`mt-1 text-[10px] ${t.subText}`}>可放店面、入口、集合點或代表餐點</p>
+              <div className={`flex w-full flex-col items-center justify-center rounded-2xl border border-dashed p-4 ${t.cardBg} ${t.cardBorder}`}>
+                <Icon name="location" size={24} className="text-(--travel-link)" />
+                <p className={`mt-2 text-xs font-bold ${t.mainText}`}>尚未設定封面照片</p>
+                <p className={`mt-1 text-xs ${t.subText}`}>可放店面、入口、集合點或代表餐點</p>
               </div>
             )}
 
             {(Array.isArray(item.tags) && item.tags.length > 0) ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {item.tags.map((tag, index) => (
-                  <span key={`detail-tag-${index}`} className="rounded-md border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-[9px] font-bold text-blue-600">
+                  <span key={`detail-tag-${index}`} className="rounded-md border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs font-bold text-(--travel-link)">
                     {String(tag)}
                   </span>
                 ))}
@@ -705,32 +708,32 @@ const PlaceItemDetailModal = ({
               onClick={() => menuResources.length > 0 ? onViewMenu?.(item) : onEdit?.()}
               className={`flex min-h-24 items-center gap-3 rounded-2xl border p-4 text-left active:scale-[0.99] ${menuResources.length > 0 ? 'border-orange-500/25 bg-orange-500/10' : `${t.cardBg} ${t.cardBorder}`}`}
             >
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500/15 text-2xl">🍽️</span>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--travel-warm) text-(--travel-rust)"><Icon name="food" size={23} /></span>
               <span className="min-w-0 flex-1">
-                <span className={`block text-sm font-black ${menuResources.length > 0 ? 'text-orange-600' : t.mainText}`}>菜單</span>
-                <span className={`mt-1 block text-[10px] ${t.subText}`}>
+                <span className={`block text-sm font-black ${menuResources.length > 0 ? 'text-(--travel-rust)' : t.mainText}`}>菜單</span>
+                <span className={`mt-1 block text-xs ${t.subText}`}>
                   {menuResources.length > 0 ? `${menuResources.length} 筆圖片、PDF 或網址` : '尚未加入，點擊前往編輯'}
                 </span>
               </span>
-              <span className={menuResources.length > 0 ? 'text-orange-500' : t.subText}>›</span>
+              <span className={menuResources.length > 0 ? 'text-(--travel-rust)' : t.subText}>›</span>
             </button>
 
             <div className={`min-h-24 rounded-2xl border p-4 ${t.cardBg} ${t.cardBorder}`}>
               <div className="flex items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 text-2xl">📍</span>
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--travel-wash) text-(--travel-link)"><Icon name="location" size={23} /></span>
                 <div className="min-w-0 flex-1">
                   <p className={`text-sm font-black ${t.mainText}`}>定位資訊</p>
-                  <p className={`mt-1 line-clamp-2 text-[10px] leading-relaxed ${t.subText}`}>
+                  <p className={`mt-1 line-clamp-2 text-xs leading-relaxed ${t.subText}`}>
                     {locationText || '尚未儲存地址或座標'}
                   </p>
-                  {hasCustomNavigation ? <p className="mt-1 text-[9px] font-bold text-emerald-600">已設定自訂導航點</p> : null}
+                  {hasCustomNavigation ? <p className="mt-1 text-xs font-bold text-(--travel-link)">已設定自訂導航點</p> : null}
                 </div>
               </div>
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"
                   onClick={() => openExternalUrl(getPlaceMapUrl(item))}
-                  className="min-h-10 flex-1 rounded-xl border border-blue-500/25 bg-blue-500/10 px-3 text-[10px] font-black text-blue-600 active:scale-95"
+                  className="min-h-10 flex-1 rounded-xl border border-blue-500/25 bg-blue-500/10 px-3 text-xs font-bold text-(--travel-link) active:scale-95"
                 >
                   查看定位
                 </button>
@@ -738,7 +741,7 @@ const PlaceItemDetailModal = ({
                   type="button"
                   onClick={handleCopyLocation}
                   disabled={!locationText}
-                  className={`min-h-10 flex-1 rounded-xl border px-3 text-[10px] font-black active:scale-95 disabled:opacity-40 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+                  className={`min-h-10 flex-1 rounded-xl border px-3 text-xs font-bold active:scale-95 disabled:opacity-40 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
                 >
                   {copiedLocation ? '已複製' : '複製地址'}
                 </button>
@@ -751,7 +754,7 @@ const PlaceItemDetailModal = ({
               <div className={`rounded-2xl border p-4 ${t.cardBg} ${t.cardBorder}`}>
                 <div className="mb-2 flex items-center gap-2">
                   <span>📝</span>
-                  <h3 className={`text-xs font-black ${t.mainText}`}>行程筆記</h3>
+                  <h3 className={`text-xs font-bold ${t.mainText}`}>行程筆記</h3>
                 </div>
                 <p data-testid="place-detail-note" className={`whitespace-pre-wrap wrap-break-word text-xs leading-relaxed ${t.mainText}`}>{String(item.memo)}</p>
               </div>
@@ -760,7 +763,7 @@ const PlaceItemDetailModal = ({
 
           {practicalResources.length > 0 ? (
             <section className="px-4 pb-4 md:px-5 md:pb-5">
-              <h3 className={`mb-2 text-[10px] font-black uppercase tracking-wider ${t.subText}`}>實用連結</h3>
+              <h3 className={`mb-2 text-xs font-bold uppercase tracking-wider ${t.subText}`}>實用連結</h3>
               <div className="space-y-2">
                 {practicalResources.map((resource) => {
                   const meta = getPlaceResourceMeta(resource);
@@ -774,7 +777,7 @@ const PlaceItemDetailModal = ({
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-xl">{meta.icon}</span>
                       <span className="min-w-0 flex-1">
                         <span className={`block truncate text-sm font-bold ${t.mainText}`}>{String(resource.title || meta.label)}</span>
-                        <span className={`mt-0.5 block text-[10px] ${t.subText}`}>{meta.label}</span>
+                        <span className={`mt-0.5 block text-xs ${t.subText}`}>{meta.label}</span>
                       </span>
                       <span className={t.subText}>↗</span>
                     </button>
@@ -786,7 +789,7 @@ const PlaceItemDetailModal = ({
 
           {(referenceImages.length > 0 || referenceResources.length > 0) ? (
             <section className="px-4 pb-4 md:px-5 md:pb-5">
-              <h3 className={`mb-2 text-[10px] font-black uppercase tracking-wider ${t.subText}`}>參考資料</h3>
+              <h3 className={`mb-2 text-xs font-bold uppercase tracking-wider ${t.subText}`}>參考資料</h3>
               {referenceImages.length > 0 ? (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {referenceImages.map((resource) => (
@@ -797,7 +800,7 @@ const PlaceItemDetailModal = ({
                       className="relative aspect-4/3 overflow-hidden rounded-2xl border border-black/10 bg-slate-900 active:scale-[0.99]"
                     >
                       <img loading="lazy" src={String(resource.url)} alt={String(resource.title || '參考照片')} className="h-full w-full object-cover" />
-                      <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-2 py-1.5 text-left text-[9px] font-bold text-white">{String(resource.title || '參考照片')}</span>
+                      <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-2 py-1.5 text-left text-xs font-bold text-white">{String(resource.title || '參考照片')}</span>
                     </button>
                   ))}
                 </div>
@@ -816,7 +819,7 @@ const PlaceItemDetailModal = ({
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500/10 text-lg">{meta.icon}</span>
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-xs font-bold ${t.mainText}`}>{String(resource.title || meta.label)}</span>
-                          <span className={`mt-0.5 block text-[9px] ${t.subText}`}>{isPdfPlaceResource(resource) ? 'PDF 文件' : meta.label}</span>
+                          <span className={`mt-0.5 block text-xs ${t.subText}`}>{isPdfPlaceResource(resource) ? 'PDF 文件' : meta.label}</span>
                         </span>
                         <span className={t.subText}>↗</span>
                       </button>
@@ -837,7 +840,7 @@ const PlaceItemDetailModal = ({
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-xl">⭐</span>
               <span className="min-w-0 flex-1">
                 <span className={`block text-sm font-black ${t.mainText}`}>Google 評價與參考照片</span>
-                <span className={`mt-0.5 block text-[10px] ${t.subText}`}>較少使用，展開時才載入</span>
+                <span className={`mt-0.5 block text-xs ${t.subText}`}>較少使用，展開時才載入</span>
               </span>
               <span className={`transition-transform ${showGoogleSection ? 'rotate-180' : ''} ${t.subText}`}>⌄</span>
             </button>
@@ -847,20 +850,20 @@ const PlaceItemDetailModal = ({
                 {isFetchingGoogle ? (
                   <div className="py-8 text-center">
                     <div className="text-2xl animate-pulse">⭐</div>
-                    <p className="mt-2 text-xs font-bold text-blue-500">讀取 Google 資訊中…</p>
+                    <p className="mt-2 text-xs font-bold text-(--travel-link)">讀取 Google 資訊中…</p>
                   </div>
                 ) : googleError ? (
                   <div className="py-5 text-center">
-                    <p className="text-xs font-black text-red-500">{String(googleError)}</p>
-                    <button type="button" onClick={() => onLoadGoogle?.(item)} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-[10px] font-bold text-white">重新載入</button>
+                    <p className="text-xs font-bold text-red-500">{String(googleError)}</p>
+                    <button type="button" onClick={() => onLoadGoogle?.(item)} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white">重新載入</button>
                   </div>
                 ) : googlePlace ? (
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      {googlePlace.rating ? <span className="rounded-lg border border-orange-500/20 bg-orange-500/10 px-2.5 py-1 text-xs font-black text-orange-600">⭐ {String(googlePlace.rating)}</span> : null}
-                      {googlePlace.user_ratings_total ? <span className={`text-[10px] font-bold ${t.subText}`}>{String(googlePlace.user_ratings_total)} 則評論</span> : null}
+                      {googlePlace.rating ? <span className="rounded-lg border border-orange-500/20 bg-orange-500/10 px-2.5 py-1 text-xs font-bold text-(--travel-rust)">⭐ {String(googlePlace.rating)}</span> : null}
+                      {googlePlace.user_ratings_total ? <span className={`text-xs font-bold ${t.subText}`}>{String(googlePlace.user_ratings_total)} 則評論</span> : null}
                       {googlePlace.opening_hours?.open_now !== undefined ? (
-                        <span className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${googlePlace.opening_hours.open_now ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-500'}`}>
+                        <span className={`rounded-lg px-2.5 py-1 text-xs font-bold ${googlePlace.opening_hours.open_now ? 'bg-(--travel-wash) text-(--travel-link)' : 'bg-red-500/10 text-red-500'}`}>
                           {googlePlace.opening_hours.open_now ? '營業中' : '目前休息'}
                         </span>
                       ) : null}
@@ -868,7 +871,7 @@ const PlaceItemDetailModal = ({
 
                     {googlePhotos.length > 0 ? (
                       <div>
-                        <p className={`mb-2 text-[10px] font-black ${t.subText}`}>參考照片</p>
+                        <p className={`mb-2 text-xs font-bold ${t.subText}`}>參考照片</p>
                         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                           {googlePhotos.map((photo, index) => {
                             const photoUrl = photo.getUrl({ maxWidth: 900, maxHeight: 700 });
@@ -889,15 +892,15 @@ const PlaceItemDetailModal = ({
 
                     {googleReviews.length > 0 ? (
                       <div>
-                        <p className={`mb-2 text-[10px] font-black ${t.subText}`}>近期評論摘要</p>
+                        <p className={`mb-2 text-xs font-bold ${t.subText}`}>近期評論摘要</p>
                         <div className="space-y-2">
                           {googleReviews.map((review, index) => (
                             <div key={`google-review-${index}`} className={`rounded-xl border p-3 ${t.itemBg} ${t.cardBorder}`}>
                               <div className="flex items-center justify-between gap-3">
-                                <p className={`truncate text-[10px] font-black ${t.mainText}`}>{String(review.author_name || 'Google 使用者')}</p>
-                                <span className="shrink-0 text-[10px] text-orange-500">⭐ {String(review.rating || '')}</span>
+                                <p className={`truncate text-xs font-bold ${t.mainText}`}>{String(review.author_name || 'Google 使用者')}</p>
+                                <span className="shrink-0 text-xs text-(--travel-rust)">⭐ {String(review.rating || '')}</span>
                               </div>
-                              {review.text ? <p className={`mt-1 line-clamp-3 text-[10px] leading-relaxed ${t.subText}`}>{String(review.text)}</p> : null}
+                              {review.text ? <p className={`mt-1 line-clamp-3 text-xs leading-relaxed ${t.subText}`}>{String(review.text)}</p> : null}
                             </div>
                           ))}
                         </div>
@@ -905,7 +908,7 @@ const PlaceItemDetailModal = ({
                     ) : null}
 
                     {googlePlace.url ? (
-                      <button type="button" onClick={() => openExternalUrl(googlePlace.url)} className="w-full rounded-xl border border-blue-500/25 bg-blue-500/10 py-2.5 text-[10px] font-black text-blue-600">
+                      <button type="button" onClick={() => openExternalUrl(googlePlace.url)} className="w-full rounded-xl border border-blue-500/25 bg-blue-500/10 py-2.5 text-xs font-bold text-(--travel-link)">
                         在 Google Maps 查看完整資訊 ↗
                       </button>
                     ) : null}
@@ -917,7 +920,7 @@ const PlaceItemDetailModal = ({
                 ) : (
                   <div className="py-5 text-center">
                     <p className={`text-xs ${t.subText}`}>尚未載入 Google 資訊。</p>
-                    <button type="button" onClick={() => onLoadGoogle?.(item)} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-[10px] font-bold text-white">載入</button>
+                    <button type="button" onClick={() => onLoadGoogle?.(item)} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white">載入</button>
                   </div>
                 )}
               </div>
@@ -927,7 +930,7 @@ const PlaceItemDetailModal = ({
 
         <div className={`flex gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5 md:pb-3 ${t.cardBg} ${t.cardBorder}`}>
           <button type="button" onClick={onClose} className={`min-h-11 flex-1 rounded-xl border text-xs font-bold ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>關閉</button>
-          <button type="button" data-testid="place-detail-edit-button" onClick={onEdit} className="min-h-11 flex-1 rounded-xl bg-blue-600 text-xs font-black text-white shadow-md active:scale-95">✏️ 編輯景點</button>
+          <button type="button" data-testid="place-detail-edit-button" onClick={onEdit} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-(--travel-brand-600) text-sm font-bold text-white active:scale-95"><Icon name="edit" size={17} /> 編輯景點</button>
         </div>
       </div>
     </div>
@@ -954,7 +957,7 @@ const getOptimizationAssessment = ({ savedMinutes, savedMeters, savedPercent, mo
       level: 'already-good',
       title: '目前順序已接近最佳',
       description: '固定第一站與最後一站後，中間景點沒有更好的排列，建議維持原順序。',
-      className: 'border-slate-400/30 bg-slate-500/10 text-slate-500',
+      className: 'border-(--travel-border) bg-(--travel-canvas) text-(--travel-muted-ink)',
     };
   }
   if (savedMinutes >= 15 || savedPercent >= 10 || savedMeters >= 5000) {
@@ -962,7 +965,7 @@ const getOptimizationAssessment = ({ savedMinutes, savedMeters, savedPercent, mo
       level: 'recommended',
       title: '值得套用',
       description: '預估可明顯減少移動時間，且不會改變第一站與最後一站。',
-      className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500',
+      className: 'border-emerald-500/30 bg-emerald-500/10 text-(--travel-link)',
     };
   }
   if (savedMinutes >= 5 || savedPercent >= 5 || savedMeters >= 1000) {
@@ -970,14 +973,14 @@ const getOptimizationAssessment = ({ savedMinutes, savedMeters, savedPercent, mo
       level: 'moderate',
       title: '可小幅改善',
       description: '路線有改善，但節省幅度有限；可依景點偏好決定是否套用。',
-      className: 'border-blue-500/30 bg-blue-500/10 text-blue-500',
+      className: 'border-blue-500/30 bg-blue-500/10 text-(--travel-link)',
     };
   }
   return {
     level: 'minor',
     title: '改善不明顯',
     description: '雖然順序有變動，但節省時間很少，通常不值得打亂原本安排。',
-    className: 'border-amber-500/30 bg-amber-500/10 text-amber-500',
+    className: 'border-amber-500/30 bg-amber-500/10 text-(--travel-rust)',
   };
 };
 
@@ -1059,13 +1062,13 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
 
           <div className="grid grid-cols-2 gap-3">
             <div className={`rounded-2xl border p-4 ${t.cardBg} ${t.cardBorder}`}>
-              <p className={`text-[10px] uppercase tracking-wider font-bold ${t.subText}`}>原路線</p>
+              <p className={`text-xs uppercase tracking-wider font-bold ${t.subText}`}>原路線</p>
               <p className={`text-lg font-black mt-1 ${t.mainText}`}>{formatRouteMinutes(before.minutes)}</p>
               <p className={`text-xs mt-1 ${t.subText}`}>{formatRouteDistance(before.meters)}</p>
             </div>
             <div className={`rounded-2xl border p-4 ${t.cardBg} ${t.cardBorder}`}>
-              <p className="text-[10px] uppercase tracking-wider font-bold text-emerald-500">建議路線</p>
-              <p className="text-lg font-black mt-1 text-emerald-500">{formatRouteMinutes(after.minutes)}</p>
+              <p className="text-xs uppercase tracking-wider font-bold text-(--travel-link)">建議路線</p>
+              <p className="text-lg font-black mt-1 text-(--travel-link)">{formatRouteMinutes(after.minutes)}</p>
               <p className={`text-xs mt-1 ${t.subText}`}>{formatRouteDistance(after.meters)}</p>
             </div>
           </div>
@@ -1073,14 +1076,14 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
           <div className={`rounded-2xl border p-4 ${t.cardMetaBg} ${t.cardBorder}`}>
             <div className="grid grid-cols-3 gap-3 text-center">
               <div>
-                <p className={`text-[10px] font-bold ${t.subText}`}>預估省下</p>
-                <p className={`text-sm font-black mt-1 ${savedMinutes > 0 ? 'text-emerald-500' : t.mainText}`}>
+                <p className={`text-xs font-bold ${t.subText}`}>預估省下</p>
+                <p className={`text-sm font-black mt-1 ${savedMinutes > 0 ? 'text-(--travel-link)' : t.mainText}`}>
                   {savedMinutes > 0 ? formatRouteMinutes(savedMinutes) : '0 分鐘'}
                 </p>
               </div>
               <div>
-                <p className={`text-[10px] font-bold ${t.subText}`}>距離變化</p>
-                <p className={`text-sm font-black mt-1 ${savedMeters > 0 ? 'text-emerald-500' : savedMeters < 0 ? 'text-amber-500' : t.mainText}`}>
+                <p className={`text-xs font-bold ${t.subText}`}>距離變化</p>
+                <p className={`text-sm font-black mt-1 ${savedMeters > 0 ? 'text-(--travel-link)' : savedMeters < 0 ? 'text-(--travel-rust)' : t.mainText}`}>
                   {savedMeters > 0
                     ? `減少 ${formatRouteDistance(savedMeters)}`
                     : savedMeters < 0
@@ -1089,11 +1092,11 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
                 </p>
               </div>
               <div>
-                <p className={`text-[10px] font-bold ${t.subText}`}>調整站點</p>
+                <p className={`text-xs font-bold ${t.subText}`}>調整站點</p>
                 <p className={`text-sm font-black mt-1 ${t.mainText}`}>{movedCount} 站</p>
               </div>
             </div>
-            <p className={`text-[10px] mt-3 text-center ${t.subText}`}>
+            <p className={`text-xs mt-3 text-center ${t.subText}`}>
               預估車程縮短 {Math.max(0, savedPercent).toFixed(1)}%
             </p>
           </div>
@@ -1121,7 +1124,7 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
             )}
             <div className="flex items-center justify-between mb-3">
               <h3 className={`text-sm font-black ${t.mainText}`}>建議順序</h3>
-              <span className={`text-[10px] font-bold ${t.subText}`}>紫色標籤代表位置有變動</span>
+              <span className={`text-xs font-bold ${t.subText}`}>標籤顯示站點前後順序</span>
             </div>
             <div className="space-y-2">
               {previewItems.map((item, index) => {
@@ -1131,7 +1134,7 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
                 const isEndpoint = index === 0 || index === optimizedItems.length - 1;
                 return (
                   <div key={`route-preview-${item.id}`} className={`rounded-xl border p-3 flex items-center gap-3 ${t.itemBg} ${t.cardBorder}`}>
-                    <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${isEndpoint ? 'bg-slate-500 text-white' : 'bg-blue-600 text-white'}`}>
+                    <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${isEndpoint ? 'bg-slate-500 text-white' : 'bg-blue-600 text-white'}`}>
                       {index + 1}
                     </span>
                     <div className="flex-1 min-w-0">
@@ -1142,7 +1145,7 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
                       </p>
                     </div>
                     {moved ? (
-                      <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-500 whitespace-nowrap">
+                      <span className="text-xs font-bold px-2 py-1 rounded-lg bg-(--travel-warm) border border-(--travel-rust)/20 text-(--travel-rust) whitespace-nowrap">
                         原第 {originalIndex + 1} 站
                       </span>
                     ) : null}
@@ -1155,14 +1158,14 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
           {warnings.length > 0 ? (
             <div className="space-y-2">
               {warnings.map((warning, index) => (
-                <div key={`route-warning-${index}`} className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5 text-amber-600">
+                <div key={`route-warning-${index}`} className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5 text-(--travel-rust)">
                   ⚠️ {warning}
                 </div>
               ))}
             </div>
           ) : null}
 
-          <div className={`rounded-xl border p-3 text-[10px] leading-5 ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
+          <div className={`rounded-xl border p-3 text-xs leading-5 ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
             最佳化標準：在第一站與最後一站固定的前提下，優先降低 Google Maps 預估的總駕車時間，距離作為輔助比較。此功能不會判斷營業時間、訂位時段、個人偏好或景點重要性。
           </div>
         </div>
@@ -1399,7 +1402,7 @@ const TripDetailSkeleton = ({
             <div className="p-4">
               <div
                 data-testid="itinerary-skeleton-day"
-                className={`min-w-85 max-w-85 rounded-3xl border-2 p-4 backdrop-blur-md ${t.cardBg} ${t.cardBorder}`}
+                className={`min-w-85 max-w-85 rounded-(--travel-radius-card) border p-3 ${t.cardBg} ${t.cardBorder}`}
                 aria-hidden="true"
               >
                 <div className="mb-4 flex items-start justify-between gap-4">
@@ -2333,6 +2336,7 @@ const TripDetail = ({
 
   const tripThemeColor = String(meta?.themeColor || '#1e293b');
   const t = useMemo(() => getThemeClasses(tripThemeColor), [tripThemeColor]);
+  useTravelThemeTone(t.isLight);
 
   const handleDayThemeUpdate = (dayId) => {
     const currentTheme = meta?.dayThemes?.[dayId] || "";
@@ -3958,43 +3962,44 @@ const TripDetail = ({
           ) : null}
           <div className="flex-1 flex overflow-hidden">
 
-            <div className={`flex-col border-r transition-opacity duration-300 backdrop-blur-xl ${t.sidebarBg} ${t.cardBorder} ${activeTab === 'map' ? 'hidden md:flex md:w-2/3 lg:w-1/2' : 'flex w-full md:w-2/3 lg:w-1/2'}`}>
+            <div className={`flex-col transition-opacity duration-200 md:border-r ${t.sidebarBg} ${t.cardBorder} ${activeTab === 'map' ? 'hidden md:flex md:w-2/3 lg:w-1/2' : 'flex w-full md:w-2/3 lg:w-1/2'}`}>
               {!isMobileViewport ? (
-              <div className={`relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2 shadow-sm backdrop-blur-2xl ${t.headerBg} ${t.cardBorder}`}>
-                <div className="flex min-w-0 max-w-full grow basis-56 items-center gap-2">
-                  <button onClick={onBack} data-testid="back-to-lobby" aria-label="返回旅程大廳" className={`mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors hover:border-blue-400 hover:text-blue-500 ${t.cardBg} ${t.cardBorder} ${t.subText}`}><Icon name="arrowLeft" /></button>
-                  <div className="min-w-0">
+              <div className={`relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2 ${t.headerBg} ${t.cardBorder}`}>
+                <div className="flex min-w-0 max-w-full basis-full items-center gap-2">
+                  <button onClick={onBack} data-testid="back-to-lobby" aria-label="返回旅程大廳" className={`mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors hover:border-(--travel-link) hover:text-(--travel-link) ${t.cardBg} ${t.cardBorder} ${t.subText}`}><Icon name="arrowLeft" /></button>
+                  <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-2">
-                      <h1 data-testid="trip-detail-title" className={`max-w-75 truncate text-xl font-black tracking-tight ${t.mainText}`}>{String(meta.title)}</h1>
+                      <h1 data-testid="trip-detail-title" className={`max-w-75 truncate text-xl font-bold tracking-tight ${t.mainText}`}>{String(meta.title)}</h1>
                       {capabilities.cloudSync ? <SyncStatusIndicator status={!isOnline ? 'offline' : syncStatus} isLight={t.isLight} /> : null}
                     </div>
                     <p className={`flex min-w-0 items-center gap-1.5 text-xs font-semibold ${t.subText}`}><Icon name="location" size={15} className="shrink-0" /><span className="truncate">{String(meta.destination)} · {String(meta.transport)}</span></p>
                   </div>
+                  <TripCover className="hidden h-14 w-28 shrink-0 lg:block" />
                 </div>
                 <div className="flex max-w-full flex-wrap items-center gap-2">
                   <TripTabBar activeTab={activeTab} layout="desktop" onSelect={handleTabSelect} t={t} />
                   <button
                     onClick={() => setShowExportModal(true)}
-                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs font-extrabold shadow-sm transition-colors hover:border-blue-400 hover:text-blue-500 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors hover:border-(--travel-link) hover:text-(--travel-link) ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
                     title="匯出完整行程或單日圖片"
                   >
                     <Icon name="print" size={17} /><span>匯出</span>
                   </button>
                   <button
                     onClick={() => setShowChecklistModal(true)}
-                    className={`relative flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs font-extrabold shadow-sm transition-colors hover:border-blue-400 hover:text-blue-500 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+                    className={`relative flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors hover:border-(--travel-link) hover:text-(--travel-link) ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
                     title={`共享清單：${sharedChecklistStats.completed}/${sharedChecklistStats.total} 已完成`}
                   >
                     <Icon name="checkCircle" size={17} />
                     <span>清單</span>
                     {sharedChecklistStats.total > 0 ? (
-                      <span className={`ml-1 px-1.5 py-0.5 rounded-md font-mono ${sharedChecklistStats.open === 0 ? 'bg-emerald-500/15 text-emerald-500' : 'bg-blue-500/15 text-blue-500'}`}>
+                      <span className={`ml-1 px-1.5 py-0.5 rounded-md font-mono ${sharedChecklistStats.open === 0 ? 'bg-emerald-500/15 text-(--travel-link)' : 'bg-blue-500/15 text-(--travel-link)'}`}>
                         {sharedChecklistStats.completed}/{sharedChecklistStats.total}
                       </span>
                     ) : null}
                   </button>
                   {!capabilities.sharing || tripAccessRole === 'owner' ? (
-                    <button onClick={handleShareLink} className="flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-extrabold text-white shadow-md shadow-blue-600/20 transition-colors hover:bg-blue-700">
+                    <button onClick={handleShareLink} className="flex min-h-11 items-center gap-2 rounded-xl bg-(--travel-brand-600) px-4 text-sm font-bold text-white transition-colors hover:bg-(--travel-brand-700)">
                       <Icon name="link" size={17} /> 共編
                     </button>
                   ) : null}
@@ -4055,15 +4060,15 @@ const TripDetail = ({
                     t={t}
                     controls={(
                       <div>
-                      <div className="mb-2 flex min-w-0 items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
+                      <div className="mb-[9px] flex min-w-0 flex-wrap items-center justify-between gap-[6px]">
+                        <div className="min-w-[72px] flex-1">
                           <DayThemeButton dayId={safeCurrentDay} theme={meta.dayThemes?.[safeCurrentDay]} onEdit={handleDayThemeUpdate} mobile t={t} />
                           {pendingRoute ? (
-                            <p className="mt-1 text-sm font-bold leading-5 text-blue-500">正在估算車程</p>
+                            <p className="mt-1 text-sm font-bold leading-5 text-(--travel-link)">正在估算車程</p>
                           ) : null}
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
-                          {itinerary[safeCurrentDay]?.length > 1 && <ScheduleButton dayId={safeCurrentDay} onOpen={openArrivalPreview} t={t} />}
+                          {itinerary[safeCurrentDay]?.length > 1 && <ScheduleButton dayId={safeCurrentDay} onOpen={openArrivalPreview} />}
                           {backupItin?.dayId === safeCurrentDay ? (
                             <button
                               type="button"
@@ -4081,7 +4086,7 @@ const TripDetail = ({
                             disabled={isOptimizing}
                             aria-label={isOptimizing ? '正在分析智慧排路線' : '智慧排路線'}
                             title="智慧排路線"
-                            className={`flex min-h-11 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-black disabled:opacity-50 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+                            className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-(--travel-wash) px-2.5 text-sm font-bold text-(--travel-link) disabled:opacity-50"
                           >
                             <Icon name="map" size={17} />
                             <span>{isOptimizing ? '分析中…' : '排路線'}</span>
@@ -4124,12 +4129,12 @@ const TripDetail = ({
                       data-testid="itinerary-day-card"
                       data-day-id={String(dayId)}
                       onClick={(event) => handleDaySwitch(dayId, event)}
-                      className={`min-w-85 md:min-w-85 flex flex-col max-h-full rounded-3xl p-3 border-2 transition-all backdrop-blur-md ${isCurrent ? `border-blue-500 ${t.cardBg} shadow-lg` : `${t.cardBorder} hover:border-blue-300/50 ${t.expenseBlockBg}`}`}
+                      className={`min-w-85 flex flex-col max-h-full rounded-(--travel-radius-card) border p-3 transition-colors ${isCurrent ? `border-(--travel-link) ${t.cardBg} shadow-(--travel-shadow-card)` : `${t.cardBorder} hover:border-(--travel-link) ${t.expenseBlockBg}`}`}
                     >
                       <div className="mb-3 flex flex-col gap-1 group">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                          <h3 className={`shrink-0 text-[11px] font-bold uppercase tracking-wide ${t.subText}`}>{String(title)}</h3>
-                          {dateStr ? <span className={`shrink-0 text-[10px] font-bold ${t.subText}`}>· {String(dateStr)}</span> : null}
+                          <h3 className={`shrink-0 text-xs font-bold uppercase tracking-wide ${t.subText}`}>{String(title)}</h3>
+                          {dateStr ? <span className={`shrink-0 text-xs font-bold ${t.subText}`}>· {String(dateStr)}</span> : null}
                           {weatherInfo[dayId] && (
                             <span data-testid="desktop-day-weather" className={`ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${t.cardMetaBg}`}>
                               🌡️ {weatherInfo[dayId].temp} | 🌧️ {weatherInfo[dayId].rain}%
@@ -4144,13 +4149,13 @@ const TripDetail = ({
                           <DayThemeButton dayId={dayId} theme={dayTheme} onEdit={handleDayThemeUpdate} t={t} />
 
                           <div className="flex shrink-0 items-center gap-2">
-                             {itinerary[dayId]?.length > 1 && <ScheduleButton dayId={dayId} onOpen={openArrivalPreview} t={t} />}
+                             {itinerary[dayId]?.length > 1 && <ScheduleButton dayId={dayId} onOpen={openArrivalPreview} />}
                              {backupItin && backupItin.dayId === dayId && (
                                <button
                                   onClick={() => handleUndoOptimize(dayId)}
                                   aria-label="復原智慧排路線"
                                   title="復原智慧排路線"
-                                  className={`export-hide shrink-0 whitespace-nowrap rounded-lg border px-2 py-1.5 text-[10px] font-bold shadow-sm transition-all active:scale-95 hover:bg-red-500 hover:text-white hover:border-red-500 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+                                  className={`export-hide shrink-0 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold shadow-sm transition-all active:scale-95 hover:bg-red-500 hover:text-white hover:border-red-500 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
                                >
                                   ↩️<span className="hidden min-[420px]:inline"> 復原</span>
                                </button>
@@ -4160,14 +4165,14 @@ const TripDetail = ({
                                 disabled={isOptimizing}
                                 aria-label={isOptimizing ? '正在分析智慧排路線' : '智慧排路線'}
                                 title="智慧排路線"
-                                className={`export-hide shrink-0 whitespace-nowrap rounded-lg border px-2 py-1.5 text-[10px] font-bold shadow-sm transition-all active:scale-95 ${isOptimizing ? 'opacity-50 cursor-not-allowed' : `hover:bg-blue-500 hover:text-white hover:border-blue-500`} ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+                                className={`export-hide shrink-0 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold shadow-sm transition-all active:scale-95 ${isOptimizing ? 'opacity-50 cursor-not-allowed' : `hover:bg-blue-500 hover:text-white hover:border-blue-500`} ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
                              >
                                 {isOptimizing ? '🔄' : '🧭'}<span className="hidden min-[420px]:inline">{isOptimizing ? ' 分析中...' : ' 智慧排路線'}</span>
                              </button>
                           </div>
                          </div>
                          {isExampleTrip ? (
-                           <p className={`export-hide mt-2 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
+                           <p className={`export-hide mt-2 rounded-lg border px-2.5 py-2 text-xs font-bold ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
                              試試「智慧排路線」，比較調整前後的順序
                            </p>
                          ) : null}
@@ -4175,13 +4180,13 @@ const TripDetail = ({
                           {optimizationSummaries[dayId] ? (
                             <span
                               title={`重新排列 ${optimizationSummaries[dayId].movedCount} 站，距離${optimizationSummaries[dayId].savedMeters >= 0 ? '減少' : '增加'} ${formatRouteDistance(Math.abs(optimizationSummaries[dayId].savedMeters))}`}
-                              className="export-hide text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                              className="export-hide text-xs font-bold px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-(--travel-link)"
                             >
                               ✅ {optimizationSummaries[dayId].savedMinutes > 0 ? `預估省 ${formatRouteMinutes(optimizationSummaries[dayId].savedMinutes)}` : `距離少 ${formatRouteDistance(optimizationSummaries[dayId].savedMeters)}`}
                             </span>
                           ) : null}
                           {pendingRoutes[dayId] ? (
-                            <span className="export-hide text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-500 animate-pulse">
+                            <span className="export-hide text-xs font-bold px-2 py-0.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-(--travel-link) animate-pulse">
                               {dayId === safeCurrentDay ? '⏱ 正在估算車程' : '⏱ 切換此日後估算車程'}
                             </span>
                           ) : null}
@@ -4212,16 +4217,16 @@ const TripDetail = ({
                               className="grid max-h-18 max-w-60 transform-gpu grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2 overflow-hidden rounded-xl border border-white/80 bg-blue-600 p-2 text-white shadow-lg md:max-w-none md:grid-cols-[auto_minmax(0,1fr)] md:gap-3 md:rounded-2xl md:p-3 md:shadow-2xl"
                             >
                               <div className="flex w-10 shrink-0 flex-col items-center md:w-11">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-[10px] font-black md:h-8 md:w-8 md:text-xs">
+                                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-xs font-bold md:h-8 md:w-8">
                                   {rubric.source.index + 1}
                                 </span>
-                                {cloneItem?.time ? <span className="mt-0.5 text-[9px] font-bold md:mt-1 md:text-[10px]">{String(cloneItem.time)}</span> : null}
+                                {cloneItem?.time ? <span className="mt-0.5 text-xs font-bold md:mt-1">{String(cloneItem.time)}</span> : null}
                               </div>
                               <div className="min-w-0">
-                                <p className="line-clamp-1 text-xs font-black [overflow-wrap:anywhere] md:line-clamp-2 md:text-sm">
+                                <p className="line-clamp-1 text-xs font-bold [overflow-wrap:anywhere] md:line-clamp-2 md:text-sm">
                                   {String(cloneItem?.customName || cloneItem?.name || '未命名景點')}
                                 </p>
-                                <p className="mt-1 hidden text-[10px] font-bold text-white/75 md:block">
+                                <p className="mt-1 hidden text-xs font-bold text-white/75 md:block">
                                   拖曳排序中
                                 </p>
                               </div>
@@ -4271,7 +4276,7 @@ const TripDetail = ({
                                       data-testid="place-card"
                                       data-place-id={String(item.id)}
                                       data-mobile-layout="compact"
-                                      className={`relative flex touch-pan-y flex-col overflow-hidden rounded-xl border p-2.5 transition-[box-shadow,border-color,transform] md:rounded-2xl md:p-3 md:backdrop-blur-md ${snap.isDragging ? 'bg-blue-600 border-white shadow-2xl text-white' : `${t.itemBg} ${t.cardBorder} shadow-sm ${t.itemHover} cursor-pointer`}`}
+                                      className={`relative flex touch-pan-y flex-col overflow-hidden rounded-xl border p-2.5 transition-[box-shadow,border-color,transform] md:rounded-2xl md:p-3 ${snap.isDragging ? 'bg-blue-600 border-white shadow-2xl text-white' : `${t.itemBg} ${t.cardBorder} ${t.itemHover} cursor-pointer`}`}
                                       onClick={(event) => {
                                         if (!snap.isDragging) {
                                           if (!isMobileViewport && activeTab === 'map') event.stopPropagation();
@@ -4284,29 +4289,31 @@ const TripDetail = ({
                                           {...prov.dragHandleProps}
                                           data-testid="place-drag-handle"
                                           data-place-id={String(item.id)}
-                                          aria-label={`拖曳排序 ${String(displayName)}`}
+                                          aria-label={['拖曳排序', item.time, displayName].filter(Boolean).join(' ')}
                                           onClick={(event) => event.stopPropagation()}
                                           className="flex min-h-11 w-11 touch-none select-none flex-col items-center shrink-0 cursor-grab [-webkit-touch-callout:none] active:cursor-grabbing hover:opacity-80 md:w-auto"
                                         >
-                                           <div className={`flex h-6 w-6 items-center justify-center rounded-full p-1 text-[10px] font-black md:h-7 md:w-7 md:p-1.5 md:text-xs ${snap.isDragging ? 'bg-white/20 text-white' : 'bg-blue-500 text-white shadow-md'}`}>
-                                              {index + 1}
+                                           <div className="flex items-center gap-1">
+                                             <span className={`flex h-6 w-6 items-center justify-center rounded-full p-1 text-xs font-bold md:h-7 md:w-7 md:p-1.5 ${snap.isDragging ? 'bg-white/20 text-white' : 'bg-(--travel-brand-600) text-white'}`}>
+                                               {index + 1}
+                                             </span>
+                                             <span aria-hidden="true" className="export-hide text-sm leading-none">≡</span>
                                            </div>
                                            {item.time ? (
                                              <span
                                                data-testid="place-card-time"
-                                               className={`mt-0.5 text-[9px] font-bold md:mt-1.5 md:text-[10px] ${snap.isDragging ? 'text-white' : t.mainText}`}
+                                               className={`mt-1 text-base font-bold leading-5 tabular-nums ${snap.isDragging ? 'text-white' : t.mainText}`}
                                              >
                                                {String(item.time)}
                                              </span>
                                            ) : null}
-                                           <span className="export-hide mt-0.5 text-[9px] text-slate-400 md:mt-2 md:text-[10px]">≡</span>
                                         </div>
 
                                         <div className="flex-1 min-w-0">
                                           <div className="min-w-0">
                                             <h3
                                               data-testid="place-card-title"
-                                              className={`line-clamp-2 text-sm font-bold leading-5 transition-colors [overflow-wrap:anywhere] group-hover:text-blue-500 ${snap.isDragging ? 'text-white' : t.mainText}`}
+                                              className={`line-clamp-2 text-base font-bold leading-snug transition-colors [overflow-wrap:anywhere] group-hover:text-(--travel-link) ${snap.isDragging ? 'text-white' : t.mainText}`}
                                               title="點擊卡片查看詳細資訊"
                                               role="button"
                                               tabIndex={0}
@@ -4319,10 +4326,10 @@ const TripDetail = ({
                                               }}
                                             >
                                               {String(displayName)}
-                                              {isCustomName ? <span className="ml-1.5 text-[10px] font-normal opacity-60">({String(item.name)})</span> : null}
+                                              {isCustomName ? <span className="ml-1.5 text-xs font-normal opacity-60">({String(item.name)})</span> : null}
                                             </h3>
                                             {item.stayTime !== undefined ? (
-                                              <p className={`text-[9px] font-bold md:mt-0.5 md:text-[10px] ${item.stayTime === "0" || item.stayTime === 0 ? 'text-blue-500' : t.subText}`}>
+                                              <p className={`mt-1 text-sm font-medium ${item.stayTime === "0" || item.stayTime === 0 ? 'text-(--travel-link)' : t.subText}`}>
                                                 {formatStayTime(item.stayTime)}
                                               </p>
                                             ) : null}
@@ -4339,11 +4346,11 @@ const TripDetail = ({
                                                 event.stopPropagation();
                                                 openExternalUrl(getPlaceNavigationUrl(item));
                                               }}
-                                              className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[10px] font-black shadow-sm active:scale-95 ${snap.isDragging ? 'border-white/30 bg-white/15 text-white' : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600'}`}
+                                              className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold shadow-sm active:scale-95 ${snap.isDragging ? 'border-white/30 bg-white/15 text-white' : 'border-emerald-500/25 bg-emerald-500/10 text-(--travel-link)'}`}
                                               title="開啟導航"
                                               aria-label={`導航到${String(displayName)}`}
                                             >
-                                              <span>🧭</span>
+                                              <Icon name="location" size={17} />
                                               <span>導航</span>
                                             </button>
                                             <button
@@ -4368,7 +4375,7 @@ const TripDetail = ({
                                           {Array.isArray(item.tags) && item.tags.length > 0 ? (
                                             <div className="mt-2 hidden flex-wrap gap-1.5 md:flex">
                                               {item.tags.map((tag, idx) => (
-                                                <span key={`tag-${idx}`} className={`rounded-md border px-2 py-0.5 text-[9px] ${snap.isDragging ? 'border-white/20 bg-white/10 text-white' : 'border-blue-500/20 bg-blue-500/10 text-blue-600'}`}>
+                                                <span key={`tag-${idx}`} className={`rounded-md border px-2 py-0.5 text-xs ${snap.isDragging ? 'border-white/20 bg-white/10 text-white' : 'border-blue-500/20 bg-blue-500/10 text-(--travel-link)'}`}>
                                                   {String(tag)}
                                                 </span>
                                               ))}
@@ -4383,9 +4390,9 @@ const TripDetail = ({
                                             event.stopPropagation();
                                             if (!snap.isDragging) handleMapAwareSavedItemDetails(item, dayId);
                                           }}
-                                          className={`export-hide hidden min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[10px] font-black md:flex ${snap.isDragging ? 'border-white/20 bg-white/10 text-white' : `${t.cardBg} ${t.cardBorder} ${t.mainText}`}`}
+                                          className={`export-hide hidden min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-bold md:flex ${snap.isDragging ? 'bg-white/10 text-white' : 'bg-(--travel-wash) text-(--travel-link)'}`}
                                         >
-                                          <span className="text-sm">ⓘ</span>
+                                          <Icon name="info" size={16} />
                                           <span>景點資訊</span>
                                         </button>
                                       </div>
@@ -4395,8 +4402,9 @@ const TripDetail = ({
                                     {!snap.isDragging && index < itinerary[dayId].length - 1 && transit.state !== 'missing' ? (
                                       <button type="button" onClick={() => setEditingItemData({ dayId, item })}
                                         aria-label={`編輯交通方式：${transit.label}，${transit.detail}`}
-                                        className={`relative z-10 -mt-1 mb-1 ml-6 flex h-7 items-center gap-1 border-l-2 border-dashed border-slate-500/30 pl-6 text-xs font-bold hover:border-blue-500 ${transit.state === 'error' ? 'text-red-500' : t.subText}`}>
-                                        <span aria-hidden="true">{transit.icon}</span>{transit.label} · {transit.detail}
+                                        className={`relative z-10 mb-1 ml-10 flex min-h-9 items-center gap-1.5 border-l border-dashed border-(--travel-muted-ink)/60 pl-6 text-sm font-medium hover:border-(--travel-link) ${transit.state === 'error' ? 'text-red-500' : t.subText}`}>
+                                        <TransitLeg presentation={transit} item={item} />
+                                        <Icon name="edit" size={14} />
                                       </button>
                                     ) : null}
                                   </div>
@@ -4415,6 +4423,7 @@ const TripDetail = ({
               </div>
 
               <ExpenseSection
+                activeMember={companion.member}
                 t={t}
                 isActive={activeTab === 'expense'}
                 expenses={expenses}
@@ -4480,7 +4489,7 @@ const TripDetail = ({
                           setDesktopMapFocused(false);
                           setMapOverviewRequest((request) => request + 1);
                         }}
-                        className={`absolute left-3 top-3 z-40 flex min-h-11 items-center rounded-2xl border px-4 text-xs font-black shadow-md ${t.headerBg} ${t.cardBorder} ${t.mainText}`}
+                        className={`absolute left-3 top-3 z-40 flex min-h-11 items-center rounded-2xl border px-4 text-xs font-bold shadow-md ${t.headerBg} ${t.cardBorder} ${t.mainText}`}
                       >
                         顯示全日
                       </button>
@@ -4549,7 +4558,9 @@ const TripDetail = ({
                             return (
                               <AdvancedMarker key={String(item.id)} position={{lat: Number(item.lat), lng: Number(item.lng)}} zIndex={selected ? 40 : 20 + idx} onClick={() => { resetExploreState(); setMapMode('none'); setSelectedMapPlaceId(String(item.id)); focusMapOnPlace(item); handleSavedItemDetails(item, safeCurrentDay); }}>
                                 <Pin
-                                  background={mapMode !== 'none' && !selected ? '#94a3b8' : '#3b82f6'}
+                                  background={mapMode !== 'none' && !selected ? '#607b7d' : '#006966'}
+                                  borderColor="#104744"
+                                  glyphColor="#fff"
                                   glyphText={String(idx + 1)}
                                   scale={selected ? 1.15 : (mapMode !== 'none' ? 0.85 : 1)}
                                 />
@@ -4611,7 +4622,7 @@ const TripDetail = ({
           data-place-id={String(activePlaceActionMenu.item?.id || '')}
           role="menu"
           aria-label="景點操作"
-          className={`fixed grid gap-1.5 rounded-2xl border p-2 shadow-2xl backdrop-blur-xl ${t.headerBg} ${t.cardBorder}`}
+          className={`fixed grid gap-[6px] rounded-2xl border p-[8px] shadow-xl ${t.headerBg} ${t.cardBorder}`}
           style={{
             top: `${activePlaceActionMenu.top}px`,
             left: `${activePlaceActionMenu.left}px`,
@@ -4631,9 +4642,9 @@ const TripDetail = ({
               closePlaceActionMenu();
               setEditingItemData({ dayId, item, returnFocusTarget });
             }}
-            className={`min-h-11 rounded-xl px-3 text-left text-xs font-black transition-colors active:scale-95 ${t.mainText} hover:bg-blue-500/10`}
+            className={`flex min-h-[44px] items-center gap-[8px] rounded-xl px-[12px] text-left text-sm font-semibold transition-colors active:scale-95 ${t.mainText} hover:bg-(--travel-wash)`}
           >
-            ✏️ 編輯
+            <Icon name="edit" size={18} /> 編輯
           </button>
           <button
             type="button"
@@ -4645,9 +4656,9 @@ const TripDetail = ({
               closePlaceActionMenu();
               handleSearchNearby(item, dayId);
             }}
-            className={`min-h-11 rounded-xl px-3 text-left text-xs font-black transition-colors active:scale-95 ${t.mainText} hover:bg-orange-500/10`}
+            className={`flex min-h-[44px] items-center gap-[8px] rounded-xl px-[12px] text-left text-sm font-semibold transition-colors active:scale-95 ${t.mainText} hover:bg-(--travel-wash)`}
           >
-            找這站附近
+            <Icon name="map" size={18} /> 找這站附近
           </button>
           <button
             type="button"
@@ -4659,9 +4670,9 @@ const TripDetail = ({
               closePlaceActionMenu();
               setCopyingItem(item);
             }}
-            className={`min-h-11 rounded-xl px-3 text-left text-xs font-black transition-colors active:scale-95 ${t.mainText} hover:bg-purple-500/10`}
+            className={`flex min-h-[44px] items-center gap-[8px] rounded-xl px-[12px] text-left text-sm font-semibold transition-colors active:scale-95 ${t.mainText} hover:bg-(--travel-wash)`}
           >
-            📋 複製
+            <Icon name="clipboard" size={18} /> 複製
           </button>
           <button
             type="button"
@@ -4675,9 +4686,9 @@ const TripDetail = ({
                 void handleDeleteItineraryItem(dayId, item);
               });
             }}
-            className="min-h-11 rounded-xl border border-red-500/25 bg-red-500/10 px-3 text-left text-xs font-black text-red-500 transition-colors active:scale-95 hover:bg-red-500/15"
+            className="flex min-h-[44px] items-center gap-[8px] rounded-xl bg-red-500/10 px-[12px] text-left text-sm font-semibold text-red-700 transition-colors active:scale-95 hover:bg-red-500/15 dark:text-red-200"
           >
-            刪除
+            <Icon name="trash" size={18} /> 刪除
           </button>
         </div>,
         document.body,

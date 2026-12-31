@@ -21,7 +21,7 @@ export function SignInDialog({ open, reason = 'cloud', busy, error, onSignIn, on
       <div className="p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.14em] text-blue-600">私人旅程</p>
+            <p className="text-xs font-black uppercase tracking-[0.14em] text-[var(--travel-link)]">私人旅程</p>
             <h2 id="sign-in-dialog-title" className={`mt-1 text-xl font-black ${t.mainText || ''}`}>使用 Google 帳號繼續</h2>
           </div>
           <button type="button" aria-label="關閉登入視窗" onClick={onClose} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${t.mainText || ''}`}>×</button>

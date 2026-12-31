@@ -24,6 +24,56 @@ test.beforeEach(async ({ page }) => {
   await seedLobby(page);
 });
 
+test('mobile navigation stays anchored and portal colors follow the current page', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('google-travel-custom-bg', '#102324'));
+  await seedTestTrip('appearance-room', {
+    title: '花蓮海線三日', destination: '花蓮', themeColor: '#e1f2ee',
+    startDate: '2026-04-16', endDate: '2026-04-18',
+    itinerary: {
+      'Day 1': [
+        { id: 'station', name: '花蓮車站', time: '09:00', stayTime: 30, nextLeg: { mode: 'DRIVE', mins: 17 } },
+        { id: 'beach', name: '七星潭', time: '10:00', stayTime: 75, nextLeg: { mode: 'DRIVE', mins: 15 } },
+        { id: 'meal', name: '海景午餐', time: '13:00', stayTime: 60 },
+      ],
+      'Day 2': [], 'Day 3': [],
+    },
+  });
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: '旅行紀錄' });
+  for (const name of ['旅行回憶', '我的足跡', '我的收藏', '我的旅程']) {
+    const tab = nav.getByRole('button', { name });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await expect(nav).toHaveCSS('background-color', 'rgb(21, 40, 41)');
+    const rect = await nav.boundingBox();
+    expect(rect).not.toBeNull();
+    expect(Math.abs(rect!.y + rect!.height - 844)).toBeLessThanOrEqual(1);
+  }
+  await page.getByRole('button', { name: '開啟旅程：花蓮海線三日' }).click();
+  await skipCompanionIntroduction(page);
+  await expect(page.getByTestId('mobile-bottom-navigation')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(page.getByTestId('place-card-title').first()).toHaveText('花蓮車站');
+  const planScreenshot = testInfo.outputPath('coastal-plan.png');
+  await page.screenshot({ path: planScreenshot, animations: 'disabled', scale: 'css' });
+  await testInfo.attach('coastal-plan', { path: planScreenshot, contentType: 'image/png' });
+  await page.getByTestId('app-settings-trigger').click();
+  await page.getByTestId('app-settings-appearance').click();
+  const dialog = page.getByRole('dialog', { name: '自訂外觀' });
+  await expect(dialog).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await dialog.getByRole('button', { name: '夜海' }).click();
+  await expect(dialog).toHaveCSS('background-color', 'rgb(21, 40, 41)');
+  await page.getByTestId('appearance-done-button').click();
+  await expect(page.getByTestId('mobile-nav-plan')).toHaveCSS('color', 'rgb(132, 226, 210)');
+  await page.getByTestId('app-settings-trigger').click();
+  await page.getByTestId('app-settings-appearance').click();
+  await dialog.getByRole('button', { name: '海沫' }).click();
+  await page.getByTestId('appearance-done-button').click();
+  await expect(page.getByTestId('mobile-nav-plan')).toHaveCSS('color', 'rgb(0, 105, 102)');
+  await page.getByTestId('back-to-lobby').click();
+  await expect(nav).toHaveCSS('background-color', 'rgb(21, 40, 41)');
+});
+
 test('home settings opens the existing color selector and restores focus', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
@@ -55,9 +105,9 @@ test('custom light surfaces stay readable when the device prefers dark mode', as
 
   await page.goto('/');
   for (const button of [page.getByTestId('import-trip-button')]) {
-    await expect(button).toHaveCSS('color', /^oklch\(0\.208 0\.042 265\.755/);
-    await expect(button).toHaveClass(/bg-white\/60/);
-    await expect(button).toHaveCSS('background-color', /^oklab\(.+ \/ 0\.6\)$/);
+    await expect(button).toHaveCSS('color', 'rgb(0, 105, 102)');
+    await expect(button).toHaveClass(/bg-\[var\(--travel-wash\)\]/);
+    await expect(button).toHaveCSS('background-color', 'rgb(225, 242, 238)');
   }
 
   await page.goto('/?room=appearance-room');
@@ -71,8 +121,13 @@ test('custom light surfaces stay readable when the device prefers dark mode', as
 
   const activeTab = page.getByTestId('mobile-nav-plan');
   await expect(activeTab).toHaveAttribute('aria-current', 'page');
-  await expect(activeTab).toHaveCSS('background-color', /^oklch\(0\.546 0\.245 262\.88/);
-  await expect(activeTab).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(page.getByTestId('mobile-bottom-navigation')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(activeTab).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(activeTab).toHaveCSS('color', 'rgb(0, 105, 102)');
+  expect(await activeTab.evaluate((tab) => {
+    const marker = getComputedStyle(tab, '::before');
+    return [marker.height, marker.backgroundColor];
+  })).toEqual(['3px', 'rgb(0, 105, 102)']);
 });
 
 test('lobby theme controls reflow without clipping at 200% text size', async ({ page }) => {

@@ -31,6 +31,10 @@ describe('AppearanceDialog', () => {
     await waitFor(() => expect(input).toHaveFocus());
     fireEvent.change(input, { target: { value: '#123456' } });
     expect(onColorChange).toHaveBeenCalledWith('#123456');
+    fireEvent.click(screen.getByRole('button', { name: '夜海' }));
+    expect(onColorChange).toHaveBeenLastCalledWith('#102324');
+    fireEvent.click(screen.getByRole('button', { name: '海沫' }));
+    expect(onColorChange).toHaveBeenLastCalledWith('#f4f9f7');
   });
 
   it('supports close button, backdrop, and Escape', async () => {

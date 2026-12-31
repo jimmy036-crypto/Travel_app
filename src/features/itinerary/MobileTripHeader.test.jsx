@@ -67,6 +67,7 @@ describe('MobileTripHeader', () => {
   it('shows an explicit fallback when real weather data is unavailable', () => {
     renderHeader({ weather: null });
 
+    expect(screen.getByTestId('mobile-trip-weather')).toHaveTextContent('DAY 01');
     expect(screen.getByTestId('mobile-trip-weather')).toHaveTextContent('天氣未載入');
     expect(screen.queryByTestId('mobile-trip-weather-temperature')).not.toBeInTheDocument();
     expect(screen.queryByText(/降雨/)).not.toBeInTheDocument();

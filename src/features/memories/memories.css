@@ -1,52 +1,11 @@
-.journal {
-  --journal-line: color-mix(in srgb, currentColor 18%, transparent);
-  --journal-accent: #155e75;
-  --journal-tint: #e6f4ef;
-  --journal-tint-ink: #115346;
-  min-width: 0;
-}
-.journal[data-tone="dark"] {
-  --journal-accent: #a5f3fc;
-  --journal-tint: #1b3939;
-  --journal-tint-ink: #c5f2e6;
-}
+.journal { min-width: 0; }
 .journal-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .journal-heading h2, .journal-dialog h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 850; line-height: 1.25; letter-spacing: -.025em; text-wrap: balance; }
 .journal-heading > div, .journal-city-trip, .journal-dialog h2 { min-width: 0; overflow-wrap: anywhere; }
-.journal-nav {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .125rem;
-  width: min(100%, 38rem);
-  margin-bottom: 1.25rem;
-  padding: .25rem;
-  border-radius: .9rem;
-  background: #f1f5f9;
-  color: #334155;
-}
-.journal-nav[data-tone="dark"] { background: #1e293b; color: #e2e8f0; }
-.journal-nav button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .5rem;
-  min-height: 44px;
-  padding: .4rem .25rem;
-  border-radius: .65rem;
-  font-size: .875rem;
-  font-weight: 650;
-  line-height: 1.3;
-}
-.journal-nav button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-.journal-nav button[aria-current="page"] { background: var(--travel-brand-700); color: white; font-weight: 800; }
-.journal-nav button:focus-visible { outline-offset: -3px; outline: 2px solid currentColor; }
-@media (max-width: 30rem) {
-  .journal-nav button { flex-direction: column; gap: .15rem; font-size: .8125rem; }
-}
 .journal-field { display: grid; gap: .45rem; font-size: .85rem; font-weight: 650; min-width: 0; }
-.journal input:not([type="checkbox"]), .journal textarea, .journal select, .journal-dialog input:not([type="checkbox"]), .journal-dialog textarea, .journal-dialog select { min-height: 44px; max-width: 100%; min-width: 0; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: .75rem; padding: .65rem .8rem; background: color-mix(in srgb, Canvas 90%, transparent); color: CanvasText; font-size: 16px; }
-.journal input:focus-visible, .journal select:focus-visible, .journal textarea:focus-visible, .journal-dialog input:focus-visible, .journal-dialog select:focus-visible, .journal-dialog textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-.journal-dialog { width: 100%; max-width: 48rem; overflow: hidden; --journal-line: color-mix(in srgb, currentColor 16%, transparent); }
+.journal input:not([type="checkbox"]), .journal textarea, .journal select, .journal-dialog input:not([type="checkbox"]), .journal-dialog textarea, .journal-dialog select { min-height: 44px; max-width: 100%; min-width: 0; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: .75rem; padding: .65rem .8rem; background: var(--travel-surface); color: var(--travel-ink); font-size: 16px; }
+.journal input:focus-visible, .journal select:focus-visible, .journal textarea:focus-visible, .journal-dialog input:focus-visible, .journal-dialog select:focus-visible, .journal-dialog textarea:focus-visible { outline: 2px solid var(--travel-focus); outline-offset: 2px; }
+.journal-dialog { width: 100%; max-width: 48rem; overflow: hidden; }
 .journal-form { display: grid; gap: 1.25rem; padding: 1.5rem; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .journal-year { display: grid; gap: 1rem; margin-top: 2rem; }
 .journal-year > h3 { border-bottom: 1px solid var(--journal-line); padding-bottom: .65rem; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.3rem; }
@@ -62,8 +21,8 @@
 .journal-notice { font-size: .9rem; line-height: 1.7; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .journal-error { border: 1px solid #ef444466; background: #ef444410; border-radius: .75rem; padding: .8rem; font-weight: 650; }
 .journal-check { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; font-size: .9rem; }
-.journal-check input { width: 18px; height: 18px; accent-color: #2563eb; }
-.journal-stamp { display: grid; text-align: start; gap: .25rem; padding: .85rem 1rem; border: 1px dashed currentColor; border-radius: .8rem; background: var(--journal-tint); color: var(--journal-tint-ink); }
+.journal-check input { width: 18px; height: 18px; accent-color: var(--travel-focus); }
+.journal-stamp { display: grid; text-align: start; gap: .25rem; padding: .85rem 1rem; border: 1px dashed currentColor; border-radius: .8rem; background: var(--travel-wash); color: var(--travel-link); }
 .journal-stamp:hover { text-decoration: underline; text-underline-offset: .2em; }
 .journal-stamp strong { font-size: 1rem; }
 .journal-stamp span, .journal-stamp small { font-size: .8125rem; }
@@ -79,9 +38,9 @@
 .journal-card-meta svg, .journal-preservation svg { flex: none; }
 .journal-read-link { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; border-top: 1px solid var(--journal-line); color: var(--journal-accent); font-weight: 700; text-align: start; }
 .journal-read-link:hover { text-decoration: underline; }
-.journal-preservation { display: inline-flex; align-items: center; justify-self: start; gap: .35rem; width: fit-content; max-width: 100%; padding: .25rem .55rem; border-radius: .45rem; font-size: .8125rem; overflow-wrap: anywhere; color: #334155; background: #f1f5f9; }
-.journal-preservation[data-state="complete"] { color: #145744; background: #e5f4ec; }
-.journal-preservation:is([data-state="copying"], [data-state="queued"]) { color: #164e75; background: #e5f3ff; }
+.journal-preservation { display: inline-flex; align-items: center; justify-self: start; gap: .35rem; width: fit-content; max-width: 100%; padding: .25rem .55rem; border-radius: .45rem; font-size: .8125rem; overflow-wrap: anywhere; color: var(--travel-muted-ink); background: var(--travel-canvas); }
+.journal-preservation[data-state="complete"] { color: var(--travel-link); background: var(--travel-wash); }
+.journal-preservation:is([data-state="copying"], [data-state="queued"]) { color: var(--travel-link); background: var(--travel-wash); }
 .journal-preservation:is([data-state="partial"], [data-state="error"]) { color: #713f12; background: #fff1cf; }
 .journal-annual-heading { align-items: center; margin-top: .4rem; padding-top: 1rem; border-top: 1px solid var(--journal-line); }
 .journal-count-method { font-size: .8125rem; }
@@ -109,11 +68,11 @@
 .journal-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 650; }
 .journal-more summary::before { content: '+'; margin-right: .65rem; }
 .journal-more[open] summary::before { content: '−'; }
-.journal-form-footer { position: sticky; bottom: -1.5rem; background: Canvas; color: CanvasText; border-top: 1px solid var(--journal-line); margin: 0 -1.5rem -1.5rem; padding: 1rem 1.5rem max(1rem, env(safe-area-inset-bottom)); z-index: 5; }
+.journal-form-footer { position: sticky; bottom: -1.5rem; background: var(--travel-surface); color: var(--travel-ink); border-top: 1px solid var(--journal-line); margin: 0 -1.5rem -1.5rem; padding: 1rem 1.5rem max(1rem, env(safe-area-inset-bottom)); z-index: 5; }
 .journal-city-picker { position: relative; min-width: 0; }
-.journal-city-options { position: absolute; top: 100%; z-index: 12; width: 100%; max-height: 15rem; overflow: auto; border: 1px solid var(--journal-line); border-radius: .75rem; background: Canvas; color: CanvasText; box-shadow: 0 8px 24px #0002; }
+.journal-city-options { position: absolute; top: 100%; z-index: 12; width: 100%; max-height: 15rem; overflow: auto; border: 1px solid var(--journal-line); border-radius: .75rem; background: var(--travel-surface); color: var(--travel-ink); box-shadow: 0 8px 24px #0002; }
 .journal-city-option { min-height: 44px; padding: .7rem 1rem; width: 100%; text-align: start; }
-.journal-city-option[aria-selected="true"], .journal-city-option:hover { background: #2563eb18; }
+.journal-city-option[aria-selected="true"], .journal-city-option:hover { background: var(--travel-wash); }
 .journal-conflict-choice { display: grid; gap: .6rem; padding: 1rem; border: 1px solid var(--journal-line); border-radius: .8rem; overflow-wrap: anywhere; }
 .journal-conflict-choice label { display: flex; align-items: start; gap: .5rem; min-height: 44px; }
 .journal-conflict-choice input { margin-top: .3rem; }
@@ -125,7 +84,7 @@
 .journal-city-list { border-block: 1px solid var(--journal-line); }
 .journal-city-choice { display: flex; align-items: center; gap: .8rem; min-height: 72px; padding: .8rem .25rem; cursor: pointer; }
 .journal-city-choice + .journal-city-choice { border-top: 1px solid var(--journal-line); }
-.journal-city-choice input, .journal-place-row input[type="checkbox"] { width: 20px; height: 20px; flex-shrink: 0; accent-color: #2563eb; }
+.journal-city-choice input, .journal-place-row input[type="checkbox"] { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--travel-focus); }
 .journal-city-choice strong { font-weight: 750; font-size: 1.05rem; }
 .journal-city-choice small, .journal-place-row small { display: block; margin-top: .2rem; font-size: .8rem; }
 .journal-city-state { margin-left: auto; font-size: .8rem; white-space: nowrap; }
@@ -146,7 +105,7 @@
 .journal-city-trip { padding-block: 1.5rem; border-top: 1px solid var(--journal-line); }
 .journal-city-trip h4 { margin-top: .35rem; font-weight: 750; font-size: 1.2rem; }
 .journal-photo-button { display: block; width: 100%; min-height: 44px; border-radius: .8rem; overflow: hidden; }
-.journal-photo-button:focus-visible, .journal-stamp:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.journal-photo-button:focus-visible, .journal-stamp:focus-visible { outline: 3px solid var(--travel-focus); outline-offset: 3px; }
 .journal-photo-grid figcaption { font-size: .8rem; margin-top: .35rem; overflow-wrap: anywhere; }
 .journal-full-photo { width: 100%; max-height: 75dvh; object-fit: contain; }
 .journal-highlight-photo { max-width: 34rem; margin-bottom: 1rem; }

@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
+import { Button } from '../../components/ui/Button.jsx';
 import { Icon } from '../../components/ui/Icon.jsx';
 
 import {
@@ -59,15 +60,15 @@ const ActionAnchor = ({ href, children, secondary = false, isLight }) => (
     href={href}
     target="_blank"
     rel="noopener noreferrer"
-    className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-center text-xs font-black ${secondary
+    className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-sm font-bold ${secondary
       ? typeof isLight === 'boolean'
         ? isLight
           ? 'border border-blue-700/30 bg-blue-50/80 text-blue-800'
           : 'border border-blue-200/30 bg-blue-950/60 text-blue-100'
         : 'border border-blue-500/30 text-blue-600 dark:text-blue-300'
-      : 'bg-blue-600 text-white'}`}
+      : 'bg-(--travel-wash) text-(--travel-link)'}`}
   >
-    {children}
+    <Icon name="link" size={17} />{children}
   </a>
 );
 
@@ -134,27 +135,26 @@ function TicketCard({
     <article
       data-testid="ticket-card"
       data-ticket-id={ticket.id}
-      className={`min-w-0 overflow-hidden rounded-3xl border p-4 shadow-sm ${t?.itemBg || 'bg-white dark:bg-slate-900'} ${t?.cardBorder || 'border-slate-200 dark:border-white/10'}`}
+      className={`min-w-0 overflow-hidden rounded-(--travel-radius-card) border border-t-[5px] border-t-(--travel-link) p-4 [overflow-wrap:anywhere] ${t?.itemBg || 'bg-white dark:bg-slate-900'} ${t?.cardBorder || 'border-slate-200 dark:border-white/10'}`}
     >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0">
-          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-black ${sourceTone}`}>
-            {sourceLabel(ticket)}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-[1_1_7.5rem]">
+          <span className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold ${sourceTone}`}>
+            <Icon name="ticket" size={16} />{sourceLabel(ticket)}
           </span>
-          <h3 className={`mt-2 break-words text-base font-black ${t?.mainText || 'text-slate-950 dark:text-white'}`}>
+          <h3 className={`mt-1 text-lg font-bold leading-snug ${t?.mainText || 'text-slate-950 dark:text-white'}`}>
             {ticket.title || '未命名票券'}
           </h3>
         </div>
         <div data-testid="ticket-tools" className="flex shrink-0 gap-2">
-          <button type="button" data-testid="ticket-edit-button" onClick={(event) => { event.currentTarget.focus(); onEdit(ticket); }} className={`min-h-11 min-w-11 rounded-lg px-2 text-xs font-bold ${toolTone}`}>編輯</button>
-          <button type="button" data-testid="ticket-delete-button" onClick={() => onDelete(ticket.id)} disabled={deleting} className={`min-h-11 min-w-11 rounded-lg px-2 text-xs font-bold disabled:opacity-50 ${deleteTone}`}>
-            {deleting ? '刪除中…' : '刪除'}
+          <button type="button" data-testid="ticket-edit-button" aria-label="編輯" onClick={(event) => { event.currentTarget.focus(); onEdit(ticket); }} className={`grid size-11 place-items-center rounded-xl hover:bg-(--travel-wash) ${toolTone}`}><Icon name="edit" size={18} /></button>
+          <button type="button" data-testid="ticket-delete-button" aria-label={deleting ? '刪除中…' : '刪除'} onClick={() => onDelete(ticket.id)} disabled={deleting} className={`grid min-h-11 min-w-11 place-items-center rounded-xl text-xs hover:bg-red-500/10 disabled:opacity-50 ${deleteTone}`}>
+            {deleting ? '刪除中…' : <Icon name="trash" size={18} />}
           </button>
         </div>
       </div>
-
-      <dl className={`mt-3 min-w-0 space-y-1.5 break-words text-sm leading-relaxed ${t?.subText || 'text-slate-600 dark:text-slate-300'}`}>
-        <div className={`font-bold ${t?.mainText || ''}`}><dt className="sr-only">使用日期</dt><dd>{usageDate}</dd></div>
+      <dl className={`mt-2 min-w-0 space-y-1.5 text-sm leading-relaxed ${t?.subText || 'text-slate-600 dark:text-slate-300'}`}>
+        <div><dt className="sr-only">使用日期</dt><dd className="font-medium tabular-nums">{usageDate}</dd></div>
         <div><dt className="sr-only">使用成員</dt><dd title={ticket.assignedMembers.join('、')}>{audience}</dd></div>
         {ticket.appName ? <div><dt className="sr-only">外部 App</dt><dd>外部 App：{ticket.appName}</dd></div> : null}
         {ticket.presenterMember ? <div><dt className="sr-only">主要出示人</dt><dd>由{ticket.presenterMember}負責出示</dd></div> : null}
@@ -176,19 +176,19 @@ function TicketCard({
         </div>
       ) : null}
 
-      <div className="mt-4 flex min-w-0 flex-wrap gap-2">
+      <div className="mt-4 flex min-w-0 flex-wrap justify-end gap-2 border-t border-dashed border-(--travel-border) pt-3">
         {protectedAttachment ? (
-          <button type="button" disabled={opening} aria-busy={opening} onClick={(event) => { event.currentTarget.focus(); onOpenAttachment(ticket); }} className="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-black text-white disabled:opacity-70">
+          <button type="button" disabled={opening} aria-busy={opening} onClick={(event) => { event.currentTarget.focus(); onOpenAttachment(ticket); }} className="min-h-11 rounded-xl bg-(--travel-wash) px-4 py-2 text-sm font-bold text-(--travel-link) disabled:opacity-70">
             {opening ? '正在讀取票券…' : ticket.attachmentKind === 'pdf' ? '開啟 PDF 票券' : '全螢幕查看票券'}
           </button>
         ) : action.mode === 'fullscreen-image' ? (
-          <button type="button" onClick={(event) => { event.currentTarget.focus(); onOpenImage(ticket); }} className="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-black text-white">全螢幕查看票券</button>
+          <button type="button" onClick={(event) => { event.currentTarget.focus(); onOpenImage(ticket); }} className="min-h-11 rounded-xl bg-(--travel-wash) px-4 py-2 text-sm font-bold text-(--travel-link)">全螢幕查看票券</button>
         ) : null}
         {!protectedAttachment && action.mode === 'pdf' ? <ActionAnchor href={action.url} isLight={t?.isLight}>開啟 PDF 票券</ActionAnchor> : null}
         {action.mode === 'web' ? <ActionAnchor href={action.url} isLight={t?.isLight}>開啟票券網站</ActionAnchor> : null}
         {action.mode === 'app-link' ? <ActionAnchor href={action.url} isLight={t?.isLight}>在 App 中開啟票券</ActionAnchor> : null}
         {manual ? (
-          <button type="button" aria-expanded={detailsOpen} aria-controls={detailsId} onClick={() => setDetailsOpen((open) => !open)} className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-sm font-black text-white">查看開啟方式</button>
+          <button type="button" aria-expanded={detailsOpen} aria-controls={detailsId} onClick={() => setDetailsOpen((open) => !open)} className="min-h-11 rounded-xl bg-(--travel-wash) px-4 py-2 text-sm font-bold text-(--travel-link)">查看開啟方式</button>
         ) : null}
         {!protectedAttachment && action.mode === 'invalid' ? <button type="button" disabled className="min-h-11 rounded-xl bg-slate-300 px-4 py-2 text-xs font-black text-slate-600">{ticket.ticketType === TICKET_TYPES.ATTACHMENT ? '票券附件無法開啟' : '票券網址無法開啟'}</button> : null}
         {showFallback ? <ActionAnchor href={fallbackUrl} secondary isLight={t?.isLight}>開啟備用網頁</ActionAnchor> : null}
@@ -254,7 +254,7 @@ export function TicketWalletSection({
       ? { type: 'all' }
       : view;
   const filteredTickets = filterTicketsForView(normalizedTickets, effectiveView);
-  const filterClass = 'min-h-11 min-w-11 shrink-0 rounded-full border px-3 py-2 text-xs font-black aria-pressed:bg-blue-600 aria-pressed:border-blue-600 aria-pressed:text-white';
+  const filterClass = 'min-h-11 min-w-11 grow shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-(--travel-muted-ink) aria-pressed:bg-(--travel-surface) aria-pressed:font-bold aria-pressed:text-(--travel-link) aria-pressed:shadow-sm';
 
   const emptyTitle = normalizedTickets.length === 0
     ? '尚未加入票券'
@@ -270,15 +270,15 @@ export function TicketWalletSection({
       hidden={!isActive}
       className={`min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain backdrop-blur-xl [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-blue-500 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-blue-500 ${isActive ? 'flex' : 'hidden'} ${t?.sidebarBg || ''}`}
     >
-      <header className={`shrink-0 border-b p-4 shadow-lg backdrop-blur-2xl sm:p-6 ${t?.headerBg || ''} ${t?.cardBorder || ''}`}>
+      <header className={`shrink-0 border-b p-4 sm:p-6 ${t?.headerBg || ''} ${t?.cardBorder || ''}`}>
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className={`break-words text-xl font-black sm:text-2xl ${t?.mainText || ''}`}>票券夾</h2>
+            <h2 className={`break-words text-2xl font-bold ${t?.mainText || ''}`}>票券夾</h2>
           </div>
-          <button type="button" data-testid="add-ticket-button" onClick={(event) => { event.currentTarget.focus(); onCreateTicket(); }} disabled={isSavingTicket} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-amber-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-amber-800 disabled:opacity-50 sm:px-5"><Icon name="plus" size={17} />新增票券</button>
+          <Button variant="primary" data-testid="add-ticket-button" onClick={(event) => { event.currentTarget.focus(); onCreateTicket(); }} disabled={isSavingTicket} leadingIcon={<Icon name="plus" size={17} />}>新增票券</Button>
         </div>
 
-        <div role="group" className="scrollbar-hide mt-3 flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1" aria-label="票券篩選">
+        <div role="group" className="mt-3 flex max-w-full gap-1 overflow-x-auto overscroll-x-contain rounded-2xl bg-(--travel-canvas) p-1" aria-label="票券篩選">
           <button type="button" data-testid="ticket-filter-all" aria-pressed={effectiveView.type === 'all'} onClick={() => setView({ type: 'all' })} className={filterClass}>全部</button>
           <button type="button" data-testid="ticket-filter-common" aria-pressed={effectiveView.type === 'common'} onClick={() => setView({ type: 'common' })} className={filterClass}>共同</button>
           {normalizedActiveMember ? <button type="button" data-testid="ticket-filter-mine" aria-pressed={view.type === 'identity'} onClick={() => setView({ type: 'identity' })} className={filterClass}>我的・{normalizedActiveMember}</button> : null}
@@ -293,7 +293,7 @@ export function TicketWalletSection({
       <div className="min-w-0 p-4 pb-24">
         {filteredTickets.length === 0 ? (
           <div className="mx-auto mt-12 flex max-w-md flex-col items-center text-center">
-            <Icon name="ticket" size={36} className={t?.isLight === false ? 'text-amber-300' : 'text-amber-700'} />
+            <Icon name="ticket" size={36} className="text-(--travel-link)" />
             <h3 className={`mt-4 font-black ${t?.mainText || ''}`}>{emptyTitle}</h3>
             {normalizedTickets.length === 0 ? (
               <p className={`mt-2 text-sm ${t?.subText || ''}`}>
@@ -303,7 +303,7 @@ export function TicketWalletSection({
             {normalizedTickets.length > 0 ? <button type="button" onClick={() => setView({ type: 'all' })} className={`mt-4 min-h-11 rounded-xl border px-3 py-2 text-sm font-black ${t?.cardBorder || ''} ${t?.mainText || ''}`}>查看全部票券</button> : null}
           </div>
         ) : (
-          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-4">
             {filteredTickets.map((ticket, index) => (
               <TicketCard
                 key={ticket.id || `ticket-${index}`}

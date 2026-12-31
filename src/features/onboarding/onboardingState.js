@@ -1,7 +1,8 @@
+import { DEFAULT_APPEARANCE } from '../../config/appearance.js';
+
 export const FIRST_RUN_ONBOARDING_VERSION = 1;
 export const FIRST_RUN_ONBOARDING_SEEN_KEY = 'travel-app-seen-onboarding-v1';
 
-const DEFAULT_APPEARANCE = '#d8b4e2';
 const OFFLINE_CACHE_KEY_PREFIX = 'google-travel-offline-trip-cache-v2:';
 
 function getStorage() {

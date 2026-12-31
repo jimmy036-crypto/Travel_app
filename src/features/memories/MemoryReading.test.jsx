@@ -5,6 +5,21 @@ import { MemoriesPage } from './MemoriesPage.jsx';
 
 const memory = { roomId: 'a', title: '京都散步', destination: '京都', startDate: '2025-01-01', endDate: '2025-01-07', archived: true, note: '河邊的光', visits: {} };
 describe('read-first travel memories', () => {
+  it('features just the newest matching trip and counts only confirmed visits', () => {
+    const records = {
+      first: { ...memory, visits: { a: { status: 'visited' }, b: { status: 'wishlist' }, c: { status: 'missed' } } },
+      older: { ...memory, title: '夜間列車', startDate: '2024-12-31', endDate: '2025-01-01', visits: { d: { status: 'wishlist' } } },
+    };
+    const { rerender } = render(<MemoriesPage memories={records} />);
+    const [first, older] = screen.getAllByTestId('memory-card');
+    expect(first).toHaveAttribute('data-featured', 'true');
+    expect(within(first).getByText('1 筆到訪')).toBeVisible();
+    expect(older).toHaveAttribute('data-featured', 'false');
+    expect(within(older).getByText('2024.12.31 – 2025.01.01')).toBeVisible();
+    rerender(<MemoriesPage memories={records} query="夜間" />);
+    expect(screen.getByTestId('memory-card')).toHaveAttribute('data-featured', 'true');
+    expect(screen.queryByText(/筆到訪/)).not.toBeInTheDocument();
+  });
   it('shows an unsaved status only after the archive subscription confirms it', () => {
     const { rerender } = render(<MemoriesPage memories={{ a: memory }} />);
     expect(screen.queryByText('尚未永久保存')).not.toBeInTheDocument();

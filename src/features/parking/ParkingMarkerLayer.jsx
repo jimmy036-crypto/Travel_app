@@ -19,7 +19,7 @@ export function ParkingMarkerLayer({ facilities, selectedId, onSelect }) {
         aria-label={`${facility.name} 停車場`}
         aria-pressed={facility.id === selectedId}
         onClick={(event) => { event.stopPropagation(); onSelect(facility.id); }}
-        className={`flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-white px-2 text-[9px] font-black text-white shadow-md ${facility.id === selectedId ? 'bg-indigo-700 ring-4 ring-indigo-400/50' : 'bg-slate-700'}`}
+        className={`flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-white px-2 text-xs font-bold tabular-nums text-white shadow-md ${facility.id === selectedId ? 'bg-blue-700 ring-4 ring-blue-400/50' : 'bg-slate-700'}`}
       >
         {index < 3 ? markerLabel(facility) : 'P'}
       </button>

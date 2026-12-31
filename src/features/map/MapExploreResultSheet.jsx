@@ -23,16 +23,16 @@ export function MapExploreResultSheet({
       data-testid="map-explore-result-sheet"
       role="region"
       aria-label="附近搜尋結果"
-      className={`absolute inset-x-2 bottom-2 z-30 max-h-[42%] overflow-y-auto rounded-3xl border p-3 shadow-2xl lg:bottom-4 lg:left-auto lg:right-4 lg:w-96 ${t.headerBg} ${t.cardBorder}`}
+      className={`absolute inset-x-2 bottom-2 z-30 max-h-[42%] overflow-y-auto overscroll-contain rounded-(--travel-radius-card) border p-3 shadow-lg lg:bottom-4 lg:left-auto lg:right-4 lg:w-96 ${t.headerBg} ${t.cardBorder}`}
     >
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={`text-[10px] font-black uppercase tracking-wide ${t.subText}`}>搜尋結果</p>
-          <h2 className={`truncate text-sm font-black ${t.mainText}`}>
+          <p className={`text-xs font-bold uppercase tracking-wide ${t.subText}`}>搜尋結果</p>
+          <h2 className={`truncate text-base font-bold ${t.mainText}`}>
             {query ? `${query}・` : ''}{contextLabel}
           </h2>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-black ${t.cardMetaBg} ${t.mainText}`}>
+        <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${t.cardMetaBg} ${t.mainText}`}>
           {safeResults.length} 筆
         </span>
       </div>
@@ -49,7 +49,7 @@ export function MapExploreResultSheet({
               aria-pressed={selected}
               aria-label={`查看${resultName(place)}`}
               onClick={() => onSelect?.(place)}
-              className={`min-h-11 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 ${selected ? 'border-orange-600 ring-2 ring-orange-500/25' : t.cardBorder} ${t.itemBg}`}
+              className={`min-h-11 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 ${selected ? 'border-blue-600 ring-2 ring-blue-500/25' : t.cardBorder} ${t.itemBg}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <strong className={`break-words text-sm leading-snug ${t.mainText}`}>{resultName(place)}</strong>

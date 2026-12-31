@@ -10,6 +10,19 @@ const memories = { a: { roomId: 'a', title: '京都散步', destination: '京都
 
 describe('travel journal views', () => {
   beforeEach(() => localStorage.clear());
+  it('confirms a saved collection only after its write succeeds', async () => {
+    let finish;
+    const pending = new Promise((resolve) => { finish = resolve; });
+    render(<CollectionsPage accountUid="alice" onSave={() => pending} />);
+    fireEvent.click(screen.getByRole('button', { name: '建立主題收藏' }));
+    fireEvent.change(screen.getByLabelText('收藏主題'), { target: { value: '海邊散步' } });
+    fireEvent.click(screen.getByRole('button', { name: '儲存收藏' }));
+    expect(screen.queryByText('已儲存「海邊散步」。')).not.toBeInTheDocument();
+    finish({});
+    expect(await screen.findByText('已儲存「海邊散步」。')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '關閉提示' }));
+    expect(screen.queryByText('已儲存「海邊散步」。')).not.toBeInTheDocument();
+  });
   it('previews three places and opens the complete collection', () => {
     const items = Object.fromEntries(['老車站', '漁港', '郵局', '山頂'].map((name) => [name, { name }]));
     render(<CollectionsPage collections={{ rail: { title: '海岸線', items } }} />);

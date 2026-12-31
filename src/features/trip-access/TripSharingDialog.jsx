@@ -100,10 +100,8 @@ export function TripSharingDialog({ open, roomId, role, onClose, returnFocusTarg
   const actionPending = Boolean(pendingAction);
   const controlsDisabled = loadPending || actionPending;
   const themedButtonClass = `${t.cardBg || 'bg-white/75'} ${t.cardBorder || 'border-slate-300/70'} ${t.mainText || 'text-slate-800'}`;
-  const dangerButtonClass = t.isLight === false
-    ? 'border-red-700 bg-red-950 text-red-200 hover:bg-red-900'
-    : 'border-red-300 bg-red-50 text-red-800 hover:bg-red-100';
-  const errorClass = t.isLight === false ? 'text-red-200' : 'text-red-800';
+  const dangerButtonClass = 'border-red-300 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-700 dark:bg-red-950 dark:text-red-200 dark:hover:bg-red-900';
+  const errorClass = 'text-red-800 dark:text-red-200';
 
   const beginAction = (name) => {
     if (!isOwner || !open || !roomId || loadPending || activeActionRef.current) return null;

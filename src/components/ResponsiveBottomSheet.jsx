@@ -94,7 +94,7 @@ export const ResponsiveBottomSheet = ({
       data-testid={testId}
       data-mode={dataMode}
       style={{ zIndex: 9999, touchAction: 'pan-x pan-y pinch-zoom' }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden w-full max-w-[100vw]"
+      className="travel-backdrop fixed inset-0 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden w-full max-w-[100vw]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -107,7 +107,7 @@ export const ResponsiveBottomSheet = ({
         aria-describedby={describedBy || undefined}
         tabIndex={-1}
         style={{ touchAction: 'pan-x pan-y pinch-zoom', WebkitOverflowScrolling: 'touch' }}
-        className={`border rounded-t-3xl sm:rounded-3xl w-full max-w-md shadow-2xl flex flex-col max-h-[94dvh] sm:max-h-[90vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 ${panelClassName}`}
+        className={`travel-panel border rounded-t-3xl sm:rounded-3xl w-full max-w-md shadow-xl flex flex-col max-h-[94dvh] sm:max-h-[90vh] ${panelClassName}`}
       >
         {children}
       </div>

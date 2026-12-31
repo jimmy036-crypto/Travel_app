@@ -92,7 +92,7 @@ function SettingsMenuContent({
           <h3
             id="app-settings-trip-section-title"
             data-testid="app-settings-trip-section"
-            className={`px-3 pb-1 text-[11px] font-black uppercase tracking-[0.14em] ${t.subText}`}
+            className={`px-3 pb-1 text-xs font-bold tracking-wide ${t.subText}`}
           >
             旅程工具
           </h3>
@@ -121,7 +121,7 @@ function SettingsMenuContent({
         <h3
           id="app-settings-app-section-title"
           data-testid="app-settings-app-section"
-          className={`px-3 pb-1 text-[11px] font-black uppercase tracking-[0.14em] ${t.subText}`}
+          className={`px-3 pb-1 text-xs font-bold tracking-wide ${t.subText}`}
         >
           App 設定
         </h3>
@@ -218,7 +218,7 @@ function SettingsMenuContent({
           <div
             role={menuItem ? 'none' : undefined}
             data-testid="app-settings-version"
-            className={`mt-1 rounded-xl border px-3 py-2 text-[10px] font-bold leading-5 ${t.cardBg} ${t.cardBorder} ${t.subText}`}
+            className={`mt-1 rounded-xl border px-3 py-2 text-xs font-bold leading-5 ${t.cardBg} ${t.cardBorder} ${t.subText}`}
           >
             <span className="block uppercase tracking-[0.16em]">版本資訊</span>
             <span className="block truncate">{String(version || '')}</span>

@@ -6,18 +6,19 @@ export function MobileCompactUtilityBar({ onBack, settingsNode, syncStatusNode, 
   return (
     <header
       data-testid="mobile-compact-utility-bar"
-      className={`relative z-50 flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] ${t.headerBg} ${t.cardBorder}`}
+      className={`relative z-50 @container flex shrink-0 items-center justify-between gap-[6px] border-b px-[14px] pb-[5px] pt-[max(4px,env(safe-area-inset-top))] ${t.headerBg} ${t.cardBorder}`}
     >
       <button
         type="button"
         data-testid="back-to-lobby"
         onClick={onBack}
         aria-label="返回旅程大廳"
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-colors hover:border-blue-400 hover:text-blue-500 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}
+        className="flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-[6px] rounded-xl text-sm font-bold text-(--travel-link)"
       >
         <Icon name="arrowLeft" />
+        <span className="hidden @min-[17rem]:inline">全部旅程</span>
       </button>
-      <div className="flex min-w-0 shrink-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-[6px]">
         {syncStatusNode}
         {settingsNode}
       </div>

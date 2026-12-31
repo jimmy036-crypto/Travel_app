@@ -35,7 +35,7 @@ export function MapExploreSelectionSheet({
       role="region"
       aria-labelledby={headingId}
       tabIndex={-1}
-      className={`absolute inset-x-2 bottom-2 z-50 max-h-[42%] overflow-y-auto overscroll-contain rounded-3xl border p-4 shadow-2xl backdrop-blur-2xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:bottom-4 lg:left-auto lg:right-4 lg:w-96 ${t.headerBg} ${t.cardBorder}`}
+      className={`absolute inset-x-2 bottom-2 z-50 max-h-[42%] overflow-y-auto overscroll-contain rounded-(--travel-radius-card) border p-4 shadow-lg backdrop-blur-2xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:bottom-4 lg:left-auto lg:right-4 lg:w-96 ${t.headerBg} ${t.cardBorder}`}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
@@ -96,7 +96,7 @@ export function MapExploreSelectionSheet({
             onClick={() => onAdd?.('before')}
             disabled={isAdding}
             aria-busy={isAdding}
-            className="min-h-11 flex-1 rounded-xl bg-blue-700 px-3 text-sm font-bold text-white shadow-md active:scale-95 disabled:cursor-wait disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-xl bg-blue-700 px-3 text-sm font-bold text-white transition-colors hover:bg-blue-800 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
           >
             {isAdding ? '加入中…' : '加在這站前'}
           </button>
@@ -106,7 +106,7 @@ export function MapExploreSelectionSheet({
             onClick={() => onAdd?.('after')}
             disabled={isAdding}
             aria-busy={isAdding}
-            className="min-h-11 flex-1 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white shadow-md active:scale-95 disabled:cursor-wait disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-xl bg-blue-700 px-3 text-sm font-bold text-white transition-colors hover:bg-blue-800 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
           >
             {isAdding ? '加入中…' : '加在這站後'}
           </button>
@@ -118,7 +118,7 @@ export function MapExploreSelectionSheet({
           onClick={() => onAdd?.('end')}
           disabled={isAdding}
           aria-busy={isAdding}
-          className="mt-2 min-h-11 w-full rounded-xl bg-blue-700 px-3 text-sm font-bold text-white shadow-md active:scale-95 disabled:cursor-wait disabled:opacity-60"
+          className="mt-2 min-h-11 w-full rounded-xl bg-blue-700 px-3 text-sm font-bold text-white transition-colors hover:bg-blue-800 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
         >
           {isAdding ? '加入中…' : '加入行程最後'}
         </button>

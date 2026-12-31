@@ -59,28 +59,28 @@ export function OfflineTripPreview({ summary, onBack, onClearCache, onOpenOnline
 
   return (
     <main
-      className="fixed inset-0 z-50 overflow-y-auto bg-gray-50 pb-[calc(7rem+env(safe-area-inset-bottom))]"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[var(--travel-canvas)] text-[var(--travel-ink)] pb-[calc(7rem+env(safe-area-inset-bottom))]"
       data-testid="offline-trip-preview"
       aria-labelledby="offline-preview-title"
     >
-      <div className="mx-auto min-h-screen max-w-md bg-white shadow-lg">
-        <header className="sticky top-0 z-10 border-b border-yellow-200 bg-yellow-100 p-4">
+      <div className="mx-auto min-h-screen max-w-md bg-[var(--travel-surface)] shadow-lg">
+        <header className="sticky top-0 z-10 border-b border-[var(--travel-border)] bg-[var(--travel-warm)] p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-yellow-800 font-bold text-lg" data-testid="offline-preview-readonly-status">
+              <p className="text-[var(--travel-rust)] font-bold text-lg" data-testid="offline-preview-readonly-status">
                 離線唯讀預覽
               </p>
-              <p className="mt-1 text-sm text-yellow-700" data-testid="offline-preview-cache-time">
+              <p className="mt-1 text-sm text-[var(--travel-rust)]" data-testid="offline-preview-cache-time">
                 快取時間：{formattedTime}
               </p>
-              <p className="mt-1 text-xs text-yellow-700" data-testid="offline-preview-stale-note">
+              <p className="mt-1 text-xs text-[var(--travel-rust)]" data-testid="offline-preview-stale-note">
                 這是此裝置保存的離線資料，可能不是雲端最新內容。
               </p>
             </div>
             <button
               type="button"
               onClick={onBack}
-              className="shrink-0 rounded-lg border border-yellow-300 bg-white px-3 py-1 text-sm font-medium hover:bg-yellow-50"
+              className="shrink-0 min-h-11 rounded-xl border border-[var(--travel-border)] bg-[var(--travel-surface)] px-3 text-sm font-semibold"
               data-testid="offline-preview-back"
             >
               返回
@@ -89,12 +89,12 @@ export function OfflineTripPreview({ summary, onBack, onClearCache, onOpenOnline
         </header>
 
         {isOnline ? (
-          <div className="flex items-center justify-between gap-3 border-b border-blue-100 bg-blue-50 p-4">
-            <span className="text-sm font-medium text-blue-800">已恢復連線</span>
+          <div className="flex items-center justify-between gap-3 border-b border-blue-100 bg-[var(--travel-wash)] p-4">
+            <span className="text-sm font-medium text-[var(--travel-link)]">已恢復連線</span>
             <button
               type="button"
               onClick={onOpenOnline}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow hover:bg-blue-700"
+              className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow hover:bg-blue-700"
               data-testid="offline-preview-open-online"
             >
               開啟最新旅程
@@ -102,53 +102,53 @@ export function OfflineTripPreview({ summary, onBack, onClearCache, onOpenOnline
           </div>
         ) : null}
 
-        <section className="border-b p-6" style={{ borderTop: `4px solid ${textValue(safeMeta.themeColor, '#ccc')}` }}>
+        <section className="border-b p-4" style={{ borderTop: `4px solid ${textValue(safeMeta.themeColor, '#ccc')}` }}>
           <h1 id="offline-preview-title" data-testid="offline-preview-title" className="mb-2 text-3xl font-black">
             {textValue(safeMeta.title, '未命名旅程')}
           </h1>
-          <p className="mb-4 text-lg text-gray-600">{textValue(safeMeta.destination, '未設定目的地')}</p>
-          <div className="space-y-1 text-sm text-gray-500">
+          <p className="mb-4 text-lg text-[var(--travel-muted-ink)]">{textValue(safeMeta.destination, '未設定目的地')}</p>
+          <div className="space-y-1 text-sm text-[var(--travel-muted-ink)]">
             <p>{textValue(safeMeta.startDate)} ~ {textValue(safeMeta.endDate)}</p>
             <p>{safeMembers.length > 0 ? safeMembers.join(', ') : '自己'}</p>
           </div>
         </section>
 
-        <section className="grid grid-cols-2 gap-4 border-b bg-gray-50 p-6" aria-label="旅程摘要">
-          <div className="rounded-lg border bg-white p-4 shadow-sm">
-            <p className="mb-1 text-xs text-gray-500">支出總額（{expenseCount} 筆）</p>
-            <p className="text-xl font-bold text-red-600">NT$ {expenseTotal.toLocaleString()}</p>
+        <section className="grid grid-cols-2 gap-4 border-b bg-[var(--travel-canvas)] p-4" aria-label="旅程摘要">
+          <div className="rounded-xl border border-[var(--travel-border)] bg-[var(--travel-surface)] p-4 shadow-sm">
+            <p className="mb-1 text-xs text-[var(--travel-muted-ink)]">支出總額（{expenseCount} 筆）</p>
+            <p className="text-xl font-bold text-red-700 dark:text-red-300">NT$ {expenseTotal.toLocaleString()}</p>
           </div>
-          <div className="rounded-lg border bg-white p-4 shadow-sm">
-            <p className="mb-1 text-xs text-gray-500">清單完成</p>
-            <p className="text-xl font-bold text-green-600">{checklistCompleted} / {checklistTotal}</p>
+          <div className="rounded-xl border border-[var(--travel-border)] bg-[var(--travel-surface)] p-4 shadow-sm">
+            <p className="mb-1 text-xs text-[var(--travel-muted-ink)]">清單完成</p>
+            <p className="text-xl font-bold text-[var(--travel-link)]">{checklistCompleted} / {checklistTotal}</p>
           </div>
-          <div className="col-span-2 rounded-lg border bg-white p-4 shadow-sm">
-            <p className="mb-1 text-xs text-gray-500">票券</p>
-            <p className="text-xl font-bold text-blue-600">{ticketCount} 張</p>
+          <div className="col-span-2 rounded-xl border border-[var(--travel-border)] bg-[var(--travel-surface)] p-4 shadow-sm">
+            <p className="mb-1 text-xs text-[var(--travel-muted-ink)]">票券</p>
+            <p className="text-xl font-bold text-[var(--travel-link)]">{ticketCount} 張</p>
           </div>
         </section>
 
-        <section className="p-6">
+        <section className="p-4">
           <h2 className="mb-6 text-xl font-bold">每日行程</h2>
           {safeDays.length === 0 ? (
-            <p className="rounded-lg bg-gray-50 p-4 text-sm italic text-gray-500">尚無行程資料</p>
+            <p className="rounded-xl bg-[var(--travel-canvas)] p-4 text-sm italic text-[var(--travel-muted-ink)]">尚無行程資料</p>
           ) : (
             safeDays.map(day => (
               <section key={day.id} className="mb-8" data-testid="offline-preview-day" aria-label={day.label}>
-                <h3 className="mb-4 text-lg font-bold text-gray-800">{day.label}</h3>
+                <h3 className="mb-4 text-lg font-bold text-[var(--travel-ink)]">{day.label}</h3>
                 {day.items.length === 0 ? (
-                  <p className="rounded-lg bg-gray-50 p-4 text-sm italic text-gray-500">此日尚無景點</p>
+                  <p className="rounded-xl bg-[var(--travel-canvas)] p-4 text-sm italic text-[var(--travel-muted-ink)]">此日尚無景點</p>
                 ) : (
                   <div className="space-y-4">
                     {day.items.map(item => (
-                      <article key={item.id} className="rounded-lg border bg-white p-4 shadow-sm" data-testid="offline-preview-place">
+                      <article key={item.id} className="rounded-xl border border-[var(--travel-border)] bg-[var(--travel-surface)] p-4 shadow-sm" data-testid="offline-preview-place">
                         <div className="mb-2 flex items-start justify-between gap-3">
-                          <span className="rounded bg-blue-50 px-2 py-1 text-sm font-bold text-blue-600">{item.time || '未定時間'}</span>
-                          <span className="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-600">{item.category}</span>
+                          <span className="rounded bg-[var(--travel-wash)] px-2 py-1 text-sm font-bold text-[var(--travel-link)]">{item.time || '未定時間'}</span>
+                          <span className="rounded-full bg-[var(--travel-wash)] px-2 py-1 text-xs text-[var(--travel-muted-ink)]">{item.category}</span>
                         </div>
                         <h4 className="mb-1 text-lg font-bold">{item.name}</h4>
-                        {item.address ? <p className="mb-2 text-xs text-gray-500">{item.address}</p> : null}
-                        {item.note ? <p className="mt-2 rounded bg-yellow-50 p-2 text-sm text-gray-700">{item.note}</p> : null}
+                        {item.address ? <p className="mb-2 text-xs text-[var(--travel-muted-ink)]">{item.address}</p> : null}
+                        {item.note ? <p className="mt-2 rounded bg-[var(--travel-warm)] p-2 text-sm text-[var(--travel-ink)]">{item.note}</p> : null}
                       </article>
                     ))}
                   </div>
@@ -158,11 +158,11 @@ export function OfflineTripPreview({ summary, onBack, onClearCache, onOpenOnline
           )}
         </section>
 
-        <section className="mt-8 border-t p-6 text-center">
+        <section className="mt-8 border-t p-4 text-center">
           <button
             type="button"
             onClick={onClearCache}
-            className="px-4 py-2 text-sm font-medium text-red-600 hover:text-red-700"
+            className="px-4 py-2 text-sm font-medium text-red-700 dark:text-red-300 hover:text-red-700"
             data-testid="offline-preview-clear-cache"
           >
             清除此裝置的離線資料

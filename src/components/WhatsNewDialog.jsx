@@ -104,7 +104,7 @@ export const WhatsNewDialog = ({
       >
         <header className={`flex items-start justify-between gap-4 border-b px-5 pt-5 pb-4 md:px-6 md:pt-6 ${t.headerBg} ${t.cardBorder}`}>
           <div className="min-w-0">
-            <p className={`mb-1 text-[10px] font-black uppercase tracking-[0.18em] ${t.subText}`}>
+            <p className={`mb-1 text-xs font-black uppercase tracking-[0.18em] ${t.subText}`}>
               {String(notes?.publishedAt || '')} · {String(notes?.version || '')}
             </p>
             <h2 id="whats-new-title" className={`text-2xl font-black ${t.mainText}`}>

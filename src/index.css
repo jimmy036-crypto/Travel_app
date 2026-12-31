@@ -1,23 +1,75 @@
 @import "tailwindcss";
 
-/* Travel semantic design tokens */
+@import "./features/lobby/lobby.css";
+
+/* The active trip or lobby owns the palette, including dialogs portalled to body. */
+@custom-variant dark (&:where([data-tone="dark"], [data-tone="dark"] *));
+@theme {
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
+  --color-blue-50: #eff9f6;
+  --color-blue-100: #dcf2ec;
+  --color-blue-200: #b6e4da;
+  --color-blue-300: #84e2d2;
+  --color-blue-400: #43beb1;
+  --color-blue-500: #128f88;
+  --color-blue-600: #006966;
+  --color-blue-700: #005653;
+  --color-blue-800: #104744;
+  --color-blue-900: #133e38;
+  --color-blue-950: #092728;
+  --color-slate-50: #f4f9f7;
+  --color-slate-100: #f0faf7;
+  --color-slate-200: #dce8e5;
+  --color-slate-300: #b5cecb;
+  --color-slate-400: #89a7a5;
+  --color-slate-500: #607b7d;
+  --color-slate-600: #475f62;
+  --color-slate-700: #324f53;
+  --color-slate-800: #233f42;
+  --color-slate-900: #132f33;
+  --color-slate-950: #0b1f20;
+}
+
+:root, :where([data-tone="light"], [data-edition="light"]) {
+  color-scheme: light;
+  --travel-canvas: #f4f9f7;
+  --travel-surface: #fff;
+  --travel-ink: #132f33;
+  --travel-muted-ink: #475f62;
+  --travel-border: #dce8e5;
+  --travel-link: #006966;
+  --travel-wash: #e1f2ee;
+  --travel-rust: #904125;
+  --travel-warm: #fdf5e7;
+}
+
+[data-tone="dark"], [data-edition="dark"] {
+  color-scheme: dark;
+  --travel-canvas: #102324;
+  --travel-surface: #152829;
+  --travel-ink: #f0faf7;
+  --travel-muted-ink: #b5cecb;
+  --travel-border: #365150;
+  --travel-link: #84e2d2;
+  --travel-wash: #204847;
+  --travel-rust: #ffbc9c;
+  --travel-warm: #3f3124;
+}
+
 :root {
-  --travel-brand-50: #eff6ff;
-  --travel-brand-600: #2563eb;
-  --travel-brand-700: #1d4ed8;
-  --travel-accent-600: #0d9488;
-  --travel-warning-600: #ea580c;
-  --travel-danger-600: #dc2626;
-  --travel-canvas: #f8fafc;
-  --travel-surface: #ffffff;
-  --travel-ink: #0f172a;
-  --travel-muted-ink: #475569;
-  --travel-border: #dbe3ee;
+  --travel-brand-50: var(--color-blue-50);
+  --travel-brand-600: var(--color-blue-600);
+  --travel-brand-700: var(--color-blue-700);
+  --travel-warning-600: #b45309;
+  --travel-danger-600: #b91c1c;
   --travel-focus: #2563eb;
-  --travel-radius-control: 0.75rem;
-  --travel-radius-card: 1.5rem;
-  --travel-shadow-card: 0 12px 32px -20px rgb(15 23 42 / 0.45);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --travel-radius-control: .75rem;
+  --travel-radius-card: 1.0625rem;
+  --travel-shadow-card: 0 5px 18px -12px rgb(10 39 43 / 25%);
+  --travel-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+  --travel-numerals: "Bahnschrift", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -59,7 +111,53 @@ a[href] {
 }
 
 ::selection {
-  background: rgb(37 99 235 / 0.2);
+  background: color-mix(in srgb, var(--travel-link) 24%, transparent);
+}
+
+input, select, textarea {
+  accent-color: var(--travel-brand-600);
+}
+
+.travel-dock {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--travel-border);
+  background: var(--travel-surface);
+  color: var(--travel-muted-ink);
+}
+.travel-dock button {
+  display: flex;
+  position: relative;
+  min-height: 3.25rem;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: .24rem;
+  font-size: .8125rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+@media (hover: hover) {
+  .travel-dock button:not([aria-current]):hover { background: var(--travel-canvas); }
+}
+.travel-dock button:focus-visible { outline-offset: -3px; }
+.travel-dock [aria-current="page"] { color: var(--travel-link); font-weight: 750; }
+.travel-dock [aria-current="page"] svg { stroke-width: 2.25; }
+.travel-dock [aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 2.125rem;
+  height: 3px;
+  background: currentColor;
+  border-radius: 0 0 3px 3px;
+}
+
+.travel-panel { background: var(--travel-surface); color: var(--travel-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .travel-backdrop { animation: travel-dim .19s ease-out; }
+}
+@keyframes travel-dim {
+  from { background-color: transparent; }
 }
 
 /* 確保地圖容器有高度 */
