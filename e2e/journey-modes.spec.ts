@@ -2,6 +2,9 @@ import { expect, test, type TestInfo, type Page } from '@playwright/test';
 import { clearEmulatorDatabase, readEmulatorData, writeEmulatorData, seedTestTrip, E2E_AUTH_UID } from './support/emulator';
 import { markCurrentReleaseSeen } from './support/releaseNotes';
 
+// Pin both sides of the simulated trip, independent of the Node runner's local time.
+test.use({ timezoneId: 'Asia/Taipei' });
+
 const room = 'journey-live-room';
 const memoryPath = `personalTravel/${E2E_AUTH_UID}/memories/${room}`;
 const plan = () => readEmulatorData<Record<string, { id: string; time: string }[]>>(`rooms/${room}/itinerary`);
@@ -30,9 +33,15 @@ test.beforeEach(async ({ page }) => {
     },
     tickets: [{ id: 'meal', dayId: 'Day 2', title: '預約憑證', audienceType: 'all', ticketType: 'external-app', appName: 'Booking' }],
   });
+  await page.route('https://api.open-meteo.com/**', route => route.fulfill({
+    json: { timezone: 'Asia/Taipei', daily: {
+      time: ['2034-09-21'], temperature_2m_min: [22], temperature_2m_max: [27],
+      precipitation_probability_max: [35],
+    } },
+  }));
   await markCurrentReleaseSeen(page);
   await page.addInitScript(() => localStorage.setItem('travel-app-seen-onboarding-v1', 'true'));
-  await page.clock.setFixedTime(new Date('2034-09-21T09:20:00'));
+  await page.clock.setFixedTime(new Date('2034-09-21T09:20:00+08:00'));
   await page.goto(`/?room=${room}`);
   await page.getByTestId('companion-picker').getByRole('button', { name: 'Alice', exact: true }).click();
   await expect(page.getByTestId('companion-picker')).toHaveCount(0);
@@ -58,7 +67,7 @@ test('today, parking, quick expense and personal visits leave the shared schedul
   await page.getByTestId('expense-save-button').click();
   await expect(page.getByTestId('expense-save-button')).toHaveCount(0);
   await live.getByRole('button', { name: '我已抵達' }).click();
-  await page.clock.setFixedTime(new Date('2034-09-21T10:40:00'));
+  await page.clock.setFixedTime(new Date('2034-09-21T10:40:00+08:00'));
   await live.getByRole('button', { name: '結束停留' }).click();
   await live.getByRole('button', { name: '個人跳過' }).click();
   await page.getByRole('button', { name: '回憶', exact: true }).click();
