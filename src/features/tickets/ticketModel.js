@@ -153,6 +153,7 @@ export const normalizeTicket = (ticket, options = {}) => {
     presenterMember,
 
     dayId: trimText(source.dayId),
+    ...(trimText(source.placeId) && { placeId: trimText(source.placeId) }),
     usageTime: normalizeUsageTime(source.usageTime),
     reminderMinutes: normalizeReminderMinutes(source.reminderMinutes),
 

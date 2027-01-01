@@ -1,15 +1,20 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import { getDayDisplay } from '../../helpers.js';
 
 export function MobileDaySwitcher({
   days,
   currentDay,
+  today,
   startDate,
   onSelectDay,
   t,
   wrapperClassName,
 }) {
+  const selected = useRef(null);
+  useEffect(() => {
+    selected.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [currentDay]);
   return (
     <nav
       data-testid="mobile-day-switcher"
@@ -25,6 +30,7 @@ export function MobileDaySwitcher({
           return (
             <button
               key={String(dayId)}
+              ref={isCurrent ? selected : null}
               type="button"
               data-testid="itinerary-day-switch-button"
               data-day-id={String(dayId)}
@@ -41,7 +47,7 @@ export function MobileDaySwitcher({
               {date ? (
                 <>
                   <strong className="text-base">{date}</strong>
-                  {weekday ? <span className="text-xs">{weekday}</span> : null}
+                  {dayId === today ? <span className="text-xs">今天</span> : weekday ? <span className="text-xs">{weekday}</span> : null}
                 </>
               ) : title}
             </button>

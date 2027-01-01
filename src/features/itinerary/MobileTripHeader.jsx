@@ -9,6 +9,8 @@ export function MobileTripHeader({
   dayId,
   weather,
   t,
+  modeSwitcher,
+  compact,
   syncStatusNode,
   settingsNode,
   onBack,
@@ -36,8 +38,9 @@ export function MobileTripHeader({
           className="flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-[6px] rounded-xl text-sm font-bold text-(--travel-link)"
         >
           <Icon name="arrowLeft" />
-          <span className="hidden @min-[17rem]:inline">全部旅程</span>
+          {!modeSwitcher && <span className="hidden @min-[17rem]:inline">全部旅程</span>}
         </button>
+        {modeSwitcher}
         {syncStatusNode ? (
           <div data-testid="mobile-trip-sync-status" className="ml-auto min-w-0">
             {syncStatusNode}
@@ -50,6 +53,7 @@ export function MobileTripHeader({
       <TripCover className="mx-auto max-w-xl">
         <div
           data-testid="mobile-trip-summary"
+          data-compact={compact || undefined}
           className="grid min-h-[126px] min-w-0 items-start gap-[8px] p-[12px] text-[#133e38] [@media(max-height:640px)]:min-h-[98px]"
           style={{ gridTemplateColumns: 'minmax(0, 1fr) clamp(88px, 26vw, 110px)' }}
         >

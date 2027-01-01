@@ -124,6 +124,7 @@ const getInitialForm = ({ mode, ticket, members, existingDays, defaultDayId, act
     assignedMembers,
     presenterMember: isEdit ? normalizedTicket.presenterMember : '',
     dayId,
+    placeId: isEdit ? normalizedTicket.placeId || '' : '',
     usageTime: isEdit ? normalizedTicket.usageTime : '',
     reminderMinutes: isEdit ? normalizedTicket.reminderMinutes : 0,
     appName: isEdit ? normalizedTicket.appName : '',
@@ -144,6 +145,7 @@ export function TicketEditorModal({
   ticket = null,
   members = [],
   existingDays = [],
+  itinerary = {},
   startDate = '',
   defaultDayId = '',
   activeMember = '',
@@ -168,6 +170,8 @@ export function TicketEditorModal({
     defaultDayId,
     activeMember,
   }));
+  const dayStops = Array.isArray(itinerary[form.dayId]) ? itinerary[form.dayId].filter((item) => item?.id) : [];
+  const place = dayStops.find((item) => String(item.id) === form.placeId);
   const [selectedFile, setSelectedFile] = useState(null);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [moreSettingsOpen, setMoreSettingsOpen] = useState(false);
@@ -359,6 +363,7 @@ export function TicketEditorModal({
       assignedMembers: form.assignedMembers,
       presenterMember: showPresenter ? form.presenterMember : '',
       dayId: form.dayId,
+      placeId: place ? form.placeId : '',
       usageTime: form.usageTime,
       reminderMinutes: form.reminderMinutes,
       appName: form.ticketType === TICKET_TYPES.EXTERNAL_APP ? form.appName : '',
@@ -465,7 +470,10 @@ export function TicketEditorModal({
                 id="ticket-editor-day"
                 data-testid="ticket-day-select"
                 value={form.dayId}
-                onChange={(event) => updateField('dayId', event.target.value)}
+                onChange={(event) => {
+                  updateField('dayId', event.target.value);
+                  updateField('placeId', '');
+                }}
                 disabled={validDays.length === 0}
                 aria-describedby={errors.dayId || validDays.length === 0 ? 'ticket-day-error' : undefined}
                 aria-invalid={Boolean(errors.dayId) || validDays.length === 0}
@@ -482,6 +490,17 @@ export function TicketEditorModal({
                 </p>
               ) : <FieldError id="ticket-day-error" message={errors.dayId} />}
             </div>
+
+            {dayStops.length > 0 && (
+              <label className={`block text-sm font-bold ${theme.mainText}`}>
+                關聯景點（選填）
+                <select className={inputClass} value={place ? form.placeId : ''} data-testid="ticket-place-select"
+                  onChange={(event) => updateField('placeId', event.target.value)}>
+                  <option value="">不指定景點</option>
+                  {dayStops.map((item) => <option key={item.id} value={item.id}>{[item.time, item.customName || item.name].filter(Boolean).join(' · ')}</option>)}
+                </select>
+              </label>
+            )}
 
             <fieldset className={sectionClass}>
               <legend className={`px-1 text-sm font-black ${theme.mainText}`}>使用成員</legend>

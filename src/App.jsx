@@ -56,6 +56,8 @@ import { useTravelThemeTone } from './hooks/useTravelThemeTone.js';
 import { useOnlineStatus } from './hooks/useOnlineStatus.js';
 import { OfflineBanner } from './components/OfflineBanner.jsx';
 import { listOfflineTripSummaries, removeOfflineTripSnapshot, readOfflineTripSnapshot } from './features/offline/offlineTripCache.js';
+import { clearPrivateParking } from './features/journey/useJourney.js';
+import { useOfflinePackSession } from './features/offline/useOfflinePackSession.js';
 import { OfflineTripPreview } from './features/offline/OfflineTripPreview.jsx';
 import { DemoTripEntryCard } from './features/onboarding/DemoTripEntryCard.jsx';
 import { TripCard } from './components/TripCard.jsx';
@@ -179,6 +181,7 @@ export default function TravelApp() {
   const authSession = useAuthSession();
   const tripAccessClient = useMemo(() => createTripAccessClient(), []);
   const accountUid = String(authSession.user?.uid || '');
+  useOfflinePackSession(accountUid);
   const journal = useTravelJournal(accountUid, isOnline);
   const { route: journalRoute, navigate: navigateJournal, back: journalBack, scrollRef: journalScroll } = useJournalRoute(accountUid);
   const journalView = journalRoute.view;
@@ -465,13 +468,17 @@ export default function TravelApp() {
             .map((entry) => entry.roomId),
         );
         if (isOnlineRef.current) {
+          clearPrivateParking(accountUid, readableRoomIds);
           let removedOfflineData = false;
           listOfflineTripSummaries(accountUid).forEach((summary) => {
             if (readableRoomIds.has(String(summary.roomId))) return;
             const removal = removeOfflineTripSnapshot(summary.roomId, accountUid);
             removedOfflineData = removal?.ok || removedOfflineData;
           });
-          if (removedOfflineData) refreshOfflineCacheSummaries();
+          if (removedOfflineData) {
+            refreshOfflineCacheSummaries();
+            setOfflinePreviewData(prev => prev && !readableRoomIds.has(prev.roomId) ? null : prev);
+          }
         }
 
         const tripIndexEntries = allTripIndexEntries.filter((entry) => (
@@ -739,6 +746,7 @@ export default function TravelApp() {
     const previousUid = previousAccountUidRef.current;
     previousAccountUidRef.current = accountUid;
     if (!previousUid || previousUid === accountUid) return;
+    clearPrivateParking(previousUid);
     accountTransitionRef.current = accountUid;
     setPendingInviteToken('');
     clearPendingInviteToken();
@@ -1709,7 +1717,7 @@ export default function TravelApp() {
 
   if (visibleOfflinePreviewData && !showFirstRunWelcome) return (
     <>
-      <OfflineTripPreview
+      <OfflineTripPreview accountUid={accountUid}
         summary={visibleOfflinePreviewData}
         isOnline={isOnline}
         onBack={() => {
@@ -1725,7 +1733,7 @@ export default function TravelApp() {
           });
           if (!ok) return;
 
-          const res = removeOfflineTripSnapshot(visibleOfflinePreviewData.roomId, accountUid);
+          const res = await removeOfflineTripSnapshot(visibleOfflinePreviewData.roomId, accountUid, { waitForFiles: true });
           if (res?.ok) {
             refreshOfflineCacheSummaries();
             setOfflinePreviewData(null);
@@ -1771,6 +1779,16 @@ export default function TravelApp() {
           repository={activeRepository}
           capabilities={activeRepository?.getCapabilities?.()}
           onBack={closeTrip}
+          journal={activeTripSource === 'firebase' ? journal : null}
+          onRecordJourney={activeTripSource === 'firebase' && !journal.deletedMemories?.[activeRoomId] ? (visits) => {
+            const trip = accountTrips.find(entry => entry.roomId === activeRoomId);
+            if (!trip || !canRecordTrip(trip)) {
+              toast.error({ title: '這趟旅程尚未同步，請稍後再試。' });
+              return;
+            }
+            closeTrip();
+            recordTrip({ ...trip, journeyVisits: visits });
+          } : null}
           onUpdateTripMeta={handleUpdateTripMeta}
           onOpenReleaseNotes={openReleaseNotes}
           onOpenFeatureIntroduction={openFeatureIntroduction}
@@ -2176,7 +2194,7 @@ export default function TravelApp() {
       {showDatePicker && visibleTripModalMode && ( <DateRangePickerModal initialStart={newStart} initialEnd={newEnd} onClose={() => setShowDatePicker(false)} onConfirm={(start, end) => { setNewStart(start); setNewEnd(end); setShowDatePicker(false); }} t={t} /> )}
 
       {visibleOfflinePreviewData && (
-        <OfflineTripPreview
+        <OfflineTripPreview accountUid={accountUid}
            summary={visibleOfflinePreviewData}
            isOnline={isOnline}
            onBack={() => {
@@ -2191,7 +2209,7 @@ export default function TravelApp() {
                cancelText: "取消"
              });
              if (ok) {
-               const res = removeOfflineTripSnapshot(visibleOfflinePreviewData.roomId, accountUid);
+               const res = await removeOfflineTripSnapshot(visibleOfflinePreviewData.roomId, accountUid, { waitForFiles: true });
                if (res && res.ok) {
                  refreshOfflineCacheSummaries();
                  setOfflinePreviewData(null);

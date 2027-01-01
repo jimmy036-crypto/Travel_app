@@ -88,6 +88,7 @@ function MapCameraController({
 }
 
 export function MobileTripMapView({
+  dayLabel,
   active,
   itinerary,
   dayId,
@@ -336,6 +337,7 @@ export function MobileTripMapView({
 
       {active && !hideItinerarySheet ? (
         <MapItinerarySheet
+          dayLabel={dayLabel}
           dayId={dayId}
           entries={entries}
           selectedEntryId={effectiveSelectedEntryId}

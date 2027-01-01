@@ -1,4 +1,5 @@
 import React from 'react';
+import { OfflinePackContents } from './OfflinePackContents.jsx';
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const textValue = (value, fallback = '') => (typeof value === 'string' ? value : fallback);
@@ -30,7 +31,7 @@ function normalizeDay(day, index) {
   };
 }
 
-export function OfflineTripPreview({ summary, onBack, onClearCache, onOpenOnline, isOnline }) {
+export function OfflineTripPreview({ accountUid, summary, onBack, onClearCache, onOpenOnline, isOnline }) {
   const safeSummary = isObject(summary) ? summary : {};
   const safeMeta = isObject(safeSummary.meta) ? safeSummary.meta : {};
   const safeSummaryStats = isObject(safeSummary.summary) ? safeSummary.summary : {};
@@ -127,6 +128,9 @@ export function OfflineTripPreview({ summary, onBack, onClearCache, onOpenOnline
             <p className="text-xl font-bold text-[var(--travel-link)]">{ticketCount} 張</p>
           </div>
         </section>
+
+        {accountUid && safeSummary.roomId && <OfflinePackContents key={JSON.stringify([accountUid, safeSummary.roomId])}
+          accountUid={accountUid} roomId={safeSummary.roomId} />}
 
         <section className="p-4">
           <h2 className="mb-6 text-xl font-bold">每日行程</h2>

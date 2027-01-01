@@ -4,6 +4,7 @@ import { Icon } from '../../components/ui/Icon.jsx';
 import { getDayDisplay } from '../../helpers.js';
 
 export function DesktopDayNavigator({
+  tools,
   days,
   currentDay,
   startDate,
@@ -80,6 +81,7 @@ export function DesktopDayNavigator({
       >
         <Icon name="chevronRight" />
       </button>
+      {tools}
     </nav>
   );
 }

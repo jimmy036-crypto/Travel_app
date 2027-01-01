@@ -381,6 +381,39 @@ describe('usePlaceActions', () => {
     expect(deps.data.itinerary['Day 1'][0].time).toBe('11:00');
   });
 
+  it.each([{ timeLocked: true }, { bufferMinutes: 10 }, { openTime: '08:00' }, { closeTime: '19:00' }])(
+    'rejects stale edits after someone changed booking constraints: %j', async (constraints) => {
+      const deps = createDeps();
+      Object.assign(deps.data.itinerary['Day 1'][0], constraints);
+      const view = renderUsePlaceActions(deps);
+      const draft = { ...deps.data.editingItemData.item, memo: '只改備註' };
+      await expect(view.result.current.saveEditedItem(draft, false)).rejects.toThrow('重新開啟景點');
+      expect(persistItinerary).not.toHaveBeenCalled();
+    });
+
+  it('rejects a cascade if a later booking was locked during a photo upload', async () => {
+    const deps = createDeps();
+    deps.data.itinerary['Day 1'].push({ id: 'b', time: '14:00' });
+    const approved = { items: structuredClone(deps.data.itinerary['Day 1']) };
+    deps.data.itinerary['Day 1'][1].timeLocked = true;
+    const view = renderUsePlaceActions(deps);
+    const draft = { ...deps.data.editingItemData.item, time: '11:00' };
+    await expect(view.result.current.saveEditedItem(draft, true, approved)).rejects.toThrow('重新開啟景點');
+    expect(persistItinerary).not.toHaveBeenCalled();
+  });
+
+  it('uses approved travel estimates and preserves newer notes on following stops', async () => {
+    const deps = createDeps();
+    deps.data.itinerary['Day 1'].push({ id: 'b', time: '14:00' });
+    const approved = { items: structuredClone(deps.data.itinerary['Day 1']), durations: [{ value: 5 }] };
+    deps.data.itinerary['Day 1'][1].memo = '新備註';
+    deps.data.routeDurations['Day 1'] = [{ value: 70 }];
+    const view = renderUsePlaceActions(deps);
+    const draft = { ...deps.data.editingItemData.item, time: '11:00' };
+    await act(async () => view.result.current.saveEditedItem(draft, true, approved));
+    expect(persistItinerary.mock.calls[0][0].itinerary['Day 1'][1]).toMatchObject({ time: '11:35', memo: '新備註' });
+  });
+
   it('recalculates later arrival times when saving a cascaded edit', async () => {
     const deps = createDeps();
     const later = { id: 'place-2', name: '預約午餐', time: '13:00', stayTime: '60' };

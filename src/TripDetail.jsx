@@ -14,7 +14,6 @@ import {
   FullscreenTicketModal,
   ChecklistModal,
   ExportItineraryModal,
-  SearchBox,
   Directions
 } from './components/UIComponents.jsx';
 import { SyncStatusIndicator } from './components/SyncStatusIndicator.jsx';
@@ -32,7 +31,6 @@ import {
   getRouteKey,
   getTransitTimelinePresentation,
   getExploreIcon,
-  getInclusiveDayCount,
   getThemeClasses,
   isValidCoordinates,
   normalizeMembers,
@@ -54,6 +52,10 @@ import {
 } from "./features/itinerary/itineraryCalculations";
 import { useConfirm } from './components/ui/useConfirm.js';
 import { useToast } from './components/ui/useToast.js';
+import { PendingMarkers, PendingPlacesButton, PlacePlannerSheet, PlanningSearch } from './features/places/PlacePlanner.jsx';
+import { useItineraryChanges } from './features/itinerary/useItineraryChanges.js';
+import { normalizeItinerary } from './features/places/planningGuard.js';
+import { usePlacePlanner } from './features/places/usePlacePlanner.js';
 import { usePlaceActions } from './features/places/usePlaceActions.js';
 import { useExpenseActions } from './features/expenses/useExpenseActions.js';
 import { ExpenseSection } from './features/expenses/ExpenseSection.jsx';
@@ -77,6 +79,14 @@ import {
 import { useMobileViewport } from './hooks/useMobileViewport.js';
 import { MobileDaySwitcher } from './features/itinerary/MobileDaySwitcher.jsx';
 import { ArrivalTimeDialog, ScheduleButton } from './features/itinerary/ArrivalTimeDialog.jsx';
+import { DayPace } from './features/itinerary/DayPace.jsx';
+import { useJourney } from './features/journey/useJourney.js';
+import { TravelDay } from './features/journey/TravelDay.jsx';
+import { JourneyReview } from './features/journey/JourneyReview.jsx';
+import { navigationUrl, stopName } from './features/journey/journeyModel.js';
+import './features/journey/journey.css';
+import { RouteSegmentDialog } from './features/itinerary/RouteSegmentDialog.jsx';
+import { segmentIssue, summarizeDay } from './features/itinerary/dayPace.js';
 import { DesktopDayNavigator } from './features/itinerary/DesktopDayNavigator.jsx';
 import TripCover from './components/ui/TripCover.jsx';
 import { useTravelThemeTone } from './hooks/useTravelThemeTone.js';
@@ -177,22 +187,7 @@ const getPlaceResourceMeta = (resourceOrType) => {
   return base;
 };
 
-const getPlaceNavigationUrl = (item) => {
-  const customUrl = String(item?.navigationUrl || '').trim();
-  if (/^https?:\/\//i.test(customUrl)) return customUrl;
-
-  const lat = Number(item?.lat);
-  const lng = Number(item?.lng);
-  if (Number.isFinite(lat) && Number.isFinite(lng)) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
-  }
-
-  const query = String(item?.customName || item?.name || '').trim();
-  return query
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
-    : 'https://www.google.com/maps';
-};
-
+const getPlaceNavigationUrl = (item) => navigationUrl(item) || 'https://www.google.com/maps';
 
 const getPlaceMapUrl = (item) => {
   const customUrl = String(item?.navigationUrl || '').trim();
@@ -1001,7 +996,7 @@ const applyRouteToCurrentItems = (current, expected, proposed) => {
   });
 };
 
-const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
+const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, onChooseSegment, t }) => {
   const [recalculate, setRecalculate] = useState(false);
 
   const {
@@ -1021,6 +1016,7 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
 
   const canApply = movedCount > 0 && (savedMinutes > 0 || savedMeters > 300);
   const previewItems = recalculate ? schedule.items : optimizedItems;
+  const issues = summarizeDay(previewItems, preview.durations).warnings;
 
   return (
     <div
@@ -1039,18 +1035,22 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
         <div className={`p-5 md:p-6 border-b flex items-start justify-between gap-4 ${t.headerBg} ${t.cardBorder}`}>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-2xl">🧭</span>
+              <Icon name="map" size={22} />
               <h2 id="route-preview-heading" className={`text-xl font-black ${t.mainText}`}>智慧排路線預覽</h2>
             </div>
             <p className={`text-xs leading-5 ${t.subText}`}>
-              {dayTitle}｜固定第一站與最後一站，只重新排列中間景點
+              {dayTitle} · 第 {preview.start + 1} 至 {preview.start + previewItems.length} 站
+              {preview.originalDay.length > 4 && (
+                <button type="button" onClick={onChooseSegment}
+                  className="ml-2 min-h-11 font-bold text-(--travel-link)">重選區段</button>
+              )}
             </p>
           </div>
           <button
             onClick={onClose}
             className={`w-10 h-10 rounded-full flex items-center justify-center bg-slate-500/10 hover:bg-red-500 hover:text-white transition-colors ${t.subText}`}
           >
-            ✕
+            <Icon name="close" size={20} title="關閉路線預覽" />
           </button>
         </div>
 
@@ -1118,7 +1118,7 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
                 <p id="route-time-choice" className={`text-xs leading-5 ${t.subText}`}>
                   {schedule.error === 'MISSING_TIME' ? '若要重算，請先設定第一站的抵達時間。'
                     : schedule.error === 'OVERNIGHT' ? '依車程推算會跨日，這次只調整順序。'
-                      : recalculate ? '從第一站起，依停留時間和車程重算後續各站。' : '保留每個景點原訂的抵達時間。'}
+                      : recalculate ? '依停留、車程及緩衝試排，保留已鎖定時間。' : '保留每個景點原訂的抵達時間。'}
                 </p>
               </div>
             )}
@@ -1141,8 +1141,11 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
                       <p className={`text-sm font-bold truncate ${t.mainText}`}>{String(item.customName || item.name)}</p>
                       <p className={`text-xs tabular-nums mt-0.5 ${t.subText}`}>
                         {isEndpoint && (index === 0 ? '固定起點 · ' : '固定終點 · ')}
+                        {item.timeLocked && '已鎖定 · '}
                         {originalTime !== item.time && `${originalTime || '未設定'} → `}{item.time || '未設定'}
                       </p>
+                      {issues.filter((entry) => entry.index === index).map((entry) =>
+                        <p key={entry.text} className="mt-1 text-xs leading-5 text-(--travel-rust)">{entry.text}</p>)}
                     </div>
                     {moved ? (
                       <span className="text-xs font-bold px-2 py-1 rounded-lg bg-(--travel-warm) border border-(--travel-rust)/20 text-(--travel-rust) whitespace-nowrap">
@@ -1159,14 +1162,14 @@ const RouteOptimizationPreviewModal = ({ preview, onClose, onApply, t }) => {
             <div className="space-y-2">
               {warnings.map((warning, index) => (
                 <div key={`route-warning-${index}`} className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5 text-(--travel-rust)">
-                  ⚠️ {warning}
+                  {warning}
                 </div>
               ))}
             </div>
           ) : null}
 
           <div className={`rounded-xl border p-3 text-xs leading-5 ${t.cardBg} ${t.cardBorder} ${t.subText}`}>
-            最佳化標準：在第一站與最後一站固定的前提下，優先降低 Google Maps 預估的總駕車時間，距離作為輔助比較。此功能不會判斷營業時間、訂位時段、個人偏好或景點重要性。
+            固定兩端，依 Google Maps 預估駕車時間排序。營業提醒只依你填寫的時段判斷。
           </div>
         </div>
 
@@ -1256,33 +1259,6 @@ const normalizeMeta = (value) => {
   };
 };
 
-const normalizeItinerary = (rawValue, meta) => {
-  const rawItinerary = rawValue && typeof rawValue === "object" ? rawValue : {};
-  const dayCount = Math.max(1, getInclusiveDayCount(meta?.startDate, meta?.endDate));
-  const safeItinerary = /** @type {Record<string, any[]>} */ ({});
-
-  for (let dayNumber = 1; dayNumber <= dayCount; dayNumber += 1) {
-    const dayId = `Day ${dayNumber}`;
-    safeItinerary[dayId] = toSafeList(rawItinerary[dayId]);
-  }
-
-  const lastDayId = `Day ${dayCount}`;
-  Object.entries(rawItinerary).forEach(([dayId, rawItems]) => {
-    const match = /^Day\s+(\d+)$/.exec(dayId);
-    if (!match || Number(match[1]) <= dayCount) return;
-
-    const orphanItems = toSafeList(rawItems);
-    if (orphanItems.length === 0) return;
-    safeItinerary[lastDayId].push(...orphanItems.map((item) => ({
-      ...item,
-      tags: [...(Array.isArray(item?.tags) ? item.tags : []), "⚠️ 日期變更移入"],
-    })));
-  });
-
-  return safeItinerary;
-};
-
-
 const useRoomBranchSync = ({
   repository,
   branch,
@@ -1304,7 +1280,8 @@ const useRoomBranchSync = ({
       const writeBranch = async () => {
         try {
           const method = `update${branch[0].toUpperCase()}${branch.slice(1)}`;
-          await repository[method](value);
+          if (branch === "meta") await repository.updateMeta(value, { keepPending: true });
+          else await repository[method](value);
           if (writeVersionRef.current[branch] === version) {
             dirtyBranchesRef.current[branch] = false;
             lastLocalWriteAtRef.current = Date.now();
@@ -1444,6 +1421,8 @@ const TripDetailSkeleton = ({
 
 const TripDetail = ({
   tripId,
+  journal,
+  onRecordJourney,
   roomId: legacyRoomId,
   repository: providedRepository,
   capabilities: providedCapabilities,
@@ -1485,6 +1464,7 @@ const TripDetail = ({
   const [isLoading, setIsLoading] = useState(true);
 
   const [meta, setMetaState] = useState(/** @type {any} */ (null));
+  const [pendingPlaces, setPendingPlaces] = useState({});
 
   const [itinerary, setItineraryState] = useState(
     /** @type {Record<string, any[]>} */ ({ "Day 1": [] })
@@ -1514,17 +1494,20 @@ const TripDetail = ({
     setMetaState(updater);
   }, []);
 
-  const setItinerary = useCallback((updater) => {
-    dirtyBranchesRef.current.itinerary = true;
-    setItineraryState(updater);
-  }, []);
+  const { change: setItinerary, receive: receiveItinerary } = useItineraryChanges({
+    attachmentHydrationVersionRef, itinerary, meta, repository, dirtyBranchesRef, lastLocalWriteAtRef,
+    setItineraryState, setSyncStatus, toast,
+  });
 
   const setExpenses = useCallback((updater) => {
     dirtyBranchesRef.current.expenses = true;
     setExpensesState(updater);
   }, []);
 
-  const [currentDay, setCurrentDay] = useState("Day 1");
+  const [currentDay, setCurrentDay] = useState('');
+  const [timeZone, setTimeZone] = useState(undefined);
+  const [quickExpense, setQuickExpense] = useState(null);
+  const journey = useJourney({ uid: accountUser?.uid, roomId, meta, isExampleTrip, timeZone, toast });
   const [activeTab, setActiveTab] = useState("plan");
   const [mapMode, setMapMode] = useState('none');
   const mapModeRef = useRef(mapMode);
@@ -1696,6 +1679,7 @@ const TripDetail = ({
   const [isSavedItemModal, setIsSavedItemModal] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [optimizationPreview, setOptimizationPreview] = useState(null);
+  const [routeDay, setRouteDay] = useState('');
   const [optimizationSummaries, setOptimizationSummaries] = useState({});
   const [backupItin, setBackupItin] = useState(/** @type {any} */ (null));
 
@@ -1786,6 +1770,9 @@ const TripDetail = ({
 
         setLoadError("");
         const loadedMeta = normalizeMeta(data['meta']);
+        // Keep the shared queue out of general trip settings, lobby cards and debounced writes.
+        setPendingPlaces(loadedMeta.pendingPlaces || {});
+        delete loadedMeta.pendingPlaces;
         const loadedItinerary = normalizeItinerary(data['itinerary'], loadedMeta);
         const loadedExpenses = toSafeList(data['expenses']);
         const loadedSettlements = toSafeList(data['settlements']);
@@ -1794,19 +1781,11 @@ const TripDetail = ({
         ticketLoadedRoomRef.current = roomId;
 
         if (!dirtyBranchesRef.current.meta) setMetaState(loadedMeta);
-        if (!dirtyBranchesRef.current.itinerary) {
-          setItineraryState(loadedItinerary);
-          const hydrationVersion = attachmentHydrationVersionRef.current + 1;
-          attachmentHydrationVersionRef.current = hydrationVersion;
-          void hydrateProtectedPlaceImages(loadedItinerary, repository).then((hydrated) => {
-            if (
-              cancelled
-              || dirtyBranchesRef.current.itinerary
-              || attachmentHydrationVersionRef.current !== hydrationVersion
-            ) return;
-            setItineraryState(hydrated);
-          });
-        }
+        receiveItinerary(loadedItinerary);
+        const hydrationVersion = ++attachmentHydrationVersionRef.current;
+        void hydrateProtectedPlaceImages(loadedItinerary, repository).then((hydrated) => {
+          if (!cancelled && attachmentHydrationVersionRef.current === hydrationVersion) receiveItinerary(hydrated);
+        });
         if (!dirtyBranchesRef.current.expenses) setExpensesState(loadedExpenses);
         if (!dirtyBranchesRef.current.settlements) setSettlementsState(loadedSettlements);
         if (!dirtyBranchesRef.current.tickets) setTicketsState(loadedTickets);
@@ -1858,21 +1837,12 @@ const TripDetail = ({
       }
       unsubscribe();
     };
-  }, [repository, roomId]);
+  }, [receiveItinerary, repository, roomId]);
 
   useRoomBranchSync({
     repository,
     branch: "meta",
     value: meta,
-    dirtyBranchesRef,
-    writeVersionRef,
-    lastLocalWriteAtRef,
-    setSyncStatus,
-  });
-  useRoomBranchSync({
-    repository,
-    branch: "itinerary",
-    value: itinerary,
     dirtyBranchesRef,
     writeVersionRef,
     lastLocalWriteAtRef,
@@ -2146,7 +2116,8 @@ const TripDetail = ({
     ticketEditorState,
   ]);
 
-  const safeCurrentDay = existingDays.includes(currentDay) ? currentDay : (existingDays[0] || "Day 1");
+  const today = existingDays.includes(journey.clock.today) ? journey.clock.today : '';
+  const safeCurrentDay = existingDays.includes(currentDay) ? currentDay : (today || existingDays[0] || "Day 1");
   const currentMapPlaces = useMemo(
     () => (Array.isArray(itinerary[safeCurrentDay]) ? itinerary[safeCurrentDay] : []),
     [itinerary, safeCurrentDay],
@@ -2220,6 +2191,11 @@ const TripDetail = ({
     });
   }, [closePlaceActionMenu, itinerary, resetExploreState]);
 
+  useEffect(() => {
+    if (isMobileViewport || activeTab !== 'plan' || journey.mode !== 'plan') return;
+    document.getElementById(`day-card-${safeCurrentDay}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [activeTab, isMobileViewport, journey.mode, safeCurrentDay]);
+
   const mapIsVisible = !isMobileViewport || activeTab === 'map';
   useEffect(() => {
     if (!map || !mapIsVisible) return undefined;
@@ -2291,6 +2267,10 @@ const TripDetail = ({
         }
 
         const weatherData = await weatherRes.json();
+        if (weatherData?.timezone && !controller.signal.aborted) {
+          try { setTimeZone(new Intl.DateTimeFormat('en', { timeZone: weatherData.timezone }).resolvedOptions().timeZone); }
+          catch { setTimeZone(undefined); }
+        }
         const daily = weatherData && typeof weatherData === 'object'
           ? weatherData['daily']
           : null;
@@ -2433,6 +2413,7 @@ const TripDetail = ({
   }, []);
 
   const closeExpenseEditor = useCallback(() => {
+    setQuickExpense(null);
     setShowExpenseModal(false);
     setEditingExpense(null);
   }, []);
@@ -2624,6 +2605,7 @@ const TripDetail = ({
       destinationIndex: destination.index,
     });
 
+    if (moveResult.error === 'LOCKED_DAY') toast.warning({ title: '時間固定的預約不能跨日移動，請先解除固定。' });
     if (!moveResult.ok || moveResult.noop) return;
 
     const { nextItinerary, affectedDays } = moveResult;
@@ -2656,7 +2638,7 @@ const TripDetail = ({
     });
     traceDnd('onDragEnd:commit');
     traceDndNextFrame('onDragEnd');
-  }, [clearOptimizationSummary, detachActiveDragTouchGuard, itinerary, setItinerary]);
+  }, [clearOptimizationSummary, detachActiveDragTouchGuard, itinerary, setItinerary, toast]);
 
   // A map response can update estimates, never the shared schedule.
   const handleRouteCalculated = useCallback((day, durations, key) => {
@@ -2670,8 +2652,9 @@ const TripDetail = ({
 
   const applyArrivalPreview = (times) => {
     const { dayId } = arrivalPreview;
+    if (!sameSchedule(arrivalPreview.items, itinerary[dayId])) return;
     const items = itinerary[dayId].map((item, index) => (
-      times[index] === item.time ? item : { ...item, time: times[index] }
+      item.timeLocked || times[index] === item.time ? item : { ...item, time: times[index] }
     ));
     setItinerary({ ...itinerary, [dayId]: items });
     setBackupItin(null);
@@ -2698,6 +2681,7 @@ const TripDetail = ({
     data: {
       itinerary,
       currentDay: safeCurrentDay,
+      meta,
       editingItemData,
       exploreOriginItem,
       routeDurations,
@@ -2725,6 +2709,13 @@ const TripDetail = ({
     },
   });
 
+  const planner = usePlacePlanner({
+    pendingPlaces, meta, itinerary, currentDay: safeCurrentDay, accountUid: authLoading ? '' : accountUser?.uid,
+    local: isExampleTrip, isOnline, repository, confirm, toast, t,
+    dirtyBranchesRef, lastLocalWriteAtRef, setSyncStatus, setBackupItin, clearOptimizationSummary,
+    handleDaySwitch, setActiveTab,
+  });
+
   const persistSelectedParkingPlan = useCallback(async (facility) => {
     if (!repository || !selectedMapPlace) return false;
     const parkingPlan = sanitizeParkingPlan(facility);
@@ -2737,10 +2728,9 @@ const TripDetail = ({
     try {
       setSyncStatus('saving');
       lastLocalWriteAtRef.current = Date.now();
-      await repository.updateItinerary(nextItinerary);
-      dirtyBranchesRef.current.itinerary = false;
+      await repository.updateItinerary(nextItinerary, { days: { [safeCurrentDay]: nextItinerary[safeCurrentDay] }, itinerary, meta });
       lastLocalWriteAtRef.current = Date.now();
-      setItineraryState(nextItinerary);
+      setItineraryState(current => current === itinerary ? nextItinerary : current);
       setSyncStatus('saved');
       handleMapModeChange('none');
       toast.success({ title: '已共享停車場', description: '所有共編者會透過旅程同步收到此選擇。' });
@@ -2751,7 +2741,7 @@ const TripDetail = ({
       toast.error({ title: '無法儲存停車場', description: '原行程未受影響，請稍後再試。' });
       return false;
     }
-  }, [handleMapModeChange, itinerary, repository, safeCurrentDay, selectedMapPlace, toast]);
+  }, [handleMapModeChange, itinerary, meta, repository, safeCurrentDay, selectedMapPlace, toast]);
 
   const removeSelectedParkingPlan = useCallback(async () => {
     if (!repository || !selectedMapPlace?.parkingPlan) return false;
@@ -2759,10 +2749,9 @@ const TripDetail = ({
     try {
       setSyncStatus('saving');
       lastLocalWriteAtRef.current = Date.now();
-      await repository.updateItinerary(nextItinerary);
-      dirtyBranchesRef.current.itinerary = false;
+      await repository.updateItinerary(nextItinerary, { days: { [safeCurrentDay]: nextItinerary[safeCurrentDay] }, itinerary, meta });
       lastLocalWriteAtRef.current = Date.now();
-      setItineraryState(nextItinerary);
+      setItineraryState(current => current === itinerary ? nextItinerary : current);
       setSyncStatus('saved');
       return true;
     } catch (error) {
@@ -2771,7 +2760,7 @@ const TripDetail = ({
       toast.error({ title: '無法移除停車場', description: '景點與其他資料均未變更。' });
       return false;
     }
-  }, [itinerary, repository, safeCurrentDay, selectedMapPlace, toast]);
+  }, [itinerary, meta, repository, safeCurrentDay, selectedMapPlace, toast]);
 
   const handleCopyItem = (targetDay, item) => {
     clearOptimizationSummary(targetDay);
@@ -2781,6 +2770,7 @@ const TripDetail = ({
         ...item,
         id: generateId(),
         time: "",
+        timeLocked: false,
         resources: Array.isArray(item.resources)
           ? item.resources
               .filter((resource) => !isPdfPlaceResource(resource) && !resource?.storagePath)
@@ -3185,30 +3175,21 @@ const TripDetail = ({
     });
   };
 
-  const handleOptimizeRoute = async (dayId) => {
-    const items = Array.isArray(itinerary[dayId]) ? itinerary[dayId] : [];
-
-    if (items.length < 4) {
-      alert("目前最佳化會固定第一站與最後一站，因此至少需要 4 個景點，才有 2 個以上的中間景點可以重新排序。");
+  const handleOptimizeRoute = async (dayId, selection) => {
+    if (isOptimizing) return;
+    const originalDay = itinerary[dayId] || [];
+    if (!selection && (originalDay.length > 4 || segmentIssue(originalDay))) {
+      setRouteDay(dayId);
       return;
     }
-    if (items.length > 25) {
-      alert("單日景點超過 25 個，已超出目前路線引擎適合一次分析的範圍。建議先拆成上午與下午兩段。");
+    const { start, end } = selection || { start: 0, end: originalDay.length - 1 };
+    const items = originalDay.slice(start, end + 1);
+    const issue = segmentIssue(items);
+    if (issue) {
+      toast.warning({ title: issue });
       return;
     }
-    if (!items.every((item) => isValidCoordinates(item?.lat, item?.lng))) {
-      alert("部分景點缺少有效座標，請先重新選擇地點後再進行智慧排路線。");
-      return;
-    }
-
-    const manualTransportIndex = items.slice(0, -1).findIndex((item) => (
-      item?.nextLeg?.mode && item.nextLeg.mode !== 'AUTO'
-    ));
-    if (manualTransportIndex !== -1) {
-      const itemName = items[manualTransportIndex]?.customName || items[manualTransportIndex]?.name || `第 ${manualTransportIndex + 1} 站`;
-      alert(`「${itemName}」之後使用了自訂交通方式。為避免把飛機、鐵路或步行路段打亂，目前智慧排路線只支援整天皆為自動車程的行程。`);
-      return;
-    }
+    setRouteDay('');
     if (!routesLib?.Route) {
       alert("地圖引擎載入中，請稍候...");
       return;
@@ -3238,7 +3219,9 @@ const TripDetail = ({
       ].map((item, index) => durations[index]
         ? { ...item, nextLeg: { mode: 'AUTO', mins: durations[index].value } }
         : item);
-      const schedule = previewArrivalTimes(optimizedItems, durations);
+      // Keep the time at the boundary with a following unselected leg.
+      const kept = end < originalDay.length - 1 ? new Set([items.length - 1]) : new Set();
+      const schedule = previewArrivalTimes(optimizedItems, durations, 0, kept);
 
       const before = getRouteTotals(currentRoute);
       const after = getRouteTotals(optimizedRoute);
@@ -3264,6 +3247,9 @@ const TripDetail = ({
       setOptimizationPreview({
         dayId,
         dayTitle: getDayDisplay(dayId, meta.startDate).title,
+        originalDay,
+        start,
+        durations,
         originalItems,
         optimizedItems,
         schedule,
@@ -3288,7 +3274,8 @@ const TripDetail = ({
     if (!optimizationPreview) return;
     const {
       dayId,
-      originalItems,
+      originalDay,
+      start,
       savedMinutes,
       savedMeters,
       savedPercent,
@@ -3300,13 +3287,15 @@ const TripDetail = ({
       return;
     }
 
-    const applied = applyRouteToCurrentItems(itinerary[dayId], originalItems, previewItems);
+    const proposed = [...originalDay];
+    proposed.splice(start, previewItems.length, ...previewItems);
+    const applied = applyRouteToCurrentItems(itinerary[dayId], originalDay, proposed);
     if (!applied) {
       setOptimizationPreview(null);
       toast.warning({ title: '行程已變更，請重新分析路線。' });
       return;
     }
-    setBackupItin({ dayId, items: originalItems, applied });
+    setBackupItin({ dayId, items: originalDay, applied });
     setItinerary((previousItinerary) => ({
       ...previousItinerary,
       [dayId]: applied,
@@ -3857,6 +3846,22 @@ const TripDetail = ({
     <SyncStatusIndicator status={!isOnline ? 'offline' : syncStatus} compact isLight={t.isLight} />
   ) : null;
 
+  const selectJourneyMode = mode => {
+    journey.selectMode(mode);
+    if (mode === 'live' && today) handleDaySwitch(today);
+    if (activeTab !== 'plan') handleTabSelect('plan');
+    closePlaceActionMenu();
+  };
+  const modeSwitcher = <div role="group" aria-label="旅程模式" className="journey-modes">
+    {Object.entries({ plan: '規劃', live: '旅行中', journal: '回憶' }).map(([mode, label]) =>
+      <button type="button" key={mode} aria-pressed={journey.mode === mode}
+        onClick={() => selectJourneyMode(mode)}>{label}</button>)}
+  </div>;
+  const dayTools = <div className="journey-tools">
+    <PendingPlacesButton planner={planner} />
+    <DayPace dayId={safeCurrentDay} itinerary={itinerary} durations={routeDurations[safeCurrentDay]}
+      startDate={meta?.startDate} onChooseRoute={setRouteDay} t={t} />
+  </div>;
   const mobileSettingsMenu = (
     <AppSettingsMenu
       key={`mobile-trip-settings-${roomId}`}
@@ -3921,15 +3926,18 @@ const TripDetail = ({
               {activeTab === 'plan' ? (
                 <>
                   <MobileTripHeader
+                    compact={journey.mode !== 'plan'}
+                    modeSwitcher={modeSwitcher}
                     meta={meta}
                     dayId={safeCurrentDay}
                     weather={weatherInfo[safeCurrentDay]}
                     t={t}
-                    syncStatusNode={mobileSyncStatusNode}
+                    syncStatusNode={mobileCompactSyncStatusNode}
                     settingsNode={mobileSettingsMenu}
                     onBack={onBack}
                   />
                   <MobileDaySwitcher
+                    today={today}
                     days={existingDays}
                     currentDay={safeCurrentDay}
                     startDate={meta.startDate}
@@ -3974,6 +3982,7 @@ const TripDetail = ({
                     </div>
                     <p className={`flex min-w-0 items-center gap-1.5 text-xs font-semibold ${t.subText}`}><Icon name="location" size={15} className="shrink-0" /><span className="truncate">{String(meta.destination)} · {String(meta.transport)}</span></p>
                   </div>
+                  {activeTab === 'plan' && modeSwitcher}
                   <TripCover className="hidden h-14 w-28 shrink-0 lg:block" />
                 </div>
                 <div className="flex max-w-full flex-wrap items-center gap-2">
@@ -4035,6 +4044,7 @@ const TripDetail = ({
 
               {!isMobileViewport && (activeTab === 'plan' || activeTab === 'map') ? (
                 <DesktopDayNavigator
+                  tools={activeTab === 'plan' && journey.mode === 'plan' ? dayTools : null}
                   days={existingDays}
                   currentDay={safeCurrentDay}
                   startDate={meta.startDate}
@@ -4043,6 +4053,25 @@ const TripDetail = ({
                 />
               ) : null}
 
+              {activeTab === 'plan' && today && today !== safeCurrentDay &&
+                <button type="button" className="journey-today" onClick={() => handleDaySwitch(today)}>回到今天 · {today}</button>}
+              {activeTab === 'plan' && journey.mode === 'live' && <TravelDay
+                key={safeCurrentDay} journey={journey} itinerary={itinerary} dayId={safeCurrentDay}
+                days={existingDays} durations={routeDurations[safeCurrentDay]} t={t} planner={planner}
+                weather={weatherInfo[safeCurrentDay]}
+                canEdit={!planner.busy && (isExampleTrip || (isOnline && syncStatus !== 'saving' && syncStatus !== 'error'))}
+                onExpense={item => { setQuickExpense({ name: stopName(item), dayId: safeCurrentDay }); openNewExpense(); }}
+                onEdit={item => setEditingItemData({ item, dayId: safeCurrentDay })}
+                onView={handleSavedItemDetails}
+                onPlan={() => selectJourneyMode('plan')} onJournal={() => selectJourneyMode('journal')}
+                ticketProps={{ tickets, members: membersList, activeMember: companion.member, repository, t,
+                  onWallet: () => handleTabSelect('ticket'), openingTicketId, onOpenAttachment: handleOpenTicketAttachment }}
+              />}
+              {activeTab === 'plan' && journey.mode === 'journal' && <JourneyReview
+                {...{ journey, itinerary, meta, journal, isOnline, t, confirm }} days={existingDays}
+                accountUid={isExampleTrip ? '' : accountUser?.uid} total={expenseStats.totalExpense || 0}
+                onExpense={() => handleTabSelect('expense')} onLive={() => selectJourneyMode('live')} onRecord={onRecordJourney}
+              />}
               <div
                 data-testid="itinerary-horizontal-scroll"
                 onWheel={isMobileViewport ? undefined : handleItineraryWheel}
@@ -4050,9 +4079,9 @@ const TripDetail = ({
                   isMobileViewport
                     ? 'overflow-y-auto overflow-x-hidden'
                     : 'overflow-x-auto overscroll-x-contain p-3 gap-3 items-start'
-                } ${(activeTab === 'plan' || (!isMobileViewport && activeTab === 'map')) ? (isMobileViewport ? 'block' : 'flex') : 'hidden'}`}
+                } ${((activeTab === 'plan' && journey.mode === 'plan') || (!isMobileViewport && activeTab === 'map')) ? (isMobileViewport ? 'block' : 'flex') : 'hidden'}`}
               >
-                {isMobileViewport ? (activeTab === 'plan' ? (
+                {isMobileViewport ? (activeTab === 'plan' && journey.mode === 'plan' ? (
                   <MobileItineraryTimeline
                     dayId={safeCurrentDay}
                     items={itinerary[safeCurrentDay]}
@@ -4101,11 +4130,10 @@ const TripDetail = ({
                       </div>
                     )}
                     search={(
-                      <SearchBox
-                        dayId={safeCurrentDay}
-                        onAddPlace={handleAddPlaceFromSearch}
-                        t={t}
-                      />
+                      <>
+                        {dayTools}
+                        <PlanningSearch key={safeCurrentDay} planner={planner} dayId={safeCurrentDay} onAddPlace={handleAddPlaceFromSearch} />
+                      </>
                     )}
                     onAddPlace={() => focusPlaceSearchInput(safeCurrentDay)}
                     onOpenDetails={handleSavedItemDetails}
@@ -4194,7 +4222,7 @@ const TripDetail = ({
                       </div>
 
                       <div className="export-hide">
-                         <SearchBox dayId={dayId} onAddPlace={handleAddPlaceFromSearch} t={t} />
+                         <PlanningSearch planner={planner} dayId={dayId} onAddPlace={handleAddPlaceFromSearch} />
                       </div>
 
                       <Droppable
@@ -4306,6 +4334,9 @@ const TripDetail = ({
                                              >
                                                {String(item.time)}
                                              </span>
+                                           ) : null}
+                                           {item.timeLocked ? (
+                                             <span className="text-xs font-bold text-(--travel-rust)">時間固定</span>
                                            ) : null}
                                         </div>
 
@@ -4442,6 +4473,10 @@ const TripDetail = ({
               />
 
               <TicketWalletSection
+                offline={capabilities.offlineCache ? {
+                  roomId, accountUid: accountUser?.uid, repository, isOnline,
+                  snapshot: { meta, itinerary, expenseStats, expenses, checklistItems, tickets },
+                } : null}
                 key={roomId}
                 isActive={activeTab === 'ticket'}
                 tickets={tickets}
@@ -4524,6 +4559,7 @@ const TripDetail = ({
                     ) : null}
                     {isMobileViewport ? (
                       <MobileTripMapView
+                        dayLabel={safeCurrentDay === today ? '今日' : getDayDisplay(safeCurrentDay, meta.startDate).dateStr || safeCurrentDay}
                         active={activeTab === 'map'}
                         itinerary={itinerary}
                         dayId={safeCurrentDay}
@@ -4542,7 +4578,7 @@ const TripDetail = ({
                           setMapMode('none');
                           setSelectedMapPlaceId(placeId);
                         }}
-                        mapExtraMarkers={markers}
+                        mapExtraMarkers={<>{markers}{mapMode === 'none' && <PendingMarkers planner={planner} />}</>}
                         savedParkingKey={savedParkingKey}
                         savedParkingPanel={savedParkingPanel}
                         hideItinerarySheet={mapMode !== 'none'}
@@ -4568,6 +4604,7 @@ const TripDetail = ({
                             );
                           })}
                           {markers}
+                          {mapMode === 'none' && <PendingMarkers planner={planner} />}
                           {mapMode === 'explore' ? (Array.isArray(exploreResults) ? exploreResults : []).filter((place) => place?.geometry?.location).map((place) => {
                             const expStyle = getExploreIcon(exploreQuery);
                             const selected = String(place.place_id || '') === String(selectedExploreItem?.place_id || '');
@@ -4591,7 +4628,10 @@ const TripDetail = ({
                         place={selectedExploreItem}
                         originItem={exploreOriginItem}
                         dayLabel={safeCurrentDay}
-                        isAdding={isAddingPlace}
+                        isAdding={isAddingPlace || planner.busy}
+                        onSavePending={async () => {
+                          if (await planner.save(selectedExploreItem)) returnToExploreResults();
+                        }}
                         isFetchingDetails={isFetchingDetails}
                         detailsError={exploreDetailsError}
                         onBack={returnToExploreResults}
@@ -4615,6 +4655,7 @@ const TripDetail = ({
       </DragDropContext>
 
       {/* 🌟 彈窗掛載區 */}
+      {planner.opened !== null && meta && <PlacePlannerSheet planner={planner} />}
       {activePlaceActionMenu ? createPortal(
         <div
           id={`place-action-menu-${activePlaceActionMenu.id}`}
@@ -4706,11 +4747,16 @@ const TripDetail = ({
           />
         </div>
       )}
+      {routeDay && (
+        <RouteSegmentDialog dayId={routeDay} currentItems={itinerary[routeDay] || []}
+          onClose={() => setRouteDay('')} onAnalyze={handleOptimizeRoute} t={t} />
+      )}
       {optimizationPreview ? (
         <RouteOptimizationPreviewModal
           preview={optimizationPreview}
           onClose={() => setOptimizationPreview(null)}
           onApply={applyOptimizationPreview}
+          onChooseSegment={() => { setOptimizationPreview(null); setRouteDay(optimizationPreview.dayId); }}
           t={t}
         />
       ) : null}
@@ -4721,6 +4767,8 @@ const TripDetail = ({
       {editingItemData ? <EditItemModal
         key={`${editingItemData.dayId}:${editingItemData.item.id}`}
         item={editingItemData.item}
+        items={itinerary[editingItemData.dayId]}
+        durations={routeDurations[editingItemData.dayId]}
         hasFollowingItems={(itinerary[editingItemData.dayId] || []).some((candidate, index, items) => candidate.id === editingItemData.item.id && index < items.length - 1)}
         roomId={capabilities.firebaseStorage ? roomId : ''} onSave={saveEditedItem} onOpenAttachment={openAttachmentDocument} returnFocusTarget={editingItemData.returnFocusTarget || null} onSaveError={() => {
         setSyncStatus('error');
@@ -4784,7 +4832,8 @@ const TripDetail = ({
           members={membersList}
           existingDays={[PRE_TRIP_ID, ...existingDays]}
           startDate={meta.startDate}
-          defaultDay={editingExpense?.dayId || resolveExpenseDefaultDay({
+          defaultItem={quickExpense?.name || ''}
+          defaultDay={editingExpense?.dayId || quickExpense?.dayId || resolveExpenseDefaultDay({
             startDate: meta.startDate,
             days: [PRE_TRIP_ID, ...existingDays],
             selectedDay: safeCurrentDay,
@@ -4811,6 +4860,7 @@ const TripDetail = ({
       ) : null}
       {ticketEditorState ? (
         <TicketEditorModal
+          itinerary={itinerary}
           mode={ticketEditorState.mode}
           ticket={ticketEditorState.ticket}
           members={membersList}

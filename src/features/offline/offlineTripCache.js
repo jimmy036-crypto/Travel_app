@@ -1,5 +1,12 @@
 import { extractRoomId, sortDayIds, getDayDisplay } from '../../helpers.js';
 
+import { clearPack } from './offlinePack.js';
+
+function forgetPack(uid, roomId) {
+  if (!globalThis.indexedDB) return;
+  clearPack(uid, roomId).catch(() => console.warn('無法清除離線旅行包。'));
+}
+
 const CACHE_KEY_PREFIX = 'google-travel-offline-trip-cache-v2';
 const MAX_TRIPS = 3;
 const MAX_SIZE_BYTES = 1000 * 1024; // roughly 1MB
@@ -133,6 +140,7 @@ function canonicalizeSnapshot(snapshot, { fillCachedAt = false } = {}) {
       version: 1,
       roomId,
       cachedAt,
+      ...(snapshot.hasPack === true && { hasPack: true }),
       meta,
       days,
       summary
@@ -221,12 +229,36 @@ function evictCacheEntries(entries, protectedRoomId) {
   const protectedEntry = latestByRoom[protectedRoomId];
   if (!protectedEntry) return Object.values(latestByRoom).sort(sortNewestFirst).slice(0, MAX_TRIPS);
 
-  const others = Object.values(latestByRoom)
-    .filter(entry => entry.roomId !== protectedRoomId)
+  const others = Object.values(latestByRoom).filter(entry => entry.roomId !== protectedRoomId);
+  const reserved = others.filter(entry => entry.hasPack);
+  if (reserved.length >= MAX_TRIPS) return null;
+  const recent = others.filter(entry => !entry.hasPack)
     .sort(sortNewestFirst)
-    .slice(0, MAX_TRIPS - 1);
+    .slice(0, MAX_TRIPS - 1 - reserved.length);
 
-  return [protectedEntry, ...others].sort(sortNewestFirst);
+  return [protectedEntry, ...reserved, ...recent].sort(sortNewestFirst);
+}
+
+// The synchronous text snapshot is the entry point to a manually downloaded pack.
+// Reserve it while saving and keep that reservation when a later sync refreshes the trip.
+export function setPackReservation(ownerUid, roomId, reserved) {
+  const read = readCacheContainer(ownerUid);
+  if (!read.ok) return read;
+  const entry = read.cache[roomId];
+  if (!entry || entry.roomId !== roomId) return { ok: false, reason: 'missing-snapshot' };
+  if (entry.hasPack === true && reserved) return { ok: true, alreadyReserved: true };
+  if (reserved) entry.hasPack = true;
+  else delete entry.hasPack;
+  return safeSetCacheRaw(JSON.stringify(read.cache), ownerUid);
+}
+
+export function releaseAccountReservations(ownerUid) {
+  const read = readCacheContainer(ownerUid);
+  if (!read.ok || !Object.values(read.cache).some(entry => entry?.hasPack)) return;
+  for (const entry of Object.values(read.cache)) {
+    if (entry?.hasPack) delete entry.hasPack;
+  }
+  safeSetCacheRaw(JSON.stringify(read.cache), ownerUid);
 }
 
 function utf8ByteLength(value) {
@@ -343,12 +375,18 @@ export function writeOfflineTripSnapshot(snapshot, ownerUid = 'local') {
   const cacheRead = readCacheContainer(ownerUid);
   if (!cacheRead.ok) return { ok: false, reason: 'storage-unavailable' };
 
-  const existingEntries = getCanonicalCacheEntries(cacheRead.cache)
-    .filter(entry => entry.roomId !== canonical.snapshot.roomId);
+  const entries = getCanonicalCacheEntries(cacheRead.cache);
+  if (entries.some(entry => entry.roomId === canonical.snapshot.roomId && entry.hasPack)) canonical.snapshot.hasPack = true;
+  else delete canonical.snapshot.hasPack;
+  const existingEntries = entries.filter(entry => entry.roomId !== canonical.snapshot.roomId);
   const nextEntries = evictCacheEntries([...existingEntries, canonical.snapshot], canonical.snapshot.roomId);
+  if (!nextEntries) return { ok: false, reason: 'pack-limit' };
   const setResult = safeSetCacheRaw(JSON.stringify(buildCacheObject(nextEntries)), ownerUid);
   if (!setResult.ok) return { ok: false, reason: setResult.reason };
 
+  for (const entry of existingEntries) {
+    if (!nextEntries.some((next) => next.roomId === entry.roomId)) forgetPack(ownerUid, entry.roomId);
+  }
   return { ok: true };
 }
 
@@ -381,10 +419,28 @@ export function listOfflineTripSummaries(ownerUid = 'local') {
     }));
 }
 
-export function removeOfflineTripSnapshot(roomId, ownerUid = 'local') {
+async function clearOfflineTripFromDevice(roomId, ownerUid) {
+  const normId = validateRoomId(roomId);
+  if (!normId || !ownerUid) return { ok: false, reason: 'invalid-room-id' };
+  const snapshot = readOfflineTripSnapshot(normId, ownerUid);
+  try {
+    if (globalThis.indexedDB || snapshot?.hasPack) await clearPack(ownerUid, normId);
+  } catch {
+    return { ok: false, reason: 'pack-clear-failed' };
+  }
+  return removeTextSnapshot(normId, ownerUid);
+}
+
+export function removeOfflineTripSnapshot(roomId, ownerUid = 'local', { waitForFiles = false } = {}) {
+  if (waitForFiles) return clearOfflineTripFromDevice(roomId, ownerUid);
   const normId = validateRoomId(roomId);
   if (!normId) return { ok: false, reason: 'invalid-room-id' };
 
+  forgetPack(ownerUid, normId);
+  return removeTextSnapshot(normId, ownerUid);
+}
+
+function removeTextSnapshot(normId, ownerUid) {
   const cacheRead = readCacheContainer(ownerUid);
   if (!cacheRead.ok) return { ok: false, reason: 'storage-unavailable' };
   if (!Object.hasOwn(cacheRead.cache, normId)) return { ok: true };

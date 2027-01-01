@@ -374,9 +374,10 @@ test('time control: rejected save keeps the draft and choice; retry writes once'
     socket.onMessage((message) => {
       const payload = JSON.parse(String(message));
       const request = payload?.d;
-      if (payload.t === 'd' && request?.a === 'm'
-        && String(request.b?.p).replace(/^\//, '') === `rooms/${ROOM_ID}`
-        && request.b?.d?.itinerary) {
+      // The guarded save compares the current itinerary before committing a transaction.
+      if (payload.t === 'd' && request?.a === 'p'
+        && String(request.b?.p).replace(/^\//, '') === `rooms/${ROOM_ID}/itinerary`
+        && typeof request.b?.h === 'string' && request.b?.d?.['Day 1']) {
         if (rejected === 0) {
           rejected += 1;
           socket.send(JSON.stringify({ t: 'd', d: { r: request.r, b: { s: 'permission_denied', d: 'Synthetic test rejection' } } }));

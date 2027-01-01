@@ -1,3 +1,5 @@
+import { checkDays, pendingMatches, stalePlanner } from '../places/planningGuard.js';
+import { applyPendingChanges } from '../places/plannerModel.js';
 import { createTokyoDemoTrip } from '../onboarding/demoTripData.js';
 import {
   LOCAL_EXAMPLE_SAVE_ERROR_MESSAGE,
@@ -293,19 +295,18 @@ export function createLocalExampleTripRepository(options = {}) {
     return loadPromise;
   };
 
-  const updateSnapshotBranch = async (branch, value) => {
+  const updateSnapshot = async (change) => {
     assertActive();
     await ensureLoaded();
-    const nextSnapshot = normalizeTripSnapshot({
-      ...envelope.snapshot,
-      [branch]: defensiveTripCopy(value),
-    });
+    const nextSnapshot = normalizeTripSnapshot(change(envelope.snapshot));
     const nextEnvelope = createEnvelope(nextSnapshot, envelope.revision + 1);
     await persistEnvelope(nextEnvelope);
     envelope = nextEnvelope;
     await notify();
     return defensiveTripCopy(await visibleSnapshot());
   };
+
+  const updateSnapshotBranch = (branch, value) => updateSnapshot((previous) => ({ ...previous, [branch]: value }));
 
   const repository = {
     subscribeTrip(onSnapshot, onError) {
@@ -327,11 +328,30 @@ export function createLocalExampleTripRepository(options = {}) {
       return defensiveTripCopy(await visibleSnapshot());
     },
 
-    updateMeta(value) {
-      return updateSnapshotBranch('meta', value);
+    updateMeta(value, { keepPending = false } = {}) {
+      if (!keepPending) return updateSnapshotBranch('meta', value);
+      return updateSnapshot((previous) => ({
+        ...previous, meta: { ...value, pendingPlaces: previous.meta.pendingPlaces || {} },
+      }));
     },
 
-    updateItinerary(value) {
+    updatePlanning(changes, baseline) {
+      return updateSnapshot((previous) => {
+        const itinerary = { ...previous.itinerary, ...changes.days };
+        if (changes.places && !pendingMatches(previous.meta.pendingPlaces || {}, changes.places, baseline.pendingPlaces)) throw stalePlanner();
+        if (changes.days) {
+          for (const id of checkDays(previous.itinerary, changes.days, baseline)) delete itinerary[id];
+        }
+        return {
+          ...previous,
+          meta: { ...previous.meta, pendingPlaces: applyPendingChanges(previous.meta.pendingPlaces, changes) },
+          itinerary,
+        };
+      });
+    },
+
+    updateItinerary(value, baseline) {
+      if (baseline) return repository.updatePlanning({ days: baseline.days }, baseline);
       return updateSnapshotBranch('itinerary', value);
     },
 

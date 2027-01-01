@@ -86,6 +86,7 @@ export function ItineraryTimelineCard({
           >
             {displayName}
           </h3>
+          {item?.timeLocked && <span className="text-xs font-bold text-(--travel-rust)">時間固定</span>}
           {stayLabel ? (
             <p
               data-testid="place-card-stay"

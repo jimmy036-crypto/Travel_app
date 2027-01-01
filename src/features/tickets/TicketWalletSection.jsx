@@ -1,6 +1,7 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button.jsx';
 import { Icon } from '../../components/ui/Icon.jsx';
+import { OfflinePackButton } from '../offline/OfflinePackButton.jsx';
 
 import {
   TICKET_AUDIENCE_TYPES,
@@ -223,6 +224,7 @@ function TicketCard({
 }
 
 export function TicketWalletSection({
+  offline,
   tickets = [],
   members = [],
   activeMember = '',
@@ -288,6 +290,9 @@ export function TicketWalletSection({
             </button>
           ))}
         </div>
+        {offline?.accountUid && offline.roomId && <OfflinePackButton offline={offline} tickets={filterTicketsForView(
+          normalizedTickets, normalizedActiveMember ? { type: 'member', member: normalizedActiveMember } : { type: 'common' },
+        )} />}
       </header>
 
       <div className="min-w-0 p-4 pb-24">
