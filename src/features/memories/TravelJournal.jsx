@@ -93,12 +93,17 @@ export default function TravelJournal({ accountUid, view, route = {}, navigate, 
     catch (nextError) { setError(nextError.message || '保存工作尚未送出，請重試。'); }
     finally { setBusy(false); }
   };
-  const archive = ({ memory, note }) => journal.saveMemory({
+  const archive = ({ memory, note, includeVisits }) => journal.saveMemory({
     roomId: archiveTrip.roomId,
     revision: memory?.revision || 0,
     note,
     cities: memory?.cities || {},
-    visits: memory?.visits || {},
+    visits: includeVisits ? {
+      ...archiveTrip.journeyVisits,
+      ...Object.fromEntries(Object.entries(memory?.visits || {}).map(([id, visit]) => [
+        id, { ...visit, note: visit.note || archiveTrip.journeyVisits?.[id]?.note || '' },
+      ])),
+    } : memory?.visits || {},
     firsts: memory?.firsts || {},
     archived: true,
   });

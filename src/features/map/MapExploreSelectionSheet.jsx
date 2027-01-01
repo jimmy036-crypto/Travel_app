@@ -8,6 +8,7 @@ export function MapExploreSelectionSheet({
   onBack,
   onShowDetails,
   onAdd,
+  onSavePending,
   dayLabel,
   isAdding = false,
   isFetchingDetails = false,
@@ -88,6 +89,10 @@ export function MapExploreSelectionSheet({
           {String(detailsError)}
         </p>
       ) : null}
+      {onSavePending && <button type="button" onClick={onSavePending} disabled={isAdding}
+        className="mt-2 min-h-11 w-full rounded-xl bg-(--travel-wash) px-3 text-sm font-bold text-(--travel-link)">
+        先放待安排
+      </button>}
       {originItem ? (
         <div className="mt-2 flex gap-2">
           <button

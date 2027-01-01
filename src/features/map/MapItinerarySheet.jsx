@@ -9,6 +9,7 @@ const prefersReducedMotion = () => (
 
 export function MapItinerarySheet({
   dayId,
+  dayLabel = '今日',
   entries,
   selectedEntryId,
   t,
@@ -42,7 +43,7 @@ export function MapItinerarySheet({
 
   const peekLabel = selectedEntry
     ? `${selectedEntry.time ? `${selectedEntry.time} ・ ` : ''}${selectedEntry.name}`
-    : (entries.length > 0 ? `今日 ${entries.length} 個景點` : '展開今日行程');
+    : (entries.length > 0 ? `${dayLabel} ${entries.length} 個景點` : `展開${dayLabel}行程`);
 
   return (
     <section

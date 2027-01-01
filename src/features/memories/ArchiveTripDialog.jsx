@@ -7,6 +7,7 @@ import { PreservationStatus } from './PreservationStatus.jsx';
 import './archive-dialog.css';
 
 export function ArchiveTripDialog({ trip, memory, summary, onArchive, onPreserve, onClose, onView, onEdit, onRetry, isOnline, loading, loadError, t = {} }) {
+  const [includeVisits, setIncludeVisits] = useState(true);
   const [edit, setEdit] = useState(null);
   const [conflictingMemory, setConflictingMemory] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -51,7 +52,7 @@ export function ArchiveTripDialog({ trip, memory, summary, onArchive, onPreserve
     setBusy(true);
     setError('');
     try {
-      const result = await onArchive({ memory: latest, note: note.trim() });
+      const result = await onArchive({ memory: latest, note: note.trim(), ...(trip.journeyVisits && { includeVisits }) });
       setSaved(result.memory);
     } catch (problem) {
       submitting.current = false;
@@ -96,6 +97,10 @@ export function ArchiveTripDialog({ trip, memory, summary, onArchive, onPreserve
           </div>
         </> : <>
           <p className="archive-dialog-description">旅程會從你的首頁移到回憶，旅伴仍可使用原行程。行程與照片另存副本。</p>
+          {Object.keys(trip.journeyVisits || {}).length > 0 && <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={includeVisits} disabled={busy} onChange={e => setIncludeVisits(e.target.checked)} />
+            帶入本機到訪、跳過與筆記（保留已存足跡）
+          </label>}
           <label className="journal-field">一句旅行感想（選填）
             <textarea rows={2} maxLength={3000} placeholder="最想記住哪個瞬間？" value={note}
               disabled={busy || loading || Boolean(loadError)}

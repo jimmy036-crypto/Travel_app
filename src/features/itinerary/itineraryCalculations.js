@@ -67,36 +67,80 @@ export function sameSchedule(original, current) {
   return Array.isArray(current) && current.length === original.length && current.every((item, index) => {
     const stop = original[index];
     return item.id === stop.id && item.time === stop.time && item.stayTime === stop.stayTime
+      && item.timeLocked === stop.timeLocked && item.bufferMinutes === stop.bufferMinutes
+      && item.openTime === stop.openTime && item.closeTime === stop.closeTime
       && item.lat === stop.lat && item.lng === stop.lng
       && item.nextLeg?.mode === stop.nextLeg?.mode && item.nextLeg?.mins === stop.nextLeg?.mins;
   });
 }
 
-// The caller decides whether to apply a preview. A kept reservation becomes
-// the starting point for the following leg, even when there is a long break.
+// A buffer belongs to the destination, e.g. time to park or check in before a booking.
+export function legTiming(items, durations, from) {
+  const stop = items[from];
+  const next = items[from + 1];
+  const duration = durations?.[from];
+  const travel = getTravelMinutesForLeg(stop, duration);
+  const buffer = toNonNegativeNumber(next?.bufferMinutes);
+  const estimated = (stop?.nextLeg?.mode || 'AUTO') === 'AUTO' && !hasDrivingEstimate(duration);
+  const latest = isValidClockTime(next?.time) ? timeToMins(next.time) - travel - buffer : null;
+  const arrival = isValidClockTime(stop?.time)
+    ? Math.round(timeToMins(stop.time) + toNonNegativeNumber(stop.stayTime) + travel + buffer)
+    : null;
+  const slack = latest != null && arrival != null ? timeToMins(next.time) - arrival : null;
+  return { travel, buffer, estimated, arrival, slack, latestDeparture: latest !== null && latest >= 0 ? minsToTime(latest) : '' };
+}
+
+export const latestDeparture = (items, durations, from) => legTiming(items, durations, from).latestDeparture;
+
 export function previewArrivalTimes(items, durations, startIndex = 0, kept = new Set()) {
   const list = [...items];
   if (!Number.isInteger(startIndex) || !isValidClockTime(list[startIndex]?.time)) {
-    return { items: list, error: 'MISSING_TIME', estimated: 0 };
+    return { items: list, error: 'MISSING_TIME', estimated: 0, conflicts: [] };
   }
 
   let estimated = 0;
+  const conflicts = [];
   for (let index = startIndex + 1; index < list.length; index += 1) {
-    if (kept.has(index) && isValidClockTime(list[index].time)) continue;
-    const previous = list[index - 1];
-    const duration = durations?.[index - 1];
-    if ((previous.nextLeg?.mode || 'AUTO') === 'AUTO' && !hasDrivingEstimate(duration)) {
-      estimated += 1;
+    const leg = legTiming(list, durations, index - 1);
+    if (leg.estimated) estimated += 1;
+    if (list[index].timeLocked && !isValidClockTime(list[index].time)) {
+      return { items, error: 'MISSING_TIME', estimated, conflicts };
     }
-    const arrival = timeToMins(previous.time)
-      + toNonNegativeNumber(previous.stayTime)
-      + getTravelMinutesForLeg(previous, duration);
-    if (Math.round(arrival) >= 1440) {
-      return { items, error: 'OVERNIGHT', estimated };
+    if ((kept.has(index) || list[index].timeLocked) && isValidClockTime(list[index].time)) {
+      if (leg.slack < 0) conflicts.push({ index, lateMinutes: -leg.slack, latestDeparture: leg.latestDeparture, estimated: leg.estimated });
+      continue;
     }
-    list[index] = { ...list[index], time: minsToTime(arrival) };
+    if (leg.arrival >= 1440) return { items, error: 'OVERNIGHT', estimated, conflicts };
+    list[index] = { ...list[index], time: minsToTime(leg.arrival) };
   }
-  return { items: list, error: '', estimated };
+  return { items: list, error: '', estimated, conflicts };
+}
+
+// A delay is a local shift, not a fresh auto-schedule. Preserve planned gaps,
+// stop at the first reservation and never write an overnight partial result.
+export function previewDelay(items, durations, startIndex, delayMinutes) {
+  const list = [...items];
+  const delay = Math.round(toNonNegativeNumber(delayMinutes));
+  const conflicts = [];
+  let estimated = 0;
+  if (!Number.isInteger(startIndex) || !isValidClockTime(list[startIndex]?.time)) {
+    return { items, error: 'MISSING_TIME', estimated, conflicts };
+  }
+  for (let index = startIndex + 1; index < list.length; index += 1) {
+    if (!isValidClockTime(list[index].time)) return { items, error: 'MISSING_TIME', estimated, conflicts };
+    const leg = legTiming(list, durations, index - 1);
+    if (leg.estimated) estimated += 1;
+    const earliest = leg.arrival + (index === startIndex + 1 ? delay : 0);
+    const planned = timeToMins(list[index].time);
+    if (list[index].timeLocked) {
+      if (earliest > planned) conflicts.push({ index, lateMinutes: earliest - planned, latestDeparture: leg.latestDeparture, estimated: leg.estimated });
+      break;
+    }
+    const shifted = Math.max(earliest, planned + delay);
+    if (shifted >= 1440) return { items, error: 'OVERNIGHT', estimated, conflicts };
+    list[index] = { ...list[index], time: minsToTime(shifted) };
+  }
+  return { items: list, error: '', estimated, conflicts };
 }
 
 export const moveArrayItem = (items, sourceIndex, destinationIndex) => {
@@ -197,6 +241,10 @@ export const moveItineraryItem = ({
       affectedDays: [],
       movedItem: null,
     };
+  }
+
+  if (!sameDay && sourceItems[fromIndex]?.timeLocked) {
+    return { ok: false, noop: false, error: 'LOCKED_DAY', nextItinerary: safeItinerary, affectedDays: [], movedItem: null };
   }
 
   if (sameDay && fromIndex === toIndex) {

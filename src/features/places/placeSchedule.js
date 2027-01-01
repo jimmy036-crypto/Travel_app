@@ -5,6 +5,15 @@ const minutes = (value) => {
   return Number.isFinite(number) ? Math.max(0, number) : 0;
 };
 
+// These constraints invalidate a stale edit, but changing them alone must
+// never offer a cascade to unrelated later stops.
+export function hasBookingChanged(previous, next) {
+  return minutes(previous?.bufferMinutes) !== minutes(next?.bufferMinutes)
+    || Boolean(previous?.timeLocked) !== Boolean(next?.timeLocked)
+    || (previous?.openTime || '') !== (next?.openTime || '')
+    || (previous?.closeTime || '') !== (next?.closeTime || '');
+}
+
 export function hasPlaceScheduleChanged(previous, next) {
   const previousMode = previous?.nextLeg?.mode || 'AUTO';
   const nextMode = next?.nextLeg?.mode || 'AUTO';

@@ -1,4 +1,4 @@
-import { get, onValue, ref as dbRef, update } from 'firebase/database';
+import { get, onValue, ref as dbRef, runTransaction, update } from 'firebase/database';
 import {
   deleteObject,
   getBlob,
@@ -11,6 +11,11 @@ import {
   buildOfflineTripSnapshot,
   writeOfflineTripSnapshot,
 } from '../offline/offlineTripCache.js';
+import { generateId } from '../../helpers.js';
+import {
+  commitPlanningDays, finishPlanningPlaces, pendingMatches, reservePlanningPlaces, stalePlanner,
+} from '../places/planningGuard.js';
+import { applyPendingChanges, validKey } from '../places/plannerModel.js';
 import { persistItinerary } from '../../services/placesService.js';
 import {
   deleteTicketAttachment,
@@ -151,11 +156,78 @@ export function createFirebaseTripRepository(options = {}) {
         : null;
     },
 
-    updateMeta(value) {
-      return writeBranch('meta', value);
+    updateMeta(value, { keepPending = false } = {}) {
+      if (!keepPending) return writeBranch('meta', value);
+      assertActive();
+      const fields = { ...value };
+      delete fields.pendingPlaces;
+      return update(dbRef(db, `rooms/${tripId}/meta`), fields);
     },
 
-    updateItinerary(value) {
+    async updatePlanning({ places = {}, days = {}, vote }, baseline) {
+      assertActive();
+      if (vote) {
+        const { uid, id, value } = vote;
+        if (!validKey(id) || !validKey(uid)) throw Error('Invalid vote');
+        const result = await runTransaction(dbRef(db, `rooms/${tripId}/meta/pendingPlaces/${id}`), (entry) => {
+          if (!entry?.name || entry.claim?.until > Date.now()) return;
+          const votes = { ...entry.votes };
+          if (value) votes[uid] = true;
+          else delete votes[uid];
+          return { ...entry, votes };
+        }, { applyLocally: false });
+        if (!result.committed) throw Error('Place is no longer pending');
+        return;
+      }
+      const root = dbRef(db, `rooms/${tripId}`);
+      const pendingRef = dbRef(db, `rooms/${tripId}/meta/pendingPlaces`);
+      const itineraryRef = dbRef(db, `rooms/${tripId}/itinerary`);
+      const touched = stripProtectedItineraryUrls(days);
+      const ids = Object.keys(places);
+      if (!ids.every(validKey)) throw Error('Invalid pending place ID');
+      if (!Object.keys(touched).every((id) => /^Day [1-9]\d*$/.test(id))) throw Error('Invalid day');
+      if (!Object.keys(touched).length) {
+        if (!ids.length) return;
+        const result = await runTransaction(pendingRef, (entries) => {
+          if (ids.some((id) => entries?.[id]?.claim?.until > Date.now())
+            || !pendingMatches(entries || {}, places, baseline.pendingPlaces)) return;
+          return applyPendingChanges(entries, { places });
+        }, { applyLocally: false });
+        if (!result.committed) throw stalePlanner();
+        return;
+      }
+
+      // The room root isn't transaction-writable. Stage the outgoing stop before the
+      // itinerary transaction so a lost connection cannot discard either stop.
+      const claim = { token: generateId(), until: Date.now() + 30000 };
+      if (ids.length) {
+        const reservation = await runTransaction(pendingRef,
+          (entries) => reservePlanningPlaces(entries, places, baseline, claim),
+          { applyLocally: false });
+        if (!reservation.committed) throw stalePlanner();
+      }
+      let committed = false;
+      try {
+        const room = (await get(root)).val();
+        if (!room || room.meta?.startDate !== baseline.meta.startDate || room.meta?.endDate !== baseline.meta.endDate
+          || ids.some((id) => room.meta?.pendingPlaces?.[id]?.claim?.token !== claim.token)) throw stalePlanner();
+        assertActive();
+        committed = undefined;
+        const result = await runTransaction(itineraryRef, (current) => {
+          if (ids.length && claim.until <= Date.now()) return;
+          return commitPlanningDays(current, touched, baseline, places);
+        }, { applyLocally: false });
+        committed = result.committed;
+        if (!committed) throw stalePlanner();
+      } finally {
+        if (ids.length) await runTransaction(pendingRef,
+          (entries) => finishPlanningPlaces(entries, places, claim.token, committed),
+          { applyLocally: false }).catch(() => {}); // Expired claims are recoverable.
+      }
+    },
+
+    updateItinerary(value, baseline) {
+      if (baseline) return repository.updatePlanning({ days: baseline.days }, baseline);
       assertActive();
       return persistItinerary({
         db,

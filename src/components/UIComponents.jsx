@@ -5,7 +5,7 @@ import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Icon } from './ui/Icon.jsx';
 import { ResponsiveBottomSheet } from './ResponsiveBottomSheet';
 import { hasPlaceScheduleChanged } from '../features/places/placeSchedule.js';
-import { DEFAULT_TRAVEL_MINUTES, isValidClockTime } from '../features/itinerary/itineraryCalculations.js';
+import { DEFAULT_TRAVEL_MINUTES, isValidClockTime, previewArrivalTimes } from '../features/itinerary/itineraryCalculations.js';
 import { APP_VERSION, CATEGORIES, TAG_OPTIONS } from "../constants";
 import { safeUrlFormatter, getDayDisplay, generateId, formatStayTime, formatTravelTime, getRouteKey, parseDateOnlyLocal, extractRoomId, isValidCoordinates, openExternalUrl } from "../helpers";
 import { storage } from "../firebase";
@@ -640,6 +640,12 @@ export const SearchBox = ({ dayId, onAddPlace, t }) => {
   const rootRef = useRef(null);
   const inputRef = useRef(null);
   const selectionPendingRef = useRef(false);
+  // A lookup can finish after a remote edit, a day switch, or leaving this trip.
+  const latestAdd = useRef(null);
+  React.useLayoutEffect(() => {
+    latestAdd.current = { dayId, onAddPlace };
+    return () => { latestAdd.current = null; };
+  }, [dayId, onAddPlace]);
   const inputId = React.useId();
   const listboxId = React.useId();
   const feedbackId = `${inputId}-feedback`;
@@ -676,7 +682,9 @@ export const SearchBox = ({ dayId, onAddPlace, t }) => {
         }
 
         try {
-          const added = await Promise.resolve(onAddPlace(dayId, result, String(prediction.place_id)));
+          const current = latestAdd.current;
+          if (!current || current.dayId !== dayId) return;
+          const added = await Promise.resolve(current.onAddPlace(dayId, result, String(prediction.place_id)));
           if (added !== false) {
             setVal("");
             clearSug();
@@ -864,6 +872,7 @@ export const ExpenseModal = ({
   members,
   defaultPayer = '',
   defaultCurrency = 'TWD',
+  defaultItem = '',
   existingDays,
   startDate,
   defaultDay,
@@ -926,7 +935,7 @@ export const ExpenseModal = ({
       : initialSplitState.customAmounts
   ), [isEditing, initialCurrency, initialLocalCost, validMembers, initialSplitState.customAmounts]);
 
-  const [item, setItem] = useState(() => String(expense?.item || ""));
+  const [item, setItem] = useState(() => String(expense?.item || defaultItem));
   const [localCost, setLocalCost] = useState(() => String(initialLocalCost));
   const [currency, setCurrency] = useState(initialCurrency);
   const [rate, setRate] = useState(() => String(initialRate));
@@ -977,7 +986,7 @@ export const ExpenseModal = ({
     .map(([member]) => member);
 
   const [initialFingerprint] = useState(() => JSON.stringify({
-    item: String(expense?.item || ""),
+    item: String(expense?.item || defaultItem),
     localCost: String(initialLocalCost),
     currency: initialCurrency,
     rate: String(initialRate),
@@ -1228,7 +1237,7 @@ export const ExpenseModal = ({
       testId="expense-modal"
       dataMode={isEditing ? "edit" : "create"}
       labelledBy="expense-modal-title"
-      initialFocusSelector='[data-testid="expense-item-input"]'
+      initialFocusSelector={defaultItem ? '[data-testid="expense-local-cost-input"]' : '[data-testid="expense-item-input"]'}
       onClose={requestClose}
       panelClassName={`${t.modalBg} ${t.cardBorder}`}
     >
@@ -1769,42 +1778,7 @@ export const TicketModal = ({ roomId, members, onClose, onSave, t }) => {
   );
 };
 
-export const FullscreenTicketModal = ({ ticket, onClose, returnFocusTarget, t = {} }) => {
-  const [imageState, setImageState] = useState('loading');
-  useEffect(() => {
-    let wakeLock = null;
-    const requestWakeLock = async () => {
-      try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch { /* ignore */ }
-    };
-    void requestWakeLock();
-    return () => { if (wakeLock) void wakeLock.release(); };
-  }, []);
-
-  return (
-    <ResponsiveBottomSheet
-      testId="fullscreen-ticket-modal"
-      labelledBy="fullscreen-ticket-title"
-      onClose={onClose}
-      returnFocusTarget={returnFocusTarget}
-      panelClassName={`!max-w-none !max-h-full h-full !rounded-none min-w-0 ${t.modalBg || 'bg-white'} ${t.mainText || 'text-slate-900'}`}
-    >
-      <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="min-w-0 break-words">
-          <h2 id="fullscreen-ticket-title" className="text-lg font-black">{String(ticket.title)}</h2>
-          <p className={`mt-1 text-sm ${t.subText || 'text-slate-600'}`}>
-            使用成員：{ticket.audienceType === 'members' ? ticket.assignedMembers.join('、') : String(ticket.owner || '所有人')}
-          </p>
-        </div>
-        <button type="button" onClick={onClose} aria-label="關閉票券" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${t.cardBorder || 'border-slate-300'}`}>✕</button>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {imageState !== 'loaded' ? <p role="status" className="py-3 text-sm">{imageState === 'error' ? '圖片暫時無法顯示，請關閉後重新開啟票券。' : '正在顯示票券…'}</p> : null}
-        <img src={ticket.url} alt={String(ticket.title || '票券圖片')} onLoad={() => setImageState('loaded')} onError={() => setImageState('error')} className={`mx-auto h-auto max-h-[70dvh] w-full object-contain ${imageState === 'error' ? 'hidden' : ''}`} />
-        {ticket.memo ? <p className="mt-4 break-words text-sm leading-relaxed">{String(ticket.memo)}</p> : null}
-      </div>
-    </ResponsiveBottomSheet>
-  );
-};
+export { FullscreenTicketModal } from '../features/tickets/FullscreenTicketModal.jsx';
 
 export const CopyItemModal = ({ item, existingDays, onClose, onCopy, t }) => {
   useBodyScrollLock();
@@ -1827,7 +1801,7 @@ export const CopyItemModal = ({ item, existingDays, onClose, onCopy, t }) => {
   );
 };
 
-export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave, onSaveError, onOpenAttachment, onClose, returnFocusTarget, t }) => {
+export const EditItemModal = ({ item, hasFollowingItems = false, items = [], durations, roomId, onSave, onSaveError, onOpenAttachment, onClose, returnFocusTarget, t }) => {
   const safeRoomId = extractRoomId(roomId);
   const titleId = React.useId();
   const nameInputId = React.useId();
@@ -1844,11 +1818,18 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
   const [schedule, setSchedule] = useState(() => ({
     time: item.time || '',
     stayTime: item.stayTime !== undefined ? item.stayTime : '0',
+    timeLocked: !!item.timeLocked,
+    bufferMinutes: item.bufferMinutes ?? 0,
+    openTime: item.openTime || '',
+    closeTime: item.closeTime || '',
     legMode: item.nextLeg?.mode || 'AUTO',
     legMins: item.nextLeg?.mins ?? DEFAULT_TRAVEL_MINUTES,
     autoCascade: false,
   }));
   const { time, stayTime, legMode, legMins, autoCascade } = schedule;
+  const { timeLocked, bufferMinutes, openTime, closeTime } = schedule;
+  const invalidSlot = (timeLocked && !isValidClockTime(time)) || !Number.isInteger(Number(bufferMinutes))
+    || Number(bufferMinutes) < 0 || Number(bufferMinutes) > 240;
   const autoMinutes = item.nextLeg?.mode === 'AUTO' ? item.nextLeg.mins : undefined;
   const manualMinutes = Number(legMins);
   const invalidMinutes = legMode !== 'AUTO' && (
@@ -1860,9 +1841,12 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
       nextLeg: { mode: draft.legMode, mins: draft.legMins },
     });
   const showCascade = canCascade(schedule);
+  const index = items.findIndex(entry => entry.id === item.id);
+  const following = showCascade && autoCascade && index >= 0 ? previewArrivalTimes(items.map((entry, i) =>
+    i === index ? { ...entry, time, stayTime, nextLeg: { mode: legMode, mins: legMins } } : entry), durations, index) : null;
   const updateSchedule = (field, value) => setSchedule((previous) => {
     const next = { ...previous, [field]: value };
-    return canCascade(next) ? next : { ...next, autoCascade: false };
+    return field === 'autoCascade' && canCascade(next) ? next : { ...next, autoCascade: false };
   });
   const [memo, setMemo] = useState(item.memo || "");
   const [tags, setTags] = useState(Array.isArray(item.tags) ? item.tags : []);
@@ -2159,7 +2143,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
     if (!storage) throw new Error('尚未設定 Firebase Storage。');
     if (!safeRoomId) throw new Error('旅程房間 ID 無效，無法上傳照片。');
 
-    const storagePath = `rooms/${safeRoomId}/places/${String(item.id)}/${Date.now()}_${sanitizeFileName(photoFile.name || 'place-photo')}`;
+    const storagePath = `rooms/${safeRoomId}/places/${String(item.id)}/${getCurrentTimestamp()}_${sanitizeFileName(photoFile.name || 'place-photo')}`;
     const photoRef = sRef(storage, storagePath);
     const uploadTask = uploadBytesResumable(photoRef, photoFile, {
       contentType: photoFile.type || 'image/jpeg',
@@ -2198,7 +2182,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
       storagePath,
       fileName: String(photoFile.name || 'place-photo'),
       contentType: String(photoFile.type || 'image/jpeg'),
-      uploadedAt: Date.now(),
+      uploadedAt: getCurrentTimestamp(),
     };
   };
 
@@ -2216,7 +2200,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
 
     const contentType = pdfFile ? 'application/pdf' : String(file.type || 'image/jpeg');
     const fallbackName = pdfFile ? 'document.pdf' : 'image.jpg';
-    const storagePath = `rooms/${safeRoomId}/places/${String(item.id)}/${Date.now()}_${String(resource.id)}_${sanitizeFileName(file.name || fallbackName)}`;
+    const storagePath = `rooms/${safeRoomId}/places/${String(item.id)}/${getCurrentTimestamp()}_${String(resource.id)}_${sanitizeFileName(file.name || fallbackName)}`;
     const fileRef = sRef(storage, storagePath);
     const uploadTask = uploadBytesResumable(fileRef, file, {
       contentType,
@@ -2264,12 +2248,12 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
       fileName: String(file.name || fallbackName),
       contentType,
       size: Number(file.size || 0),
-      uploadedAt: Date.now(),
+      uploadedAt: getCurrentTimestamp(),
     };
   };
 
   const handleSave = async () => {
-    if (saving || invalidMinutes) return;
+    if (saving || invalidMinutes || invalidSlot) return;
     const normalizedNavigationUrl = normalizeHttpUrl(navigationUrl);
     if (String(navigationUrl || '').trim() && !normalizedNavigationUrl) {
       alert('定位網址格式不正確，請貼上完整的 http 或 https 網址。');
@@ -2316,6 +2300,10 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
         ...item,
         customName: String(customName).trim(),
         time: String(time),
+        ...(timeLocked || item.timeLocked ? { timeLocked } : {}),
+        ...(Number(bufferMinutes) || item.bufferMinutes ? { bufferMinutes: Number(bufferMinutes) } : {}),
+        ...(openTime || item.openTime ? { openTime } : {}),
+        ...(closeTime || item.closeTime ? { closeTime } : {}),
         stayTime: String(stayTime),
         memo: String(memo),
         tags,
@@ -2326,7 +2314,8 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
       };
 
       didCallOnSave = true;
-      await latestSave.current(updatedItem, showCascade && autoCascade);
+      if (following) await latestSave.current(updatedItem, true, { items, durations });
+      else await latestSave.current(updatedItem, showCascade && autoCascade);
 
       const shouldDeletePrevious = previousPhoto?.storagePath && (
         removeExistingPhoto || (uploadedPhoto && uploadedPhoto.storagePath !== previousPhoto.storagePath)
@@ -2442,6 +2431,28 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
             {[0, 30, 60].map(mins => <button type="button" key={`qt-${mins}`} onClick={() => {if(mins===0) updateSchedule('stayTime', '0'); else handleQuickTime(mins);}} className={`min-h-11 flex-1 rounded-lg border py-1.5 text-sm font-bold transition-colors hover:opacity-80 ${t.cardBg} ${t.cardBorder} ${t.mainText}`}>{mins === 0 ? '僅經過' : mins === 60 ? '+1小時' : `+${mins}分`}</button>)}
           </div>
 
+          <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-bold">
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" className="size-5 accent-(--travel-brand-600)" checked={timeLocked}
+                onChange={event => updateSchedule('timeLocked', event.target.checked)} />固定預約時間
+            </label>
+            <label className="flex items-center gap-2">緩衝分鐘
+              <input type="number" min="0" max="240" inputMode="numeric" value={bufferMinutes}
+                onChange={event => updateSchedule('bufferMinutes', event.target.value)}
+                className={`min-h-11 w-20 rounded-xl border px-2 text-base ${t.inputBg} ${t.cardBorder}`} />
+            </label>
+          </div>
+          {invalidSlot && <p role="alert">固定預約須填寫抵達時間。緩衝請輸入 0 至 240 的整數。</p>}
+          <details className="text-sm font-semibold">
+            <summary className="min-h-11 cursor-pointer py-3">設定營業時段</summary>
+            <div className="grid grid-cols-2 gap-3">
+              {[['openTime', '營業開始'], ['closeTime', '營業結束']].map(([field, label]) =>
+                <label key={field} className="min-w-0">{label}
+                  <input type="time" value={schedule[field]} onChange={event => updateSchedule(field, event.target.value)}
+                    className={`block min-h-11 w-full appearance-none rounded-xl border px-2 text-base ${t.inputBg} ${t.cardBorder}`} />
+                </label>)}
+            </div>
+          </details>
           <div className="flex flex-col gap-3 rounded-(--travel-radius-card) bg-(--travel-canvas) p-3 sm:p-4">
             <p id={transportLabelId} className={`flex items-center gap-2 text-sm font-bold ${t.mainText}`}><Icon name="car" size={18} className="text-(--travel-link)" />前往下一站的交通方式</p>
             <div className="flex min-w-0 flex-wrap gap-3">
@@ -2471,6 +2482,11 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
             ) : null}
           </div>
 
+          {following && !following.error && <div className="text-sm" role="status">
+            {following.items.map((entry, i) => entry.time !== items[i].time &&
+              <p key={entry.id}>{entry.customName || entry.name} · {items[i].time || '未定'} → {entry.time}</p>)}
+            {following.conflicts.map(c => <p key={c.index}>固定預約 {items[c.index].name} 可能晚到 {c.lateMinutes} 分鐘</p>)}
+          </div>}
           {showCascade ? (
             <label htmlFor={autoCascadeId} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 focus-within:ring-2 focus-within:ring-blue-500 ${t.cardBg} ${t.cardBorder}`}>
               <span className={`text-sm font-bold ${t.mainText}`}>重新計算後續時間</span>
@@ -2750,7 +2766,7 @@ export const EditItemModal = ({ item, hasFollowingItems = false, roomId, onSave,
         </div>
         <div className={`flex justify-end gap-3 mt-4 pt-4 border-t shrink-0 pb-[max(0px,env(safe-area-inset-bottom))] ${t.cardBorder}`}>
           <button type="button" onClick={handleClose} disabled={saving} className={`min-h-11 px-5 text-sm font-bold transition-opacity opacity-70 hover:opacity-100 ${t.mainText}`}>取消</button>
-          <button type="button" data-testid="save-place-button" onClick={() => void handleSave()} disabled={saving || invalidMinutes} className="min-h-11 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-8 rounded-xl text-sm font-bold shadow-sm active:scale-95 transition-all">
+          <button type="button" data-testid="save-place-button" onClick={() => void handleSave()} disabled={saving || invalidMinutes || invalidSlot} className="min-h-11 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-8 rounded-xl text-sm font-bold shadow-sm active:scale-95 transition-all">
             {saving ? (hasPendingUploads ? `上傳中 ${uploadProgress}%` : '儲存中…') : '儲存變更'}
           </button>
         </div>
